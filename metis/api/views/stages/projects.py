@@ -12,7 +12,7 @@ from metis.models import Project, Student, User
 from ...permissions import IsEducationOfficeMember
 from ...serializers.stages import ProjectSerializer, StudentUserSerializer
 from ...serializers.stages.students import StudentSerializer
-from ..base import BaseModelViewSet
+from ..base import BaseModelViewSet, get_validated_email
 from ..educations import EducationNestedModelViewSet
 
 
@@ -33,7 +33,7 @@ class ProjectViewSet(EducationNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite student to project."""
-        emails = request.data.get("emails")
+        emails = [get_validated_email(email) for email in request.data.get("emails", [])]
         data = request.data.get("data", {})
 
         if not emails:

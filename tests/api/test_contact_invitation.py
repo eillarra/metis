@@ -68,7 +68,29 @@ class TestForOfficeMember(TestForAuthenticated):
             },
         }
 
-    def test_invite_contact_bad_request(self, api_client, t_education, t_place):  # noqa: D102
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"name": "Test Contact"},
+            {
+                "name": "Test Contact",
+                "emails": ["contact@uzgent"],
+                "data": {
+                    "is_mentor": False,
+                    "is_staff": False,
+                },
+            },
+            {
+                "name": "Test Contact",
+                "emails": ["contact@uzgent.be; anotheremail@uzgent.be"],
+                "data": {
+                    "is_mentor": False,
+                    "is_staff": False,
+                },
+            },
+        ],
+    )
+    def test_invite_contact_bad_request(self, api_client, t_education, t_place, data):  # noqa: D102
         url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
-        response = api_client.post(url, {"name": "Test Contact"})
+        response = api_client.post(url, data)
         assert response.status_code == status.BAD_REQUEST

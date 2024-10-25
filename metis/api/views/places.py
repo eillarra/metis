@@ -2,8 +2,6 @@ from http import HTTPStatus as status
 from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import validate_email
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
@@ -15,7 +13,7 @@ from metis.services.mailer.contacts import schedule_welcome_email
 
 from ..permissions import IsEducationOfficeMember
 from ..serializers import ContactSerializer, PlaceSerializer
-from .base import BaseModelViewSet
+from .base import BaseModelViewSet, get_validated_email
 from .educations import EducationNestedModelViewSet
 
 
@@ -52,7 +50,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite contacts to place."""
-        emails = request.data.get("emails")
+        emails = [get_validated_email(email) for email in request.data.get("emails", [])]
         data = request.data.get("data", {})
 
         if not emails:
@@ -114,15 +112,6 @@ class ContactViewSet(PlaceNestedModelViewSet):
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = ContactSerializer
 
-    def _get_request_email(self, request, field: str = "email") -> str:
-        """Get email from request data and validate it."""
-        try:
-            email = request.data.get(field)
-            validate_email(email)
-            return email.lower()
-        except DjangoValidationError as exc:
-            raise ValidationError({field: ["Invalid email address."]}) from exc
-
     def _check_email_exists(self, email) -> None:
         existing_user = find_user_by_email(email)
 
@@ -146,13 +135,14 @@ class ContactViewSet(PlaceNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite contact to place."""
+        request.data["emails"] = [get_validated_email(email) for email in request.data.get("emails", [])]
         schedule_contact_welcome_email(self.get_object(), request.data.get("project_id", None))
         return Response(status=status.NO_CONTENT)
 
     @action(detail=True, methods=["post"])
     def add_email(self, request, *args, **kwargs):
         """Add an email to a contact."""
-        email = self._get_request_email(request)
+        email = get_validated_email(request.data.get("email"))
         self._check_email_exists(email)
         self._save_contact_email(email)
 
@@ -164,7 +154,7 @@ class ContactViewSet(PlaceNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def delete_email(self, request, *args, **kwargs):
         """Delete an email from a contact, only if it is not the primary one."""
-        email = self._get_request_email(request)
+        email = get_validated_email(request.data.get("email"))
         user = self.get_object().user
 
         if user.email == email:
@@ -176,7 +166,7 @@ class ContactViewSet(PlaceNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def change_primary_email(self, request, *args, **kwargs):
         """Change the primary email for a contact."""
-        email = self._get_request_email(request)
+        email = get_validated_email(request.data.get("email"))
 
         if not EmailAddress.objects.filter(user=self.get_object().user, email=email).exists():
             raise ValidationError({"email": ["Email does not exist for this contact."]})

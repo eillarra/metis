@@ -1,11 +1,28 @@
 from http import HTTPStatus as status
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.db.models.deletion import ProtectedError
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
+
+
+def get_validated_email(email: str) -> str:
+    """Validate email address.
+
+    :param email: Email address to validate.
+    :returns: Validated email address in lowercase.
+    :raises ValidationError: If email is invalid.
+    """
+    try:
+        email = email.strip()
+        validate_email(email)
+        return email.lower()
+    except DjangoValidationError as exc:
+        raise ValidationError({"email": ["Invalid email address."]}) from exc
 
 
 class ProtectedMixin:
