@@ -3,7 +3,7 @@
     <q-popup-proxy :anchor="anchor || 'bottom end'" :self="self || 'top end'">
       <q-banner dense class="bg-blue-1 text-dark text-body1">
         <template v-slot:avatar>
-          <q-icon name="chat_bubble_outline" size="xs" />
+          <q-icon :name="iconChat" size="xs" />
         </template>
         {{ remark }}
       </q-banner>

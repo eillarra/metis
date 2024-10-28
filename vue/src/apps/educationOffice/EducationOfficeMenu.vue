@@ -11,7 +11,7 @@
         </q-item>
         <q-item clickable :to="{ name: 'students' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconStudent" size="xs"></q-icon>
+            <q-icon :name="iconStudents" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('student', 9) }}</q-item-section>
         </q-item>
@@ -74,6 +74,6 @@ import {
   iconProgram,
   iconQuestioning,
   iconSettings,
-  iconStudent,
+  iconStudents,
 } from '@/icons';
 </script>

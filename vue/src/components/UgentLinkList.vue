@@ -1,7 +1,7 @@
 <style lang="scss">
 .ugent__link-list {
   h4 {
-    margin: 0 0 10px 0;
+    margin: 0 0 10px;
   }
 
   .q-focus-helper {

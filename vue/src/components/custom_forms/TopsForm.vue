@@ -1,5 +1,5 @@
 <template>
-  <dialog-form icon="fact_check" :title="formTitle">
+  <dialog-form :icon="iconQuestioning" :title="formTitle">
     <template #page>
       <div v-if="triageQuestion">
         <p class="q-pa-lg">{{ triageQuestion }}</p>
@@ -40,7 +40,7 @@
                   <q-item section side v-if="scope.opt.disable || scope.opt.disciplineDisable">
                     <q-badge v-if="skipPlaceIds.includes(scope.opt.place_id)" color="ugent">Geweest</q-badge>
                     <q-badge v-else-if="scope.opt.disciplineDisable" color="red">{{ scope.opt.disciplines }}</q-badge>
-                    <q-icon v-else name="check_circle" />
+                    <q-icon v-else :name="iconTableBoolTrue" />
                   </q-item>
                 </q-item>
               </template>
@@ -76,6 +76,8 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import DialogForm from '../forms/DialogForm.vue';
+
+import { iconQuestioning, iconTableBoolTrue } from '@/icons';
 
 const { t, locale } = useI18n();
 

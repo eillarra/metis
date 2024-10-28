@@ -127,7 +127,7 @@
                       target="_blank"
                       class="q-ml-md inherit"
                     >
-                      <q-icon name="map" size="xs" />
+                      <q-icon :name="iconMap" size="xs" />
                     </a>
                   </template>
                 </q-field>
@@ -193,6 +193,7 @@ import {
   iconEvaluations,
   iconFiles,
   iconInternship,
+  iconMap,
   iconTimesheet,
   iconTimesheetAdd,
 } from '@/icons';

@@ -29,7 +29,7 @@
           <q-item-label caption>{{ scope.opt.caption }}</q-item-label>
         </q-item-section>
         <q-item section side v-if="scope.opt.disable">
-          <q-icon name="check_circle" />
+          <q-icon :name="iconTableBoolTrue" />
         </q-item>
       </q-item>
     </template>
@@ -40,6 +40,8 @@
 import { ref, watch } from 'vue';
 
 import { api } from '@/axios';
+
+import { iconTableBoolTrue } from '@/icons';
 
 const emit = defineEmits(['update:modelValue']);
 

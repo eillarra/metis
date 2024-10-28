@@ -43,12 +43,6 @@
             <q-icon :name="iconTableCheckPending" color="orange" size="12px" />
           </q-item-section>
         </q-item>
-        <!--<q-item clickable @click="tab = 'form'" :active="tab == 'form'"  active-class="bg-ugent text-white">
-          <q-item-section avatar>
-            <q-icon name="checklist" size="xs"></q-icon>
-          </q-item-section>
-          <q-item-section>{{ $t('form_builder') }}</q-item-section>
-        </q-item>-->
         <q-item-label header>Logs</q-item-label>
         <q-item clickable @click="tab = 'emails'" :active="tab == 'emails'" active-class="bg-ugent text-white">
           <q-item-section avatar>

@@ -1,5 +1,5 @@
 <template>
-  <dialog-form icon="tag" :title="$t('availability')">
+  <dialog-form :icon="iconNumbers" :title="$t('availability')">
     <template #page>
       <div class="q-px-lg">
         <div v-for="period in visiblePeriods" :key="period.id" class="row q-col-gutter-md">
@@ -23,6 +23,8 @@
 import { computed, ref } from 'vue';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+
+import { iconNumbers } from '@/icons';
 
 const props = defineProps<{
   project: Project;

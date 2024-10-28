@@ -1,5 +1,5 @@
 <template>
-  <full-dialog icon="fact_check" :title="formTitle" :subtitle="subtitle" class="small" hide-drawer>
+  <full-dialog :icon="iconQuestioning" :title="formTitle" :subtitle="subtitle" class="small" hide-drawer>
     <template #page>
       <!-- TODO: control this with a new configurable element at form level, we can use it for addresses, files, etc.-->
       <!--<div v-if="addressesApiEndpoint" class="q-px-lg q-mt-md q-mb-xl">
@@ -31,7 +31,7 @@
             >
               <template #label></template>
               <template #append v-if="field.required">
-                <q-icon name="emergency" size="xs" color="orange" />
+                <q-icon :name="iconNotifyWarning" size="xs" color="orange" />
               </template>
             </q-input>
             <q-select
@@ -131,6 +131,8 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import FullDialog from '../FullDialog.vue';
+
+import { iconNotifyWarning, iconQuestioning } from '@/icons';
 
 const { t, locale } = useI18n();
 

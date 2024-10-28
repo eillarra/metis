@@ -35,7 +35,7 @@
         <!--<small>Evaluatieperiode: {{ currentPeriod.start }} - {{ currentPeriod.end }}</small>-->
       </div>
       <div v-if="evaluation.is_approved">
-        <big-message :text="$t('form.evaluation.approved')" icon="done_outline" />
+        <big-message :text="$t('form.evaluation.approved')" :icon="iconCheckDouble" />
       </div>
       <div v-else>
         <q-banner dense v-if="hasItemsWithHelpText" class="bg-yellow rounded-borders q-mt-md">{{
@@ -169,7 +169,7 @@
                 unelevated
                 color="blue-1"
                 :label="`&nbsp;${$t('form.evaluation.approve')}`"
-                icon="done_outline"
+                :icon="iconCheckDouble"
                 class="text-ugent"
                 :disable="evaluation.is_approved || sectionsWithLowScore > 0"
                 @click="signatureVisible = true"
@@ -208,7 +208,7 @@ import { formatDate } from '@/utils/dates';
 import SignatureDialog from '@/components/SignatureDialog.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 
-import { iconExpandLess, iconHelp } from '@/icons';
+import { iconCheckDouble, iconExpandLess, iconHelp } from '@/icons';
 
 const { t, locale } = useI18n();
 

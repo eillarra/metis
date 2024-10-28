@@ -2,7 +2,7 @@
   <div class="row q-col-gutter-xl">
     <div class="col-12 col-md">
       <q-stepper v-model="step" vertical flat color="ugent" animated keep-alive header-nav>
-        <q-step :name="1" title="Zijn er studenten die hun eerste keuze zullen krijgen?" :icon="iconStudent">
+        <q-step :name="1" title="Zijn er studenten die hun eerste keuze zullen krijgen?" :icon="iconStudents">
           <p>Deze studenten worden sowieso toegewezen aan de plaats die ze als eerste keuze hebben gekozen.</p>
           <api-autocomplete
             v-model="formData.students_with_first_choice"
@@ -86,7 +86,7 @@ import { computed, ref } from 'vue';
 
 import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
 
-import { iconDownload, iconPlace, iconStudent, iconTableBoolFalse } from '@/icons';
+import { iconDownload, iconPlace, iconStudents, iconTableBoolFalse } from '@/icons';
 
 defineProps<{
   questioning: Questioning;

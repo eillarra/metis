@@ -2,7 +2,7 @@
   <dialog-form :icon="iconCalendar" :title="internshipName">
     <template #page>
       <q-stepper v-model="step" vertical flat color="ugent" animated keep-alive header-nav>
-        <q-step :name="1" title="Plaats toevoegen" icon="business" active-icon="edit">
+        <q-step :name="1" title="Plaats toevoegen" :icon="iconPlace" active-icon="edit">
           <div v-if="obj.Place">
             <div class="text-h text-weight-bold q-my-sm">{{ obj.Place?.name }}</div>
             Stageplaats is toegekend.
@@ -50,7 +50,7 @@ import { notify } from '@/notify';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
 
-import { iconCalendar } from '@/icons';
+import { iconCalendar, iconPlace } from '@/icons';
 
 const { t } = useI18n();
 

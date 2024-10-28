@@ -2,13 +2,13 @@
   <dialog-form :icon="iconCalendar" :title="obj.Track?.name">
     <template #tabs>
       <q-tabs v-model="tab" dense shrink inline-label no-caps>
-        <q-tab name="info" label="Info" icon="info_outline" />
-        <q-tab name="program" :label="$t('program')" icon="commit" />
-        <q-tab name="remarks" :label="$t('remark', 9)" icon="chat_bubble_outline" />
+        <q-tab name="info" label="Info" :icon="iconInfo" />
+        <q-tab name="program" :label="$t('program')" :icon="iconProgram" />
+        <q-tab name="remarks" :label="$t('remark', 9)" :icon="iconChat" />
       </q-tabs>
       <q-space />
       <q-tabs v-model="tab" dense shrink inline-label no-caps>
-        <q-tab name="updated_by" icon="history_toggle_off" class="q-px-none" />
+        <q-tab name="updated_by" :icon="iconTimeDashed" class="q-px-none" />
       </q-tabs>
     </template>
     <template #page>
@@ -68,7 +68,7 @@ import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
 
-import { iconCalendar } from '@/icons';
+import { iconCalendar, iconChat, iconInfo, iconProgram, iconTimeDashed } from '@/icons';
 
 const emit = defineEmits(['delete:obj']);
 

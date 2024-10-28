@@ -22,7 +22,7 @@
       >
         <template #default>
           <span class="text-body1"
-            ><q-icon name="post_add" class="q-mr-sm" />{{
+            ><q-icon :name="iconAdd" class="q-mr-sm" />{{
               locale === 'en' ? textType.title.en : textType.title.nl
             }}</span
           >
@@ -54,7 +54,7 @@
             <q-btn
               square
               unelevated
-              icon="edit"
+              :icon="iconEdit"
               @click="obj = textEntry as TextEntry"
               color="ugent"
               no-caps
@@ -70,7 +70,7 @@
     <q-layout v-if="obj" view="hHh lpR fFf" container class="bg-white metis__dialog-editor" style="height: 600px">
       <q-header class="bg-white q-pt-sm">
         <q-toolbar class="text-primary q-pl-lg q-pr-sm">
-          <q-icon name="notes" />
+          <q-icon :name="iconNotes" />
           <q-toolbar-title v-if="selectedTextType">{{
             locale === 'en' ? selectedTextType.title.en : selectedTextType.title.nl
           }}</q-toolbar-title>
@@ -79,12 +79,12 @@
         </q-toolbar>
         <q-toolbar class="text-dark text-body1 q-px-lg" style="min-height: auto">
           <q-tabs v-model="tab" dense shrink inline-label no-caps>
-            <q-tab name="nl" label="Nederlands" icon="translate" />
-            <q-tab name="en" label="English" icon="translate" />
+            <q-tab name="nl" label="Nederlands" :icon="iconTranslate" />
+            <q-tab name="en" label="English" :icon="iconTranslate" />
           </q-tabs>
           <q-space />
           <q-tabs v-if="obj.id" v-model="tab" dense shrink inline-label no-caps>
-            <q-tab name="updated_by" icon="history_toggle_off" class="q-px-none" />
+            <q-tab name="updated_by" :icon="iconTimeDashed" class="q-px-none" />
           </q-tabs>
         </q-toolbar>
       </q-header>
@@ -149,7 +149,7 @@ import { notify } from '@/notify';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 
-import { iconClose } from '@/icons';
+import { iconAdd, iconClose, iconEdit, iconNotes, iconTimeDashed, iconTranslate } from '@/icons';
 
 const { t, locale } = useI18n();
 

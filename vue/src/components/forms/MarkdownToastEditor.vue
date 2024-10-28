@@ -10,6 +10,7 @@
   }
 
   .ProseMirror {
+    height: 100%;
     background-color: #f7f9fc;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 14px;
@@ -36,10 +37,6 @@
   .toastui-editor-contents ul > li::before {
     margin-top: 10px;
     background-color: #222;
-  }
-
-  .ProseMirror {
-    height: 100%;
   }
 
   .toastui-editor-tabs .tab-item {

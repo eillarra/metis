@@ -20,7 +20,9 @@
           >
             <a v-if="django_user && django_user.is_staff" href="/admin/">Admin</a>
             <user-menu v-if="django_user" :user="django_user" />
-            <a v-else href="/u/ugent/login/">{{ $t('user_menu.login') }} <q-icon name="login" size="xxs"></q-icon></a>
+            <a v-else href="/u/ugent/login/"
+              >{{ $t('user_menu.login') }} <q-icon :name="iconLogin" size="xxs"></q-icon
+            ></a>
             <locale-menu :locale="django_locale" :csrfToken="django_csrf_token" />
           </div>
         </q-toolbar>
@@ -42,7 +44,7 @@
           v-show="$q.screen.lt.md"
           @click="leftDrawer = !leftDrawer"
           flat
-          icon="menu"
+          :icon="iconMenu"
           color="ugent"
           class="float-right q-ml-md"
           size="13px"
@@ -102,6 +104,8 @@ import { ref } from 'vue';
 
 import LocaleMenu from '@/components/LocaleMenu.vue';
 import UserMenu from '@/components/UserMenu.vue';
+
+import { iconLogin, iconMenu } from '@/icons';
 
 // get basic info from Django
 const props = defineProps<{

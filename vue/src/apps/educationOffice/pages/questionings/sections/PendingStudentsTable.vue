@@ -15,7 +15,7 @@
           unelevated
           color="blue-1"
           :label="`&nbsp;${$t('form.send_email')}`"
-          icon="send"
+          :icon="iconSend"
           class="text-ugent full-width"
           :disable="selected.length === 0"
           @click="sendEmails"
@@ -37,6 +37,8 @@ import { notify } from '@/notify';
 import { formatDate } from '@/utils/dates';
 
 import DataTable from '@/components/tables/DataTable.vue';
+
+import { iconSend } from '@/icons';
 
 const { t } = useI18n();
 

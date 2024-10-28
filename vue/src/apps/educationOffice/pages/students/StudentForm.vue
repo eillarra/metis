@@ -1,5 +1,5 @@
 <template>
-  <dialog-form icon="person" :title="studentUser.name">
+  <dialog-form :icon="iconStudent" :title="studentUser.name">
     <template #tabs>
       <q-tabs v-model="tab" dense shrink inline-label no-caps>
         <q-tab name="info" label="Info" :icon="iconInfo" />
@@ -74,7 +74,7 @@ import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 
-import { iconChat, iconInfo, iconMap } from '@/icons';
+import { iconChat, iconInfo, iconMap, iconStudent } from '@/icons';
 
 const { t } = useI18n();
 const emit = defineEmits(['delete:obj']);

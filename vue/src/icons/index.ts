@@ -36,21 +36,26 @@ import {
   symSharpInventory,
   symSharpKeyboardArrowUp,
   symSharpLocationOn,
+  symSharpLogin,
   symSharpLogout,
   symSharpMail,
   symSharpMap,
   symSharpMarkChatUnread,
   symSharpMarkEmailRead,
+  symSharpMenu,
   symSharpMoreTime,
+  symSharpNotes,
   symSharpNumbers,
   symSharpOpenInBrowser,
   symSharpPendingActions,
+  symSharpPerson,
   symSharpPlaylistAddCheck,
   symSharpRadioButtonChecked,
   symSharpRadioButtonUnchecked,
   symSharpSchedule,
   symSharpSearch,
   symSharpSelectCheckBox,
+  symSharpSend,
   symSharpSettings,
   symSharpSettingsAccountBox,
   symSharpSignature,
@@ -58,6 +63,7 @@ import {
   symSharpSplitscreenLeft,
   symSharpStackedEmail,
   symSharpStylusNote,
+  symSharpTranslate,
   symSharpVisibility,
   symSharpWarning,
 } from '@quasar/extras/material-symbols-sharp';
@@ -79,8 +85,6 @@ export const iconCheckbox =
   'm424-312 282-282-56-56-226 226-114-114-56 56 170 170ZM120-120v-720h720v720H120Z|0 -960 960 960';
 export const iconClose = symSharpClose;
 export const iconColumns = symSharpSplitscreenLeft;
-export const iconContact = symSharpAccountBox;
-export const iconContacts = symSharpContacts;
 export const iconCopy = symSharpContentCopy;
 export const iconDelete = symSharpBackspace;
 export const iconDownload = symSharpDownload;
@@ -103,10 +107,12 @@ export const iconHelp = symSharpQuestionMark;
 export const iconInfo = symSharpInfo;
 export const iconInfoSheet = symSharpAssignment;
 export const iconLocation = symSharpLocationOn;
+export const iconLogin = symSharpLogin;
 export const iconLogout = symSharpLogout;
 export const iconMap = symSharpMap;
 export const iconMicrosoft = symSharpSettingsAccountBox;
-export const iconMentors = symSharpContacts;
+export const iconMenu = symSharpMenu;
+export const iconNotes = symSharpNotes;
 export const iconNumbers = symSharpNumbers;
 export const iconOpenDialog = symSharpOpenInBrowser;
 export const iconPhone = symSharpCall;
@@ -114,10 +120,12 @@ export const iconRadioChecked = symSharpRadioButtonChecked;
 export const iconRadioUnchecked = symSharpRadioButtonUnchecked;
 export const iconRobot = symSharpSmartToy;
 export const iconSearch = symSharpSearch;
+export const iconSend = symSharpSend;
 export const iconSettings = symSharpSettings;
 export const iconSignature = symSharpSignature;
 export const iconTime = symSharpSchedule;
 export const iconTimeDashed = symSharpHistoryToggleOff;
+export const iconTranslate = symSharpTranslate;
 
 export const iconStep1 = symSharpFilter1;
 export const iconStep2 = symSharpFilter2;
@@ -140,16 +148,20 @@ export const iconTableCheckPending = symSharpRadioButtonChecked;
 
 export const iconUgentArrowRight = symSharpEast;
 
+export const iconContact = symSharpAccountBox;
+export const iconContacts = symSharpContacts;
 export const iconEvaluation = symSharpPlaylistAddCheck;
 export const iconEvaluations = symSharpChecklist;
 export const iconFiles = symSharpFolderOpen;
 export const iconInternship = symSharpDateRange;
+export const iconMentors = symSharpContacts;
 export const iconPlace = symSharpCorporateFare;
 export const iconProgram = symSharpAccountTree;
 export const iconQuestioning = symSharpSelectCheckBox;
 export const iconResponses = symSharpInventory;
 export const iconResponsesPending = symSharpPendingActions;
-export const iconStudent = symSharpGroup;
+export const iconStudent = symSharpPerson;
+export const iconStudents = symSharpGroup;
 export const iconTasks = symSharpDomainVerification;
 export const iconTimesheet = symSharpSchedule;
 

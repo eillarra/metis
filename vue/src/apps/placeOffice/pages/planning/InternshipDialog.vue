@@ -88,7 +88,7 @@
               <div class="flex items-center">
                 <q-banner v-if="userIsAdmin" rounded class="items-center bg-yellow text-ugent q-mr-xl">
                   {{ $t('form.internship.approve_msg_admin') }}
-                  <q-icon name="arrow_forward" size="sm" color="ugent" class="q-ml-md" />
+                  <q-icon :name="iconUgentArrowRight" size="sm" color="ugent" class="q-ml-md" />
                 </q-banner>
                 <q-banner v-else rounded class="items-center bg-yellow text-ugent q-mr-xl">
                   {{ $t('form.internship.approve_msg_contact') }}
@@ -98,7 +98,7 @@
                   unelevated
                   color="blue-1"
                   :label="`&nbsp;${$t('form.internship.approve')}`"
-                  icon="done_outline"
+                  :icon="iconCheckDouble"
                   class="text-ugent"
                   :disable="sending || !userIsAdmin"
                   @click="signatureVisible = true"
@@ -151,7 +151,16 @@ import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 
-import { iconEvaluationAdd, iconEvaluations, iconInfo, iconInternship, iconMentors, iconTimesheet } from '@/icons';
+import {
+  iconCheckDouble,
+  iconEvaluationAdd,
+  iconEvaluations,
+  iconInfo,
+  iconInternship,
+  iconMentors,
+  iconTimesheet,
+  iconUgentArrowRight,
+} from '@/icons';
 
 const { t } = useI18n();
 

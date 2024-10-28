@@ -24,7 +24,7 @@
           >
             <template #label></template>
             <template #append v-if="field.required">
-              <q-icon name="emergency" size="xs" color="orange" />
+              <q-icon :name="iconNotifyWarning" size="xs" color="orange" />
             </template>
           </q-input>
           <q-select
@@ -163,7 +163,7 @@ import { cloneDeep } from 'lodash-es';
 
 import MarkedDiv from '../MarkedDiv.vue';
 
-import { iconDelete } from '@/icons';
+import { iconDelete, iconNotifyWarning } from '@/icons';
 
 const { locale } = useI18n();
 

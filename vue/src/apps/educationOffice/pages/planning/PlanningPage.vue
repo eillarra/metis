@@ -61,24 +61,6 @@
       class="col-6 col-md-2"
     />
     <date-range-filter v-model="selectedDateRange" class="col-6 col-md-2" />
-    <q-btn-toggle
-      v-show="false"
-      v-model="showTable"
-      flat
-      round
-      :options="[
-        { slot: 'table', value: true },
-        { slot: 'calendar', value: false },
-      ]"
-      class="q-pa-none"
-    >
-      <template #calendar>
-        <q-icon name="today" />
-      </template>
-      <template #table>
-        <q-icon name="tab" />
-      </template>
-    </q-btn-toggle>
   </div>
   <internships-table v-if="showTable" :internships="filteredInternships" />
   <internships-calendar v-else :internships="filteredInternships" />

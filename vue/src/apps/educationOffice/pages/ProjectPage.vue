@@ -6,12 +6,12 @@
   <div>
     <div class="flex">
       <q-tabs v-model="tab" dense shrink inline-label no-caps align="left">
-        <q-tab name="info" label="Info" icon="info_outline" />
-        <q-tab name="texts" :label="$t('text', 9)" icon="notes" />
+        <q-tab name="info" label="Info" :icon="iconInfo" />
+        <q-tab name="texts" :label="$t('text', 9)" :icon="iconNotes" />
       </q-tabs>
       <q-space />
       <q-tabs v-if="project" v-model="tab" dense shrink inline-label no-caps>
-        <q-tab name="updated_by" icon="history_toggle_off" class="q-px-none" />
+        <q-tab name="updated_by" :icon="iconTimeDashed" class="q-px-none" />
       </q-tabs>
     </div>
     <q-tab-panels v-model="tab">
@@ -37,6 +37,8 @@ import { useStore } from '../store';
 
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import TextsView from '@/components/rel/TextsView.vue';
+
+import { iconInfo, iconNotes, iconTimeDashed } from '@/icons';
 
 const { education, project } = storeToRefs(useStore());
 const tab = ref<string>('texts');
