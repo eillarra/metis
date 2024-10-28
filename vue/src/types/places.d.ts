@@ -95,6 +95,7 @@ interface ProjectPlaceOption {
   label: string;
   place_id: number;
   caption: string;
+  disciplines?: string; // Discipline names for display
 }
 
 interface Contact extends ApiObject {

@@ -1,37 +1,60 @@
 <template>
   <div class="q-mb-xl">
-    <h3 class="text-ugent col-12 col-md-3 q-mb-lg">{{ $t('my_tasks') }}</h3>
-    <div v-if="userIsAdmin && internshipsWithoutMentors.length">
-      - {{ $t('tasks.place.internships_missing_mentors.text', { count: internshipsWithoutMentors.length }) }}
-      <router-link :to="{ name: 'planning' }">{{
-        $t('tasks.place.internships_missing_mentors.btn_label')
-      }}</router-link>
-    </div>
-    <div v-if="userIsAdmin && internshipsNotApproved.length">
-      - {{ $t('tasks.place.internships_not_approved.text', { count: internshipsNotApproved.length }) }}
-      <router-link :to="{ name: 'planning' }">{{ $t('tasks.place.internships_not_approved.btn_label') }}</router-link>
-    </div>
-    <project-place-task-box
+    <h3 class="text-ugent q-mb-lg">{{ $t('task', 9) }}</h3>
+
+    <!-- Questioning tasks -->
+    <questioning-task-box
       v-if="userIsAdmin && activeQuestionings.length"
-      :education="education as EducationTiny"
-      :project="project as ProjectTiny"
+      v-model="formResponses"
+      :project="project as Project"
       :project-place="projectPlace as ProjectPlaceTiny"
-      :active-questionings="activeQuestionings as Questioning[]"
+      :questionings="activeQuestionings as Questioning[]"
+      :responses="formResponses"
       class="q-mb-lg"
     />
+
+    <!-- Other tasks -->
+    <other-task-box class="q-mb-lg">
+      <!-- Info sheet task - always visible -->
+      <task-item
+        icon="description"
+        title="Infofiche controleren"
+        cta="Bijwerken"
+        @click="$router.push({ name: 'infoSheet' })"
+      />
+
+      <!-- Mentors missing task - admin only -->
+      <task-item
+        v-if="userIsAdmin && internshipsWithoutMentors.length"
+        icon="person_add"
+        :title="$t('tasks.place.internships_missing_mentors.text', { count: internshipsWithoutMentors.length })"
+        :cta="$t('tasks.place.internships_missing_mentors.btn_label')"
+        @click="$router.push({ name: 'planning' })"
+      />
+
+      <!-- Internships not approved task - admin only -->
+      <task-item
+        v-if="userIsAdmin && internshipsNotApproved.length"
+        icon="pending_actions"
+        :title="$t('tasks.place.internships_not_approved.text', { count: internshipsNotApproved.length })"
+        :cta="$t('tasks.place.internships_not_approved.btn_label')"
+        @click="$router.push({ name: 'planning' })"
+      />
+    </other-task-box>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { useStore } from '../../store.js';
 
-import ProjectPlaceTaskBox from '@/components/tasks/ProjectPlaceTaskBox.vue';
+import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
+import OtherTaskBox from '@/components/tasks/OtherTaskBox.vue';
+import TaskItem from '@/components/tasks/TaskItem.vue';
 
-const { education, place, userIsAdmin, activeQuestionings, project, projectPlace, internships } =
-  storeToRefs(useStore());
+const { userIsAdmin, internships, project, projectPlace, activeQuestionings, formResponses } = storeToRefs(useStore());
 
 // NEW VERSION
 

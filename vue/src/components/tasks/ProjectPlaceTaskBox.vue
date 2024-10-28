@@ -10,9 +10,7 @@
       >
         <template #default>
           <div class="text-body1 q-py-xs">
-            <span v-if="questioning.form_definition.description">{{
-              questioning.form_definition.description[locale]
-            }}</span>
+            <span v-if="questioning.form_definition.task_cta">{{ questioning.form_definition.task_cta[$lang] }}</span>
             <span v-else>{{ $t(`tasks.place.${questioning.type}.text`, { project_name: project.name }) }}</span
             ><br />
             <em>Deadline: {{ formatDate(questioning.end_at) }}</em>
@@ -20,13 +18,20 @@
         </template>
         <template #action>
           <q-spinner v-if="!dataLoaded" color="yellow" size="2em" />
-          <q-btn v-else @click="openQuestioning(questioning)" outline square color="ugent" :label="$t(`form.update`)" />
+          <q-btn
+            v-else
+            @click="openQuestioning(questioning)"
+            outline
+            square
+            color="ugent"
+            :label="questioning.id in questioningsWithResponse ? $t(`form.update`) : $t(`form.fill_in`)"
+          />
         </template>
       </q-banner>
     </div>
     <q-dialog v-if="selectedQuestioning && formDataResponses" v-model="dialogForm">
       <custom-form
-        v-if="selectedQuestioning.type == 'project_place_information'"
+        v-if="selectedQuestioning.type == 'custom_form' || selectedQuestioning.type == 'project_place_information'"
         v-model="formDataResponses"
         :api-endpoint="projectPlace.rel_form_responses"
         :questioning="selectedQuestioning"
@@ -38,13 +43,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { onMounted, ref, computed } from 'vue';
 
 import { api } from '@/axios';
 import { formatDate } from '@/utils/dates';
 
-import TaskBox from './TaskBox.vue';
 import ProjectPlaceAvailabilityForm from '@/components/custom_forms/ProjectPlaceAvailabilityForm.vue';
 import CustomForm from '@/components/custom_forms/CustomForm.vue';
 
@@ -55,13 +58,19 @@ const props = defineProps<{
   activeQuestionings: Questioning[];
 }>();
 
-const { locale } = useI18n();
-
 const dataLoaded = ref<boolean>(false);
 const dialogForm = ref<boolean>(false);
 
 const selectedQuestioning = ref<Questioning>();
 const formDataResponses = ref<CustomFormResponse[]>();
+
+const questioningsWithResponse = computed<Set<number>>(() => {
+  const ids = new Set<number>();
+  formDataResponses.value?.forEach((response: CustomFormResponse) => {
+    ids.add(response.questioning);
+  });
+  return ids;
+});
 
 function openQuestioning(questioning: Questioning) {
   selectedQuestioning.value = questioning;

@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { cloneDeep } from 'lodash-es';
 
+import { api } from '@/axios';
 import { tags_to_dict } from '@/utils/tags.ts';
 
 interface ProjectOptions {
@@ -16,51 +17,47 @@ export const useStore = defineStore('placeOffice', () => {
   const projects = ref<Project[]>([]);
   const projectPlaces = ref<ProjectPlaceTiny[]>([]);
   const place = ref<Place>();
+  const questionings = ref<Questioning[]>([]);
+  const formResponses = shallowRef<CustomFormResponse[]>([]);
 
   const selectedProjectId = ref<number | null>(null);
   const availableProjects = ref<ProjectOptions[]>([]);
 
   function setData(
-    djangoEducation: EducationTiny,
-    djangoProjects: Project[],
-    djangoPlace: Place,
-    djangoProjectPlaces: ProjectPlaceTiny[],
-    djangoInternships: Internship[],
-    djangoUserId: number,
+    inertiaEducation: EducationTiny,
+    inertiaProjects: Project[],
+    inertiaPlace: Place,
+    inertiaProjectPlaces: ProjectPlaceTiny[],
+    inertiaInternships: Internship[],
+    inertiaQuestionings: Questioning[],
+    inertiaUserId: number,
   ) {
-    djangoProjects.sort((a, b) => {
-      return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
-    });
-    userId.value = djangoUserId;
-    education.value = djangoEducation;
-    place.value = djangoPlace;
-    projectPlaces.value = djangoProjectPlaces.map((projectPlace) => ({
+    inertiaProjects.sort((a, b) => b.name.localeCompare(a.name));
+    userId.value = inertiaUserId;
+    education.value = inertiaEducation;
+    place.value = inertiaPlace;
+    projectPlaces.value = inertiaProjectPlaces.map((projectPlace) => ({
       ...projectPlace,
-      Place: djangoPlace,
+      Place: inertiaPlace,
     }));
-    projects.value = djangoProjects.map((project) => {
-      const periods = project.periods;
-      const questionings = project.questionings.map((date) => {
-        date.Period = periods.find((period) => period.id === date.period) || undefined;
-        return date;
-      });
-      return {
-        ...project,
-        questionings,
-      };
-    });
-    internships.value = djangoInternships.map((internship) => ({
+    projects.value = inertiaProjects;
+    internships.value = inertiaInternships.map((internship) => ({
       ...internship,
       // -----
-      Place: djangoPlace,
+      Place: inertiaPlace,
       // -----
       _tags_dict: tags_to_dict(internship.tags),
     }));
-    availableProjects.value = djangoProjects.map((project) => ({
+    questionings.value = inertiaQuestionings;
+    availableProjects.value = inertiaProjects.map((project) => ({
       value: project.id,
       label: project.name,
     }));
-    selectedProjectId.value = djangoProjects[0]?.id || null;
+    selectedProjectId.value = inertiaProjects[0]?.id || null;
+  }
+
+  async function init() {
+    await fetchFormResponses();
   }
 
   const admins = computed<Contact[]>(() => (place.value as Place)?.contacts.filter((contact) => contact.is_admin));
@@ -85,16 +82,19 @@ export const useStore = defineStore('placeOffice', () => {
   });
 
   const activeQuestionings = computed<Questioning[]>(() => {
-    const validTypes: string[] = ['project_place_availability', 'project_place_information'];
-    return (
-      project.value?.questionings.filter(
-        (date) =>
-          date.is_active &&
-          validTypes.includes(date.type) &&
-          (!date.period || projectPlacePeriodIds.value.includes(date.period)),
-      ) ?? []
-    );
+    const validTypes: string[] = ['custom_form', 'project_place_information'];
+    return questionings.value.filter((q) => q.is_active && validTypes.includes(q.type)) ?? [];
   });
+
+  async function fetchFormResponses() {
+    if (!projectPlace.value) return;
+
+    formResponses.value = [];
+
+    await api.get(projectPlace.value.rel_form_responses).then((res) => {
+      formResponses.value = res.data;
+    });
+  }
 
   function updateCollection(type: string, action: string, obj: ApiObject) {
     let collection: ApiObject[] = [];
@@ -124,12 +124,16 @@ export const useStore = defineStore('placeOffice', () => {
 
   return {
     setData,
+    init,
     updateObj,
+    fetchFormResponses,
     education,
     internships,
     project,
     projectPlace,
     place,
+    questionings,
+    formResponses,
     admins,
     availableProjects,
     userIsAdmin,

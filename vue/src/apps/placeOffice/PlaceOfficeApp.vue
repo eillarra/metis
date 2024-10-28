@@ -54,12 +54,14 @@ const places = computed<ContactPlace[]>(() => page.props.contact_places as Conta
 
 store.setData(
   page.props.education as EducationTiny,
-  page.props.projects as Project[],
+  [page.props.project as Project],
   page.props.place as Place,
   page.props.project_places as ProjectPlaceTiny[],
   page.props.internships as Internship[],
+  page.props.questionings as Questioning[],
   (page.props.django_user as DjangoAuthenticatedUser).id,
 );
+store.init();
 
 watch(
   () => selectedPlaceId.value,
