@@ -7,21 +7,11 @@ urlpatterns = [
     # main apps
     path("places/<int:place_id>/", views.PlaceOfficeView.as_view(), name="place_office"),
     path("stagebureau/<slug:education_code>/", views.EducationOfficeView.as_view(), name="education_office"),
-    path(
-        "stagebureau/<slug:education_code>/files/p/<int:period_id>/<slug:code>.<slug:file_type>",
-        views.EducationOfficePeriodReportView.as_view(),
-        name="education_office_report",
-    ),
     path("stages/<slug:education_code>/", views.StudentAreaView.as_view(), name="student_area"),
     path(
         "stages/<slug:education_code>/stageplaats/",
         views.StudentProposeInternshipPlaceView.as_view(),
         name="student_propose_place",
-    ),
-    path(
-        "stages/<slug:education_code>/files/p/<int:period_id>/<slug:code>.<slug:file_type>",
-        views.StudentAreaPeriodReportView.as_view(),
-        name="student_area_report",
     ),
     # pages
     path("", views.HomeView.as_view(), name="homepage"),

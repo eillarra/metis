@@ -6,7 +6,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 from metis.models.stages.internships import Internship
-from metis.services.file_generator.pdf import render_pdf_template
+from metis.services.file_generator.pdf import PdfDocument
 
 
 class InternshipPdfBaseView(View):
@@ -28,7 +28,8 @@ class InternshipPdfBaseView(View):
     def get(self, request, *args, **kwargs):
         """Get a response with an PDF file for the internship."""
         context = {"internship": self.get_object()}
-        return render_pdf_template(request, self.get_template_name(), context)
+        pdf = PdfDocument(request, self.get_template_name(), context)
+        return pdf.response
 
 
 class InternshipPdfView(InternshipPdfBaseView):

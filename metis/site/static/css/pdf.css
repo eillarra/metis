@@ -1,0 +1,249 @@
+@font-face {
+  font-family: 'UGent Panno';
+  src: url('../fonts/ugentpannotext-normal-web.ttf') format('ttf');
+}
+
+@font-face {
+  font-family: 'UGent Panno Medium';
+  src: url('../fonts/ugentpannotext-medium-web.ttf') format('ttf');
+}
+
+@font-face {
+  font-family: 'UGent Panno SemiLight';
+  src: url('../fonts/ugentpannotext-semilight-web.ttf') format('ttf');
+}
+
+@font-face {
+  font-family: 'UGent Panno SemiBold';
+  src: url('../fonts/ugentpannotext-semibold-web.ttf') format('ttf');
+}
+
+@page {
+  size: a4 portrait;
+  margin: 4.5cm 2cm 3cm;
+
+  @bottom-right {
+    font-family: 'UGent Panno SemiLight';
+    font-size: 9px;
+    color: #666;
+    content: counter(page) " / " counter(pages);
+  }
+}
+
+header {
+  position: fixed;
+  top: -3.5cm;
+  left: 0;
+  right: 0;
+}
+
+footer {
+  position: fixed;
+  bottom: -2cm;
+  left: 0;
+  right: 0;
+  font-size: 9px;
+  color: #666;
+}
+
+body {
+  font-family: 'UGent Panno SemiLight';
+  padding: 0;
+  margin: 0;
+}
+
+body,
+.text-body1 {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.logo {
+  height: 2cm;
+}
+
+.bg-light {
+  background-color: #f5f5f5;
+}
+
+
+/* Typography */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+}
+
+h3,
+h4,
+h5,
+th,
+b,
+strong,
+.text-strong {
+  font-family: 'UGent Panno Medium';
+}
+
+.title {
+  font-size: 1.5em;
+  line-height: 1.2;
+  font-weight: bold;
+  padding-right: 3cm;
+}
+
+h5 {
+  font-size: 1.1em;
+}
+
+code {
+  font-family: monospace;
+  font-size: .6em;
+  line-height: 1;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-ugent {
+  color: #1e64c8;
+}
+
+.text-ugent {
+  color: #1e64c8;
+}
+
+.text-ge {
+  color: #e85e71;
+}
+
+.text-red {
+  color: red;
+}
+
+.text-dark-red {
+  color: #b30000;
+}
+
+.text-uppercase {
+  text-transform: uppercase;
+}
+
+.text-light {
+  color: #999;
+}
+
+.text-big {
+  font-size: 1.5em;
+}
+
+.text-body2,
+.text-smaller {
+  font-size: .85em;
+  line-height: 1.25em;
+}
+
+
+/* Links */
+
+a.inherit,
+.text-inherit {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+
+/* Lists */
+
+ul {
+  text-indent: -.3cm;
+}
+
+li:before {
+  content: "";
+  margin-left: .3cm;
+}
+
+
+/* Tables */
+
+table {
+  border-collapse: collapse;
+  margin-left: 2px;
+}
+
+table td {
+  padding-top: 3px;
+  border-top: 1px solid #ddd;
+}
+
+table td.dense {
+  width: 2cm;
+}
+
+
+/* Layout classes */
+
+.page-break {
+  break-before: page;
+}
+
+.keep-with-next {
+  break-after: avoid;
+}
+
+.spacer {
+  height: 1.25cm;
+}
+
+.spacer.small {
+  height: .35cm;
+}
+
+.q-ma-none {
+  margin: 0;
+}
+
+.q-mt-none {
+  margin-top: 0;
+}
+
+.q-mt-xs {
+  margin-top: .25cm;
+}
+
+.q-pb-sm {
+  padding-bottom: .05cm;
+}
+
+.q-pl-sm {
+  padding-left: .05cm;
+}
+
+
+/* Custom forms */
+
+.metis__form-response h4 {
+  font-size: .9em;
+  font-family: 'UGent Panno Medium';
+}
+
+.metis__form-response ul {
+  padding-left: .5cm;
+}

@@ -1,12 +1,14 @@
-import os
-
-from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.template.loader import get_template
-from xhtml2pdf import pisa
+from weasyprint import CSS, HTML
+from weasyprint.text.fonts import FontConfiguration
+
+from metis.settings import SITE_ROOT
 
 
 class PdfResponse(HttpResponse):
+    """Custom HttpResponse class to return PDF files."""
+
     def __init__(self, content: bytes = b"", as_attachment: bool = False, filename: str = "", *args, **kwargs):
         self.as_attachment = as_attachment
         self.filename = filename
@@ -14,33 +16,33 @@ class PdfResponse(HttpResponse):
         super().__init__(content, *args, **kwargs)
 
 
-def django_link_callback(uri, rel) -> str:
-    """
-    Convert HTML URIs to absolute system paths so xhtml2pdf can access those
-    resources
-    """
+class PdfDocument:
+    """Class to generate PDF files from Django templates."""
 
-    static_url = settings.STATIC_URL
-    static_root = settings.STATIC_ROOT
-    media_url = settings.MEDIA_URL
-    media_root = settings.MEDIA_ROOT
+    stylesheets: list[CSS]
 
-    if uri.startswith(media_url):
-        path = media_root / uri.replace(media_url, "")
-    elif uri.startswith(static_url):
-        path = static_root / uri.replace(static_url, "")
-    else:
-        return uri
+    def __init__(self, request: HttpRequest, template_path: str, context: dict):
+        self._request = request
+        self._response = PdfResponse()
+        self.template = get_template(template_path)
+        self.context = context
+        self.font_config = FontConfiguration()
+        self.load_default_styles()
 
-    if not os.path.isfile(path):
-        raise Exception(f"Please make sure that file exists: {path}")
+    def load_default_styles(self) -> None:
+        """Load default CSS styles for the PDF document."""
+        self.stylesheets = [
+            CSS(filename=SITE_ROOT / "static" / "css" / "pdf.css", font_config=self.font_config),
+        ]
 
-    return str(path)
+    def set_extra_styles(self, extra_stylesheets: list[CSS]) -> None:
+        """Add extra CSS styles to the PDF document."""
+        self.stylesheets.extend(extra_stylesheets)
 
-
-def render_pdf_template(request: HttpRequest, template_path: str, context: dict) -> HttpResponse:
-    response = PdfResponse()
-    template = get_template(template_path)
-    html = template.render(context)
-    pisa.pisaDocument(html, dest=response, link_callback=django_link_callback)
-    return response
+    @property
+    def response(self) -> PdfResponse:
+        """The PDF response object."""
+        html = self.template.render(self.context)
+        pdf_writer = HTML(string=html, base_url=self._request.build_absolute_uri())
+        pdf_writer.write_pdf(self._response, stylesheets=self.stylesheets, font_config=self.font_config)
+        return self._response

@@ -1,174 +1,22 @@
-{% load compress %}
 {% load static %}
 
 
 <!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
   <head>
-    <style>
-      @font-face {
-        font-family: 'UGent Panno SemiLight';
-        src: url({% static 'fonts/ugentpannotext-semilight-web.ttf' %});
-      }
-      @font-face {
-        font-family: 'UGent Panno Medium';
-        src: url({% static 'fonts/ugentpannotext-medium-web.ttf' %});
-      }
-      @page {
-        size: a4 portrait;
-        margin: 4.5cm 2cm 3cm;
-
-        @frame header_frame {
-          -pdf-frame-content: header_content;
-          left: 2cm;
-          width: 17cm;
-          top: 1cm;
-          height: 3cm;
-        }
-
-        @frame footer_frame {
-          -pdf-frame-content: footer_content;
-          left: 2cm;
-          width: 17cm;
-          top: 28cm;
-          height: 1cm;
-        }
-      }
-      #header_content {
-      }
-      #footer_content {
-        font-size: 9px;
-        color: #666;
-      }
-      body {
-        font-family: 'UGent Panno SemiLight';
-      }
-      body,
-      .text-body1 {
-        font-size: 16px;
-        line-height: 1.35;
-      }
-      h3, h4, h5, th, b, strong, .text-strong {
-        font-family: 'UGent Panno Medium';
-      }
-      .title {
-        font-size: 1.5em;
-        line-height: 1.2;
-        font-weight: bold;
-        padding-right: 3cm;
-      }
-      h5 {
-        font-size: 1.1em;
-      }
-      p {
-        -pdf-keep-with-next: false;
-      }
-      .keep-with-next {
-        -pdf-keep-with-next: true;
-      }
-      code {
-        font-family: monospace;
-        font-size: 0.6em;
-      }
-      table {
-        border-collapse: collapse;
-        margin-left: 2px;
-      }
-      table td {
-        padding-top: 3px;
-        border-top: 1px solid #ddd;
-      }
-      table td.dense {
-        width: 2cm;
-      }
-      a.inherit,
-      .text-inherit {
-        color: inherit;
-        text-decoration: inherit;
-      }
-      .logo {
-        height: 2cm;
-      }
-      .text-left {
-        text-align: left;
-      }
-      .text-right {
-        text-align: right;
-      }
-      .text-center {
-        text-align: center;
-      }
-      .text-ugent {
-        color: #1e64c8;
-      }
-      .text-ugent {
-        color: #1e64c8;
-      }
-      .text-ge {
-        color: #e85e71;
-      }
-      .text-red {
-        color: red;
-      }
-      .text-dark-red {
-        color: #b30000;
-      }
-      .text-uppercase {
-        text-transform: uppercase;
-      }
-      .text-light {
-        color: #999;
-      }
-      .text-big {
-        font-size: 1.5em;
-      }
-      .text-body2, .text-smaller {
-        font-size: 0.85em;
-        line-height: 1.25em;
-      }
-      .text-center {
-        text-align: center;
-      }
-      .bg-light {
-        background-color: #f5f5f5;
-      }
-      .metis__form-response h4 {
-        font-size: 0.9em;
-        font-family: 'UGent Panno Medium';
-      }
-      .metis__form-response ul {
-        padding-left: 0.5cm;
-      }
-      .q-ma-none {
-        margin: 0;
-      }
-      .q-mt-none {
-        margin-top: 0;
-      }
-      .q-pb-sm {
-        padding-bottom: 0.05cm;
-      }
-      .q-pl-sm {
-        padding-left: 0.05cm;
-      }
-    </style>
     {% block styles %}{% endblock %}
     <title>{% block head_title %}{% endblock %}</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   </head>
   <body>
-    <div>
-      <div id="header_content">
-        <img src="{% static 'images/ugent.svg' %}" class="logo">
-        <div class="text-right">{% block header %}{% endblock %}</div>
-      </div>
-      <div id="footer_content">
-        metis.ugent.be - {% now "DATETIME_FORMAT" %} - <pdf:pagenumber>/<pdf:pagecount><br>
-        {% block footer %}{% endblock %}
-      </div>
-      <div id="main_content">
-        {% block content %}{% endblock %}
-      </div>
-    </div>
+    <header>
+      <img src="{% static 'images/ugent.svg' %}" class="logo">
+      <div class="text-right">{% block header %}{% endblock %}</div>
+    </header>
+    {% block content %}{% endblock %}
+    <footer>
+      metis.ugent.be - {% now "DATETIME_FORMAT" %}<br>
+      {% block footer %}{% endblock %}
+    </footer>
   </body>
 </html>

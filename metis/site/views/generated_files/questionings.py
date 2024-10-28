@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 from metis.models import Questioning
-from metis.services.file_generator.pdf import render_pdf_template
+from metis.services.file_generator.pdf import PdfDocument
 from metis.services.file_generator.planner.planning import PlanningExcel
 from metis.services.file_generator.questionings.base import QuestioningExcel
 
@@ -29,7 +29,8 @@ class QuestioningFileView(View):
         file_type = self.kwargs.get("file_type")
 
         if file_type == "pdf":
-            return render_pdf_template(request, self.template_name, context)
+            pdf = PdfDocument(request, self.template_name, context)
+            return pdf.response
         elif file_type == "xlsx":
             return QuestioningExcel(self.get_object()).get_response()
         else:

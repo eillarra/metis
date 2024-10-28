@@ -10,14 +10,14 @@
       {{ evaluation.name }} ingevuld door {{ evaluation.created_by.name }}<br>
       op {{ evaluation.created_at }} via metis.ugent.be
     </code>
-    <pdf:spacer height="20" />
+    <div class="spacer"></div>
     <h3 class="title text-ugent">{{ evaluation.internship.place }}</h3>
     <p>
       Student: {{ evaluation.internship.student.user.name }} &lt;<a href="mailto:{{ evaluation.internship.student.user.email }}" class="inherit">{{ evaluation.internship.student.user.email }}</a>&gt;<br>
       Stagebegeleider: {{ evaluation.created_by.name }} &lt;<a href="mailto:{{ evaluation.created_by.email }}" class="inherit">{{ evaluation.created_by.email }}</a>&gt;
     </p>
     {% for section in evaluation.form.definition.sections %}
-      <pdf:spacer height="20" />
+      <div class="spacer"></div>
       {% with evaluation.data.sections|dict_key:section.code as section_answers %}
         <h5>{{ section.title.nl }}</h5>
         <table class="text-body2">
@@ -69,7 +69,7 @@
         {% endif %}
       {% endwith %}
     {% endfor %}
-    <pdf:spacer height="20" />
+    <div class="spacer"></div>
     <h5>Algemene opmerkingen</h5>
     {{ evaluation.data.global_remarks|marked }}
     <h5>Algemene beoordeling</h5>
@@ -78,7 +78,7 @@
         <h5 class="text-big q-ma-none">{{ score.label.nl }}</h5>
       {% endif %}
     {% endfor %}
-    {% if evaluations|length > 1 %}<pdf:nextpage />{% endif %}
+    {% if evaluations|length > 1 %}<div class="page-break"></div>{% endif %}
   {% endfor %}
 {% endblock %}
 

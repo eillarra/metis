@@ -72,8 +72,8 @@ def tops_form_to_markdown(form_definition: dict, response: dict, project_places:
             place = project_places_by_id[project_place_id].place
             if form.require_motivation:
                 md += f'<p class="keep-with-next q-ma-none">{idx + 1}. {place}</p>'
-                md += f'<p class="text-body2 q-ma-none">{response["motivation"][str(project_place_id)]}</p>'
-                md += '<pdf:spacer height="15" />'
+                md += f'<p class="text-body2 q-mt-xs">{response["motivation"][str(project_place_id)]}</p>'
+                md += '<div class="spacer small"></div>'
             else:
                 md += f"{idx + 1}. {place}\n"
 

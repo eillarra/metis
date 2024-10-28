@@ -8,9 +8,9 @@
     Document elektronisch ondertekend door {{ object.user.name }}<br>
     op {{ object.created_at }} via metis.ugent.be
   </code>
-  <pdf:spacer height="20" />
+  <div class="spacer"></div>
   <h3 class="title text-ugent">{{ object.content_object.title }}</h3>
-  <pdf:spacer height="10" />
+  <div class="spacer"></div>
   {{ object.signed_text | marked }}
 {% endblock %}
 

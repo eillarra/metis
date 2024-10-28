@@ -40,8 +40,8 @@ scipy = "*"
 sentry-sdk = {extras = ["django"], version = "*"}
 tzdata = "*"
 uritemplate = "*"
+weasyprint = "*"
 whitenoise = "*"
-xhtml2pdf = "*"
 
 [tool.poetry.group.dev.dependencies]
 arrow = "*"
@@ -73,7 +73,7 @@ exclude_lines = [
   "pragma: no cover",
   "raise NotImplementedError",
   "def __repr__",
-  "def __str__(self)",
+  "def __str__",
   "if TYPE_CHECKING:"
 ]
 show_missing = true

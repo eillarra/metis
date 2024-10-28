@@ -13,10 +13,8 @@ from metis.api.serializers import (
     ProjectSerializer,
 )
 from metis.models import Education, Internship, Project
-from metis.services.reporter.pdf import ProjectPlaceInformationPdf
 
 from .inertia import InertiaView
-from .reports.periods import PeriodReportMixin
 
 
 class StudentAreaFirewallMixin(View):
@@ -134,18 +132,6 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
 
     def get_page_title(self, request, *args, **kwargs) -> str:
         return f"{self.get_education().short_name} - Stages"
-
-
-class StudentAreaPeriodReportView(StudentAreaFirewallMixin, PeriodReportMixin, View):
-    available_reports = {"pdf": {"project_place_information": ProjectPlaceInformationPdf}}
-
-    def get(self, request, *args, **kwargs):
-        period = self.get_period()
-
-        if not self.get_student_set(request.user).filter(block=period.program_internship.block).exists():
-            raise PermissionDenied
-
-        return super().get(request, *args, **kwargs)
 
 
 class StudentProposeInternshipPlaceView(StudentAreaFirewallMixin, InertiaView):

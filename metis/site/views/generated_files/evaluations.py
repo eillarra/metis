@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 from metis.models.stages.evaluations import Evaluation
-from metis.services.file_generator.pdf import render_pdf_template
+from metis.services.file_generator.pdf import PdfDocument
 
 
 class EvaluationPdfView(View):
@@ -24,4 +24,5 @@ class EvaluationPdfView(View):
 
     def get(self, request, *args, **kwargs):
         context = {"evaluations": [self.get_object()]}
-        return render_pdf_template(request, self.template_name, context)
+        pdf = PdfDocument(request, self.template_name, context)
+        return pdf.response
