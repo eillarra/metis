@@ -2,19 +2,18 @@
   <div class="row q-col-gutter-sm q-mb-lg">
     <h3 class="text-ugent col-12 col-md-3 q-mb-none use-default-q-btn">
       {{ $t('contact', 9) }}
-      <q-btn
+      <q-icon
         v-if="contacts.length"
-        round
-        outline
+        tag="a"
         :href="contactsExcelPath"
         target="_blank"
-        :icon="iconDownload"
+        :name="iconDownloadExcel"
         size="sm"
-        color="primary"
-        class="q-ml-md q-pa-xs"
+        color="grey-7"
+        class="cursor-pointer q-ml-sm"
       >
         <q-tooltip :delay="250">{{ $t('download.excel') }}</q-tooltip>
-      </q-btn>
+      </q-icon>
     </h3>
     <div class="col"></div>
     <q-select
@@ -48,7 +47,7 @@ import { useStore } from '../../store.js';
 
 import ContactsTable from './ContactsTable.vue';
 
-import { iconDownload } from '@/icons';
+import { iconDownloadExcel } from '@/icons';
 
 const { t } = useI18n();
 const { project, contacts } = storeToRefs(useStore());
@@ -56,7 +55,7 @@ const { project, contacts } = storeToRefs(useStore());
 const selectedProfile = ref<string | null>(null);
 
 const contactsExcelPath = computed(() => {
-  return `/nl/files/p/proj_${project.value?.id}_contacts.xlsx`;
+  return `/files/p/proj_${project.value?.id}_contacts.xlsx`;
 });
 
 const profileOptions = [

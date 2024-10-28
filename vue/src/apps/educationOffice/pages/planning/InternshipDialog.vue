@@ -31,7 +31,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration?.timesheets_extra_form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -117,14 +117,18 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration?.timesheets_extra_form ? $t('logbook') : undefined"
+            :custom-title="education?.configuration?.timesheets_extra.form ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="evaluations">
           <evaluations-view :internship="obj" show-points />
         </q-tab-panel>
         <q-tab-panel name="documents">
-          <files-view :api-endpoint="obj.rel_files" :visibility-options="['place', 'student']" />
+          <files-view
+            :api-endpoint="obj.rel_files"
+            :visibility-options="['place', 'student']"
+            :auto-files="autoFiles"
+          />
         </q-tab-panel>
         <q-tab-panel name="actions">
           <internship-actions :internship="obj" />
@@ -161,6 +165,7 @@ import { useI18n } from 'vue-i18n';
 
 import { api } from '@/axios';
 import { notify } from '@/notify';
+import { get_internship_auto_files } from '@/utils/files.js';
 
 import { useStore } from '../../store.js';
 
@@ -212,6 +217,10 @@ const internshipName = computed<string>(
 const hasStarted = computed<boolean>(() => {
   if (!obj.value.start_date) return false;
   return new Date(obj.value.start_date) <= new Date();
+});
+
+const autoFiles = computed<AutoFile[]>(() => {
+  return get_internship_auto_files(education.value as EducationTiny, obj.value, '__all__');
 });
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);

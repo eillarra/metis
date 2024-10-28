@@ -301,6 +301,9 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     # evaluation_deadline = models.DateField()  # this can be used for cases > reviews
     # reviewers (beoordelaars)
 
+    def __str__(self) -> str:
+        return f"{self.student} - {self.place} ({self.discipline})"
+
     def clean(self) -> None:
         """Validate the internship data.
 
@@ -429,6 +432,12 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     def total_hours(self) -> tuple[int, int]:
         """The total amount of (hours, minutes) worked during the internship."""
         return self.get_total_hours()
+
+    @property
+    def total_hours_str(self) -> str:
+        """The total amount of hours worked during the internship."""
+        hours, minutes = self.total_hours
+        return f"{hours}:{minutes:02d}"
 
     @property
     def final_score(self) -> float | None:

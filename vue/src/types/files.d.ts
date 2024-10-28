@@ -9,3 +9,9 @@ interface RelatedFile extends ApiObject {
   // -----
   _tags_dict?: TagsDict;
 }
+
+interface AutoFile {
+  url: Url;
+  description: string;
+  tags: Tags;
+}

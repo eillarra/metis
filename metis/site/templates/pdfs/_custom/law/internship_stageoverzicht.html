@@ -1,0 +1,100 @@
+{% extends 'pdf.html' %}
+
+{% load dict %}
+{% load markdown %}
+
+
+{% block content %}
+  <h3 class="title">{{ file_title }}</h3>
+  <code>{{ internship }}<br>Totaal aantal uren: {{ internship.total_hours_str }}</code>
+  <div class="spacer"></div>
+  <table>
+    <thead>
+      <tr>
+        <th rowspan="3" class="border-right">Stoornis</th>
+        <th colspan="4" class="text-center border-right">Diagnostiek</th>
+        <th colspan="4" class="text-center border-right">Therapie</th>
+        <th rowspan="3" class="border-right"></th>
+        <th rowspan="3" class="text-right">Totaal</th>
+        <th rowspan="3" class="text-right">%</th>
+      </tr>
+      <tr>
+        <th colspan="2" class="text-center border-top">K</th>
+        <th colspan="2" class="text-center border-top border-right">V</th>
+        <th colspan="2" class="text-center border-top">K</th>
+        <th colspan="2" class="text-center border-top border-right">V</th>
+      </tr>
+      <tr>
+        <th class="text-center border-top">O</th>
+        <th class="text-center border-top">Z</th>
+        <th class="text-center border-top">O</th>
+        <th class="text-center border-top border-right">Z</th>
+        <th class="text-center border-top">O</th>
+        <th class="text-center border-top">Z</th>
+        <th class="text-center border-top">O</th>
+        <th class="text-center border-top border-right">Z</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in stageoverzicht %}
+        <tr>
+          <td class="border-right">
+            {% if row.stoornis == '-' %}
+              -
+            {% else %}
+              {{ stoornissen | dict_key:row.stoornis }}</td>
+            {% endif %}
+          </td>
+          {% for key in column_keys %}
+            {% if key == 'total' %}
+              <td class="text-right border-left">{{ row | dict_key:key }}</td>
+            {% elif key == 'percentage' %}
+              <td class="text-right"><small>{{ row | dict_key:key }}</small></td>
+            {% else %}
+              <td class="text-center dense {% if forloop.counter == 5 or forloop.counter == 9 %}border-left{% endif %}">
+                {{ row | dict_key:key }}
+              </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="border-right">Totaal</td>
+        {% for key in column_keys %}
+          {% if key == 'total' %}
+            <td class="text-right border-left">{{ footer_totals | dict_key:key }}</td>
+          {% elif key == 'missing_combination' %}
+            <td class="text-center border-left"><small>{{ footer_totals | dict_key:key }}</small></td>
+          {% else %}
+            <td class="text-center dense {% if forloop.counter == 5 %}border-left{% endif %}">
+              <small>{{ footer_totals | dict_key:key }}</small>
+            </td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td class="border-right"></td>
+        {% for key in column_keys %}
+          {% if key == 'total' %}
+            <td class="text-right border-left"><small>{{ footer_percentages | dict_key:key }}</small></td>
+          {% elif key == 'missing_combination' %}
+            <td class="text-center border-left"><small>{{ footer_percentages | dict_key:key }}</small></td>
+          {% else %}
+            <td class="text-center dense {% if forloop.counter == 5 %}border-left{% endif %}">
+              <small>{{ footer_percentages | dict_key:key }}</small>
+            </td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+    </tfoot>
+  </table>
+  <div class="spacer"></div>
+  <div class="spacer"></div>
+  <p class="text-smallest">K = Kinderen, V = Volwassenen, O = Observatie, Z = Zelfstandig</p>
+{% endblock %}
+
+{% block footer %}
+  {{ internship }}
+{% endblock %}

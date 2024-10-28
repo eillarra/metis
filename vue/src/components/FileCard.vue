@@ -5,7 +5,9 @@
     </q-card-section>
     <q-space />
     <q-card-section class="q-pt-none">
-      <slot name="badges" />
+      <div v-if="$slots.badges" class="q-gutter-sm q-mb-sm">
+        <slot name="badges" />
+      </div>
       <q-skeleton type="text" animation="none" />
       <q-skeleton type="text" animation="none" width="60%" />
     </q-card-section>

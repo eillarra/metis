@@ -6,19 +6,37 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 from metis.models.stages.internships import Internship
+from metis.services.custom_context_processor.law import get_stageoverzicht_context
 from metis.services.file_generator.pdf import PdfDocument
+
+
+def process_extra_context(internship: Internship, config: dict) -> dict:
+    """Process extra context for the PDF."""
+    try:
+        return {
+            "pdfs/_custom/law/internship_stageoverzicht.html": get_stageoverzicht_context(internship, config),
+        }[config["template"]]
+    except KeyError:
+        return {}
 
 
 class InternshipPdfBaseView(View):
     """Internship PDF view."""
-
-    template_name = "pdfs/internship.html"
 
     def get_object(self, queryset=None) -> Internship:
         """Get the internship."""
         if not hasattr(self, "object"):
             self.object = get_object_or_404(Internship, uuid=self.kwargs.get("uuid"))
         return self.object
+
+    def get_custom_timesheets_config(self) -> dict | None:
+        """Get the custom timesheets template code and full name."""
+        if not hasattr(self, "custom_timesheets_config"):
+            education = self.get_object().education
+            self.custom_timesheets_config = (
+                education.configuration["timesheets_extra"] if education.configuration else None
+            )
+        return self.custom_timesheets_config
 
     def get_template_name(self) -> str:
         """Get the template name."""
@@ -27,8 +45,26 @@ class InternshipPdfBaseView(View):
 
     def get(self, request, *args, **kwargs):
         """Get a response with an PDF file for the internship."""
-        context = {"internship": self.get_object()}
-        pdf = PdfDocument(request, self.get_template_name(), context)
+        timesheets_config = self.get_custom_timesheets_config()
+
+        if (
+            timesheets_config
+            and timesheets_config["template"]
+            and timesheets_config["code"] == self.kwargs.get("template_code")
+        ):
+            # TODO: use timesheets_config.get("visible", [])) to check access more granularly
+            context = {
+                **process_extra_context(self.get_object(), timesheets_config),
+                **{
+                    "file_title": timesheets_config["title"].get(request.LANGUAGE_CODE, timesheets_config["code"]),
+                    "internship": self.get_object(),
+                },
+            }
+            pdf = PdfDocument(request, timesheets_config["template"], context)
+        else:
+            context = {"internship": self.get_object()}
+            pdf = PdfDocument(request, self.get_template_name(), context)
+
         return pdf.response
 
 

@@ -66,10 +66,10 @@
             :options="(hr, min) => limitTimeOptions(hr, min, obj.start_time_pm)"
           />
         </div>
-        <div v-if="education?.configuration?.timesheets_extra_form" class="q-mt-xl">
+        <div v-if="education?.configuration?.timesheets_extra.form" class="q-mt-xl">
           <custom-form-dos
             v-model="obj.data"
-            :form-definition="education.configuration.timesheets_extra_form"
+            :form-definition="education.configuration.timesheets_extra.form"
             class="q-mt-md"
           />
         </div>
@@ -212,22 +212,20 @@ function updateTimesheet() {
     end_time_pm: obj.value.end_time_pm as string,
     data: obj.value.data,
     __reapprove: false,
-  }
+  };
 
   // if timesheet was approved a new approval is requested: `__reapprove` flag must be true
   if (obj.value.is_approved && requestNewApproval.value) {
     updatedData.__reapprove = true;
   }
 
-  api
-    .put(obj.value.self, updatedData)
-    .then((response) => {
-      const index = timesheets.value.findIndex((timesheet) => timesheet.id == obj.value.id);
-      timesheets.value[index] = response.data;
-      obj.value = response.data;
-      requestNewApproval.value = false;
-      notify.success(t('form.timesheet.saved'));
-    });
+  api.put(obj.value.self, updatedData).then((response) => {
+    const index = timesheets.value.findIndex((timesheet) => timesheet.id == obj.value.id);
+    timesheets.value[index] = response.data;
+    obj.value = response.data;
+    requestNewApproval.value = false;
+    notify.success(t('form.timesheet.saved'));
+  });
 }
 
 function createOrUpdateTimesheet() {

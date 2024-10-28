@@ -3,11 +3,6 @@
     <h4 class="col-12 col-md-6 q-mt-none q-mb-lg use-default-q-btn">
       <span v-if="customTitle">{{ customTitle }}</span>
       <span v-else>{{ $t('timesheet', 9) }}</span>
-      <!--<a v-show="timesheets.length" href="#" target="_blank">
-        <q-btn round outline :icon="iconDownload" size="sm" color="primary" class="q-ml-md q-pa-xs">
-          <q-tooltip :delay="250">{{ $t('download.pdf') }}</q-tooltip>
-        </q-btn>
-      </a>-->
     </h4>
     <div v-if="approvable" class="col-12 col-md text-right q-gutter-sm ugent__create-btn">
       <q-btn
@@ -99,7 +94,7 @@ const selected = ref<QuasarTableRow[]>([]);
 const dialogVisible = ref(false);
 const acceptanceChecked = ref(false);
 
-const withComments = computed(() => education.value.configuration?.timesheets_extra_form);
+const withComments = computed(() => education.value.configuration?.timesheets_extra.form);
 
 const selectedPendingApproval = computed(() => {
   return selected.value

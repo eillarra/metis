@@ -71,7 +71,7 @@
     <div class="col-12 col-md-4">
       <q-card flat class="bg-grey-2 q-pa-md text-right q-mt-md">
         <span class="text-h5 text-ugent">
-          <a :href="`/nl/files/q/planning/${questioning.id}.xlsx${queryParamsString}`" target="_blank">
+          <a :href="`/files/q/planning/${questioning.id}.xlsx${queryParamsString}`" target="_blank">
             <q-icon :name="iconDownload" />
           </a>
         </span>

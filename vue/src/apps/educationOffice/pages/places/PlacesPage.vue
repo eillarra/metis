@@ -2,19 +2,18 @@
   <div class="row q-col-gutter-sm q-mb-lg">
     <h3 class="text-ugent col-12 col-md-3 q-mb-none use-default-q-btn">
       {{ $t('place', 9) }}
-      <q-btn
+      <q-icon
         v-if="projectPlaces.length"
-        round
-        outline
+        tag="a"
         :href="placesExcelPath"
         target="_blank"
-        :icon="iconDownload"
+        :name="iconDownloadExcel"
         size="sm"
-        color="primary"
-        class="q-ml-md q-pa-xs"
+        color="grey-7"
+        class="cursor-pointer q-ml-sm"
       >
         <q-tooltip :delay="250">{{ $t('download.excel') }}</q-tooltip>
-      </q-btn>
+      </q-icon>
     </h3>
     <div class="col"></div>
     <period-select
@@ -73,7 +72,7 @@ import PeriodSelect from '../../components/PeriodSelect.vue';
 import PlaceOptionSelect from '../../components/PlaceOptionSelect.vue';
 import ProjectPlacesTable from './ProjectPlacesTable.vue';
 
-import { iconDownload } from '@/icons';
+import { iconDownloadExcel } from '@/icons';
 
 const { education, project, projectPlaces } = storeToRefs(useStore());
 
@@ -145,6 +144,6 @@ const filteredPlaces = computed<ProjectPlace[]>(() => {
 });
 
 const placesExcelPath = computed(() => {
-  return `/nl/files/p/proj_${project.value?.id}_places.xlsx`;
+  return `/files/p/proj_${project.value?.id}_places.xlsx`;
 });
 </script>

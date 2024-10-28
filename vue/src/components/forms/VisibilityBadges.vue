@@ -1,18 +1,7 @@
 <template>
-  <div v-if="visibilityTags.length" class="q-gutter-xs">
-    <q-badge
-      v-for="tag in visibilityTags"
-      outline
-      :key="tag"
-      :icon="iconEye"
-      :ripple="false"
-      dense
-      color="grey-8"
-      class="text-caption"
-    >
-      <q-icon :name="iconEye" class="q-mr-xs" />{{ tag }}
-    </q-badge>
-  </div>
+  <q-badge v-for="tag in visibilityTags" outline :key="tag" :ripple="false" dense color="grey-8" class="text-caption">
+    <q-icon :name="iconEye" class="q-mr-xs" />{{ tag }}
+  </q-badge>
 </template>
 
 <script setup lang="ts">

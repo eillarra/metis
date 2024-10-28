@@ -31,6 +31,30 @@ class PlaceTextEntryType(TextEntryType):
     editable_by_place: bool = True
 
 
+class TimesheetsConfig(BaseModel):
+    """Configuration for timesheets."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    code: str = "timesheets_extra"
+    visible: list[str] = Field(
+        default=["office"],
+        description="The roles that can see the extra downloadable document: student, place, office",
+    )
+    title: Translation = Field(
+        default=Translation(nl="Extra velden", en="Extra fields"),
+        description="The title to use for extra fields in the timesheets form and generated document (if any)",
+    )
+    template: str | None = Field(
+        default=None,
+        description="A custom template to use to download extra form data (if any)",
+    )
+    form: CustomForm | None = Field(
+        default=None,
+        description="A custom form to add extra fields to timesheets",
+    )
+
+
 class EducationConfig(BaseModel):
     """General configuration for an education."""
 
@@ -66,9 +90,9 @@ class EducationConfig(BaseModel):
         default=False,
         description="Whether students can update their internship dates",
     )
-    timesheets_extra_form: CustomForm | None = Field(
-        default=None,
-        description="A custom form to add extra fields to timesheets",
+    timesheets_extra: TimesheetsConfig = Field(
+        default_factory=TimesheetsConfig,
+        description="Extra configuration for timesheets form",
     )
 
     @field_validator("project_text_types")

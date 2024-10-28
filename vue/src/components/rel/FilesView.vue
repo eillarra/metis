@@ -19,7 +19,7 @@
     <div v-if="loading" class="flex flex-center q-mt-xl">
       <q-spinner color="grey-3" size="4em" />
     </div>
-    <no-results v-else-if="!files.length" />
+    <no-results v-else-if="!files.length && !autoFiles?.length" />
     <div v-else class="row q-col-gutter-sm">
       <div v-for="file in files" :key="file.id" class="col-12 col-sm-4 col-md-2">
         <file-card :title="file.description" class="column full-height">
@@ -41,6 +41,7 @@
           </template>
         </file-card>
       </div>
+      <auto-file-cards v-if="autoFiles" :autoFiles="autoFiles" :btnSize="btnSize" />
     </div>
     <q-dialog v-model="dialogVisible">
       <dialog-form small :icon="iconAdd" :title="$t('file')">
@@ -100,6 +101,7 @@ import NoResults from '@/components/NoResults.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
 import VisibilityBadges from '@/components/forms/VisibilityBadges.vue';
 import VisibilityOptions from '@/components/forms/VisibilityOptions.vue';
+import AutoFileCards from './AutoFileCards.vue';
 
 import { iconAdd, iconAttachment, iconDelete, iconDownload } from '@/icons';
 
@@ -107,6 +109,7 @@ const { t } = useI18n();
 
 const props = defineProps<{
   apiEndpoint: ApiEndpoint;
+  autoFiles?: AutoFile[];
   accept?: string;
   customCreateDescription?: string;
   visibilityOptions?: string[];

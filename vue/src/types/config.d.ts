@@ -16,6 +16,14 @@ interface PlaceTextEntryType extends TextEntryType {
   editable_by_place: boolean;
 }
 
+interface TimesheetsConfig {
+  code: string;
+  title: Translation;
+  template: string | null;
+  visible: string[];
+  form: CustomFormDefinition | null;
+}
+
 interface EducationConfig {
   allow_different_blocks_per_user_in_project: boolean;
   automatic_internship_approval: boolean;
@@ -25,5 +33,5 @@ interface EducationConfig {
   place_contact_is_staff: boolean;
   place_contact_welcome_email: boolean;
   student_update_dates: boolean;
-  timesheets_extra_form: CustomFormDefinition | null;
+  timesheets_extra: TimesheetsConfig;
 }

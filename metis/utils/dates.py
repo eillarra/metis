@@ -64,15 +64,67 @@ def get_minutes_difference(time1: time, time2: time) -> int:
     return diff.hour * 60 + diff.minute
 
 
-def get_time_difference(time1: time, time2: time) -> time:
+def get_time_difference(time1: time | str, time2: time | str) -> time:
     """Get the time difference between two times.
 
     :param time1: The first time.
     :param time2: The second time.
     :returns: The time difference between the two times.
     """
+    if isinstance(time1, str):
+        time1 = time.fromisoformat(time1)
+
+    if isinstance(time2, str):
+        time2 = time.fromisoformat(time2)
+
     diff = datetime.combine(date.today(), time2) - datetime.combine(date.today(), time1)
     return time(diff.seconds // 3600, (diff.seconds // 60) % 60)
+
+
+def convert_time_to_minutes(the_time: time | str) -> float:
+    """Convert a time range to total minutes.
+
+    :param time: The start time.
+    :returns: The total minutes between the start and end time.
+    """
+    fmt = "%H:%M"
+
+    if isinstance(the_time, time):
+        the_time = the_time.strftime(fmt)
+
+    the_time_dt = datetime.strptime(the_time, fmt)
+    return the_time_dt.hour * 60 + the_time_dt.minute
+
+
+def convert_time_range_to_minutes(start: time | str, end: time | str) -> float:
+    """Convert a time range to total minutes.
+
+    :param start: The start time.
+    :param end: The end time.
+    :returns: The total minutes between the start and end time.
+    """
+    fmt = "%H:%M"
+
+    if isinstance(start, time):
+        start = start.strftime(fmt)
+
+    if isinstance(end, time):
+        end = end.strftime(fmt)
+
+    start_dt = datetime.strptime(start, fmt)
+    end_dt = datetime.strptime(end, fmt)
+    return (end_dt - start_dt).total_seconds() / 60
+
+
+def hours_to_hm(hours: float, default: str = "0:00") -> str:
+    """Convert a float of hours to a string of hours and minutes."""
+    if hours == 0:
+        return default
+
+    hours_int = int(hours)
+    minutes = int((hours - hours_int) * 60)
+
+    return f"{hours_int}:{minutes:02d}"
 
 
 def sum_times(times: list[time]) -> tuple[int, int]:

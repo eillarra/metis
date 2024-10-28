@@ -1,6 +1,6 @@
 import { marked } from 'marked';
 
-const render = (text: string) => {
+function render(text: string) {
   return marked.parse(text);
 };
 

@@ -13,7 +13,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration?.timesheets_extra_form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -27,6 +27,12 @@
           </q-item-section>
           <q-item-section>{{ $t('evaluation', 9) }}</q-item-section>
         </q-item>
+        <q-item clickable @click="tab = 'documents'" :active="tab == 'documents'" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconFiles" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('document', 9) }}</q-item-section>
+        </q-item>
         <q-item-label header>{{ $t('form.update') }}</q-item-label>
         <q-item
           clickable
@@ -37,7 +43,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheetAdd" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration?.timesheets_extra_form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -132,17 +138,20 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration?.timesheets_extra_form ? $t('logbook') : undefined"
+            :custom-title="education?.configuration?.timesheets_extra.form ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="timesheetsForm">
           <div class="row q-col-gutter-sm q-mb-lg">
             <h4 class="col-12 col-md-3 q-mt-none q-mb-none">
-              <span v-if="education?.configuration?.timesheets_extra_form">{{ $t('logbook') }}</span>
+              <span v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</span>
               <span v-else>{{ $t('form.timesheet.title') }}</span>
             </h4>
           </div>
           <timesheets-form :internship="obj" />
+        </q-tab-panel>
+        <q-tab-panel name="documents">
+          <files-read-only-view :files="[]" :auto-files="autoFiles" />
         </q-tab-panel>
       </q-tab-panels>
     </template>
@@ -155,19 +164,29 @@ import { storeToRefs } from 'pinia';
 
 import { api } from '@/axios';
 import { notify } from '@/notify';
+import { get_internship_auto_files } from '@/utils/files.js';
 
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import FilesReadOnlyView from '@/components/rel/FilesReadOnlyView.vue';
 import EvaluationsForm from '@/components/stages/EvaluationsForm.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import TimesheetsForm from './TimesheetsForm.vue';
 
-import { iconInfo, iconEvaluationAdd, iconEvaluations, iconInternship, iconTimesheet, iconTimesheetAdd } from '@/icons';
+import {
+  iconInfo,
+  iconEvaluationAdd,
+  iconEvaluations,
+  iconFiles,
+  iconInternship,
+  iconTimesheet,
+  iconTimesheetAdd,
+} from '@/icons';
 
 const props = defineProps<{
   obj: Internship;
@@ -182,6 +201,10 @@ const tab = ref<string>('info');
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name} (${obj.value.Discipline?.name})`,
 );
+
+const autoFiles = computed<AutoFile[]>(() => {
+  return get_internship_auto_files(education.value as EducationTiny, obj.value, 'student');
+});
 
 function saveDates() {
   api

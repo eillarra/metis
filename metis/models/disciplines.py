@@ -17,7 +17,7 @@ class Discipline(BaseModel):
         unique_together = ["education", "code"]
 
     def __str__(self) -> str:
-        return self.code
+        return self.name
 
 
 class DisciplineTranslationOptions(TranslationOptions):

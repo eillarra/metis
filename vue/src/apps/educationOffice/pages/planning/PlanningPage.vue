@@ -2,19 +2,18 @@
   <div class="row q-col-gutter-sm q-mb-lg">
     <h3 class="text-ugent col-12 col-md-3 q-mb-none use-default-q-btn">
       {{ $t('allocation') }}
-      <q-btn
+      <q-icon
         v-if="internships.length"
-        round
-        outline
+        tag="a"
         :href="projectExcelPath"
         target="_blank"
-        :icon="iconDownload"
+        :name="iconDownloadExcel"
         size="sm"
-        color="primary"
-        class="q-ml-md q-pa-xs"
+        color="grey-7"
+        class="cursor-pointer q-ml-sm"
       >
         <q-tooltip :delay="250">{{ $t('download.excel') }}</q-tooltip>
-      </q-btn>
+      </q-icon>
     </h3>
     <div class="col"></div>
     <period-select
@@ -98,7 +97,7 @@ import TrackSelect from '../../components/TrackSelect.vue';
 import InternshipsCalendar from './InternshipsCalendar.vue';
 import InternshipsTable from './InternshipsTable.vue';
 
-import { iconDownload } from '@/icons';
+import { iconDownloadExcel } from '@/icons';
 
 const { t } = useI18n();
 const { project, programs, internships } = storeToRefs(useStore());
@@ -120,7 +119,7 @@ const statusLabels = {
 };
 
 const projectExcelPath = computed(() => {
-  return `/nl/files/p/proj_${project.value?.id}_planning.xlsx`;
+  return `/files/p/proj_${project.value?.id}_planning.xlsx`;
 });
 
 const disciplineOptions = computed(() => {
