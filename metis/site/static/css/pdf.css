@@ -62,8 +62,25 @@ body,
   height: 2cm;
 }
 
+.bg-white {
+  background-color: #fff;
+}
+
+.bg-light-blue {
+  background-color: #e9f0fa;
+}
+
+.bg-grey,
 .bg-light {
   background-color: #f5f5f5;
+}
+
+.bg-dark-grey {
+  background-color: #e0e0e0;
+}
+
+.bg-ugent {
+  background-color: #1e64c8;
 }
 
 
@@ -121,8 +138,8 @@ code {
   text-align: center;
 }
 
-.text-ugent {
-  color: #1e64c8;
+.text-white {
+  color: #fff;
 }
 
 .text-ugent {
@@ -209,7 +226,6 @@ table tfoot {
 table tfoot {
   margin-top: .5cm;
   padding: .2cm 0;
-  background-color: #f5f5f5;
 }
 
 table tfoot td {
@@ -222,12 +238,17 @@ table th {
 
 table th:first-child,
 table td:first-child {
-  padding-left: .1cm;
+  padding-left: .15cm;
 }
 
 table th:last-child,
 table td:last-child {
-  padding-right: .1cm;
+  padding-right: .15cm;
+}
+
+table th.q-pr-sm,
+table td.q-pr-sm {
+  padding-right: .2cm;
 }
 
 table .border-top,

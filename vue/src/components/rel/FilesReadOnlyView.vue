@@ -14,7 +14,7 @@
           </template>
         </file-card>
       </div>
-      <auto-file-cards v-if="autoFiles" :autoFiles="autoFiles" :btnSize="btnSize" />
+      <auto-file-cards v-if="autoFiles" :autoFiles="autoFiles" :btnSize="btnSize" hide-visibility-badges />
     </div>
   </div>
 </template>

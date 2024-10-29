@@ -14,8 +14,8 @@
         <th rowspan="3" class="border-right">Stoornis</th>
         <th colspan="4" class="text-center border-right">Diagnostiek</th>
         <th colspan="4" class="text-center border-right">Therapie</th>
-        <th rowspan="3" class="border-right"></th>
-        <th rowspan="3" class="text-right">Totaal</th>
+        <th rowspan="3" class="text-center">-</th>
+        <th rowspan="3" class="text-right border-left border-right bg-grey q-pr-sm">Totaal</th>
         <th rowspan="3" class="text-right">%</th>
       </tr>
       <tr>
@@ -47,12 +47,12 @@
           </td>
           {% for key in column_keys %}
             {% if key == 'total' %}
-              <td class="text-right border-left">{{ row | dict_key:key }}</td>
+              <td class="text-right border-left border-right bg-grey q-pr-sm">{{ row | dict_key:key }}</td>
             {% elif key == 'percentage' %}
               <td class="text-right"><small>{{ row | dict_key:key }}</small></td>
             {% else %}
               <td class="text-center dense {% if forloop.counter == 5 or forloop.counter == 9 %}border-left{% endif %}">
-                {{ row | dict_key:key }}
+                <small>{{ row | dict_key:key }}</small>
               </td>
             {% endif %}
           {% endfor %}
@@ -60,16 +60,18 @@
       {% endfor %}
     </tbody>
     <tfoot>
-      <tr>
+      <tr class="bg-grey">
         <td class="border-right">Totaal</td>
         {% for key in column_keys %}
           {% if key == 'total' %}
-            <td class="text-right border-left">{{ footer_totals | dict_key:key }}</td>
+            <td class="text-right border-left border-right q-pr-sm">
+              {{ footer_totals | dict_key:key }}
+            </td>
           {% elif key == 'missing_combination' %}
-            <td class="text-center border-left"><small>{{ footer_totals | dict_key:key }}</small></td>
+            <td class="text-center border-left">{{ footer_totals | dict_key:key }}</td>
           {% else %}
             <td class="text-center dense {% if forloop.counter == 5 %}border-left{% endif %}">
-              <small>{{ footer_totals | dict_key:key }}</small>
+              {{ footer_totals | dict_key:key }}
             </td>
           {% endif %}
         {% endfor %}
@@ -78,7 +80,7 @@
         <td class="border-right"></td>
         {% for key in column_keys %}
           {% if key == 'total' %}
-            <td class="text-right border-left"><small>{{ footer_percentages | dict_key:key }}</small></td>
+            <td class="text-right border-left"></td>
           {% elif key == 'missing_combination' %}
             <td class="text-center border-left"><small>{{ footer_percentages | dict_key:key }}</small></td>
           {% else %}

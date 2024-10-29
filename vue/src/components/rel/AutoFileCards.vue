@@ -5,7 +5,7 @@
         <q-badge outline :ripple="false" dense color="grey-8" class="text-caption">
           <q-icon :name="iconRobot" class="q-mr-xs" />auto
         </q-badge>
-        <visibility-badges :tags="autoFile.tags" />
+        <visibility-badges v-if="!hideVisibilityBadges" :tags="autoFile.tags" />
       </template>
       <template #actions>
         <q-btn flat round :href="autoFile.url" target="_blank" :icon="iconDownload" :size="btnSize || '13px'" />
@@ -23,5 +23,6 @@ import { iconRobot, iconDownload } from '@/icons';
 defineProps<{
   autoFiles: AutoFile[];
   btnSize?: string;
+  hideVisibilityBadges?: boolean;
 }>();
 </script>
