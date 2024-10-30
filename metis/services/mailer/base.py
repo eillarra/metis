@@ -16,7 +16,7 @@ def clean_shared_email(fake_email: str) -> str:
     Sometimes we are forced to use shared emails, that we internally format as: address++ourpart@fld.com
     These are not real emails, so we need to clean it to get the real email: address@fld.com
 
-    :param email: The email to clean.
+    :param fake_email: The fake email to clean.
     :returns: The cleaned email.
     """
     if "++" not in fake_email:

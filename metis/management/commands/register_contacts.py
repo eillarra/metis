@@ -15,9 +15,11 @@ class Command(BaseCommand):
     """
 
     def add_arguments(self, parser):
+        """Add command arguments."""
         parser.add_argument("emails", nargs="*", type=str)
 
     def handle(self, *args, **options):
+        """Register emails on the UGent tenant."""
         with GraphAPI() as graph:
             for email in options["emails"]:
                 new_registration, graph_id, enabled = graph.register_email(email)

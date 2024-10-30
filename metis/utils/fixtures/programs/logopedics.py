@@ -42,6 +42,9 @@ def create_logopedics_program() -> Program:
         config=get_basic_education_config(),
     )
 
+    # make sure the education info is valid
+    education.clean()
+
     # Create Program
     try:
         program = Program.objects.get(education=education, name_nl="Logopedie")

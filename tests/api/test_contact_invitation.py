@@ -14,12 +14,18 @@ class TestForAnonymous:
         "existing_contact_invite": status.FORBIDDEN,
     }
 
-    def _get_contact_invite_data(self, place):
+    def _get_contact_invite_data(self, place, project_id=None):
         return {}
 
     def test_invite_contact(self, api_client, t_education, t_place):  # noqa: D102
         url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
         data = self._get_contact_invite_data(t_place)
+        response = api_client.post(url, data)
+        assert response.status_code == self.expected_status_codes["place_invite"]
+
+    def test_invite_contact_from_project(self, api_client, t_project, t_place):  # noqa: D102
+        url = reverse("v1:education-place-invite", args=[t_project.education.id, t_place.id])
+        data = self._get_contact_invite_data(t_place, t_project.id)
         response = api_client.post(url, data)
         assert response.status_code == self.expected_status_codes["place_invite"]
 
@@ -58,8 +64,9 @@ class TestForOfficeMember(TestForAuthenticated):
     def setup(self, api_client, t_office_member):  # noqa: D102
         api_client.force_authenticate(user=t_office_member)
 
-    def _get_contact_invite_data(self, place):
+    def _get_contact_invite_data(self, place, project_id=None):  # noqa: D102
         return {
+            "project_id": project_id,
             "name": "Test Contact",
             "emails": ["contact@uzgent.be"],
             "data": {
@@ -94,3 +101,9 @@ class TestForOfficeMember(TestForAuthenticated):
         url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
         response = api_client.post(url, data)
         assert response.status_code == status.BAD_REQUEST
+
+    def test_invite_contact_from_wrong_project(self, api_client, t_education, t_place):  # noqa: D102
+        url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
+        data = self._get_contact_invite_data(t_place, 99999)  # this is like project None for welcome email tagging
+        response = api_client.post(url, data)
+        assert response.status_code == self.expected_status_codes["place_invite"]

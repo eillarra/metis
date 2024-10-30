@@ -7,7 +7,7 @@ def _validate_list(value, item_type) -> None:
         raise ValidationError("Value must be a list.")
     for item in value:
         if not isinstance(item, item_type):
-            raise ValidationError(f"All items must be `{item_type}`s.")
+            raise ValidationError(f"All items must be {item_type}.")
 
 
 def validate_list_of_strings(value) -> None:

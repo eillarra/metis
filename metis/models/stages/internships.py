@@ -1,7 +1,7 @@
 import math
 from collections import Counter
 from datetime import date, datetime, time, timedelta
-from hashlib import sha1
+from hashlib import sha256
 from math import ceil
 from typing import TYPE_CHECKING, NamedTuple, Optional
 from uuid import uuid4
@@ -443,7 +443,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     @property
     def secret(self) -> str:
         """A secret string for the internship."""
-        return sha1(f"{self.uuid}{settings.SECRET_KEY}".encode()).hexdigest()
+        return sha256(f"{self.uuid}{settings.SECRET_KEY}".encode()).hexdigest()
 
     def accepts_cases(self) -> bool:
         """Check if the internship accepts cases."""

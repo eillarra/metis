@@ -1,17 +1,17 @@
 import re
 
 
-def parse_bouncing_email(body: str) -> str | None:
+def extract_bouncing_email(email_body: bytes) -> str | None:
     """Parse the email address from a postmaster bouncing email body.
 
-    :param body: The body of the email.
+    :param body: The body of the email in bytes.
     :returns: The email address that is bouncing.
     """
     original_message_headers = False
     email = None
 
-    for line in body.split("\n"):
-        line = line.strip().lower()
+    for line in email_body.splitlines():
+        line = line.decode("utf-8").strip().lower()
 
         if original_message_headers:
             if line.startswith("to:") or ("to:" in line and "reply-to:" not in line):

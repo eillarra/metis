@@ -3,7 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import UserFactory
+from metis.utils.factories import DisciplineFactory, UserFactory
 
 
 @pytest.fixture
@@ -42,6 +42,8 @@ class TestForAuthenticated(TestForAnonymous):
 
 
 class TestForAdmin(TestForAuthenticated):
+    """Tests for admin users."""
+
     expected_status_codes: dict[str, status] = {
         "admin_index": status.OK,
         "admin_pages": status.FORBIDDEN,
@@ -59,6 +61,7 @@ class TestForAdmin(TestForAuthenticated):
             "admin:metis_program",
             "admin:metis_discipline",
             "admin:metis_project",
+            "admin:metis_track",
             "admin:metis_place",
             "admin:metis_internship",
             "admin:metis_user",
@@ -82,3 +85,22 @@ class TestForSuperuser(TestForAdmin):
     @pytest.fixture(autouse=True)
     def setup(self, client, superuser):  # noqa: D102
         client.force_login(user=superuser)
+
+    @pytest.mark.parametrize(
+        "route",
+        [
+            "admin:metis_faculty",
+            "admin:metis_education",
+            "admin:metis_program",
+            "admin:metis_discipline",
+            "admin:metis_project",
+            "admin:metis_track",
+            "admin:metis_place",
+            "admin:metis_internship",
+            "admin:metis_user",
+        ],
+    )
+    def test_change_pages(self, client, route):  # noqa: D102
+        DisciplineFactory(id=1)  # this is the only one that we miss from the audio fixture
+        response = client.get(reverse(f"{route}_changelist") + "1/change/")
+        assert response.status_code == self.expected_status_codes["admin_pages"]

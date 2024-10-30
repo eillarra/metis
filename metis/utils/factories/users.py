@@ -11,7 +11,7 @@ class UserFactory(factory.django.DjangoModelFactory):
 
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
-    email = factory.Faker("email")
+    email = factory.Sequence(lambda n: f"username{n}@example.com")
     last_login = factory.LazyFunction(timezone.now)
 
     username = factory.Sequence(lambda n: f"username{n}")

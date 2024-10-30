@@ -49,6 +49,7 @@ whitenoise = "*"
 arrow = "*"
 django-debug-toolbar = "*"
 factory-boy = "*"
+moto = {extras = ["s3"], version = "*"}
 pytest = "*"
 pytest-cov = "*"
 pytest-django = "*"

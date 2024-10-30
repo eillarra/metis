@@ -1,4 +1,5 @@
 from django.http import HttpRequest, HttpResponse
+from django.template.backends.django import Template as BackendTemplate
 from django.template.loader import get_template
 from weasyprint import CSS, HTML
 from weasyprint.text.fonts import FontConfiguration
@@ -21,10 +22,10 @@ class PdfDocument:
 
     stylesheets: list[CSS]
 
-    def __init__(self, request: HttpRequest, template_path: str, context: dict):
+    def __init__(self, request: HttpRequest, template: str | BackendTemplate, context: dict):
         self._request = request
         self._response = PdfResponse()
-        self.template = get_template(template_path)
+        self.template = template if isinstance(template, BackendTemplate) else get_template(template)  # for testing
         self.context = context
         self.font_config = FontConfiguration()
         self.load_default_styles()

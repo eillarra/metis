@@ -48,9 +48,6 @@ class Education(BaseModel):
     def get_office_url(self) -> str:
         return reverse("education_office", args=[self.code])
 
-    def get_student_area_url(self) -> str:
-        return reverse("student_area", args=[self.code])
-
     @property
     def configuration(self) -> dict:
         """Validated configuration with defaults."""

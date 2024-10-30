@@ -22,7 +22,6 @@ def disciplines(program):
         DisciplineFactory(id=i, education=program.education, code=f"dis{i}", name=f"Discipline {i}")
         for i in range(1, 7)
     ]
-    print(disciplines)
     return disciplines
 
 

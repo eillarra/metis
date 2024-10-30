@@ -18,7 +18,6 @@ class MediaFileBaseView(View):
     def get_object(self) -> File:
         """Get the file object."""
         if not hasattr(self, "object"):
-            print(self.kwargs.get("file"))
             self.object = get_object_or_404(File, file=self.kwargs.get("file"))
         return self.object
 

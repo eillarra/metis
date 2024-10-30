@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from boto3.exceptions import Boto3Error
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
@@ -57,7 +58,7 @@ class File(TagsMixin, models.Model):
         """Delete the file from S3 before deleting the model."""
         try:
             delete_s3_object(self.s3_object_key)
-        except Exception:
+        except Boto3Error:
             pass
         super().delete(*args, **kwargs)
 
