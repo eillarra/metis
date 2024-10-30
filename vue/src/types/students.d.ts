@@ -9,11 +9,14 @@ interface Student extends ApiObject {
   number: string | null;
   is_active: boolean;
   remark_count: number;
+  tags: Tags;
   // -----
   Project?: Project;
   User?: StudentUser;
   Block?: Block;
   Track?: Track;
+  // -----
+  _tags_dict?: TagsDict;
 }
 
 interface StudentUser extends User {

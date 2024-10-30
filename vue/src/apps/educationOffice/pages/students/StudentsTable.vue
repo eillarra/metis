@@ -33,6 +33,16 @@ const queryColumns = ['name', 'email', 'number'];
 
 const columns = [
   {
+    name: 'remarks',
+    field: 'remarks',
+    required: true,
+    label: null,
+    align: 'left',
+    autoWidth: true,
+    headerClasses: 'sticky-left',
+    classes: 'sticky-left',
+  },
+  {
     name: 'name',
     field: 'name',
     required: true,
@@ -88,6 +98,9 @@ const rows = computed(() => {
     return {
       _self: obj,
       _class: currentStudent?.is_active ? '' : 'bg-red-1',
+      _remarks_endpoint: currentStudent?.rel_remarks,
+      _remarks_title: obj.name,
+      remarks: Number(currentStudent?._tags_dict?.['remarks.count']) || 0,
       name: obj.name,
       email: obj.email,
       track: obj.student_set[0].Track?.name || '-',

@@ -26,7 +26,9 @@
               size="20px"
               class="float-right cursor-pointer q-ml-md"
             />
-            <visibility-badges :tags="remark.tags" class="float-right q-ml-md" />
+            <div class="float-right q-ml-md">
+              <visibility-badges :tags="remark.tags" />
+            </div>
             {{ remark.text }}
           </div>
         </q-chat-message>

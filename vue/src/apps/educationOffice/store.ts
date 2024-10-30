@@ -332,6 +332,8 @@ export const useStore = defineStore('educationOffice', () => {
                     Project: projectMap.value.get(student.project as number),
                     Track: trackMap.value.get(student.track as number),
                     Block: blockMap.value.get(student.block as number),
+                    // -----
+                    _tags_dict: tags_to_dict(student.tags),
                   }) as Student,
               ),
           }) as StudentUser,

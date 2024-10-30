@@ -140,8 +140,7 @@ def sync_file_tags(instance):
     """Sync the file tags of the associated object."""
     from metis.models import Internship, Place
 
-    if isinstance(instance.content_object, Internship):
-        Internship.update_tags(instance.content_object, type="files")
-
-    if isinstance(instance.content_object, Place):
-        Place.update_tags(instance.content_object, type="files")
+    for Model in [Internship, Place]:
+        if isinstance(instance.content_object, Model):
+            Model.update_tags(instance.content_object, type="files")
+            break

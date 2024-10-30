@@ -59,10 +59,9 @@ def post_delete_remark(sender, instance, **kwargs):
 
 def sync_remark_tags(instance):
     """Sync the remark tags of the associated object."""
-    from metis.models import Internship, Place
+    from metis.models import Internship, Place, Student
 
-    if isinstance(instance.content_object, Internship):
-        Internship.update_tags(instance.content_object, type="remarks")
-
-    if isinstance(instance.content_object, Place):
-        Place.update_tags(instance.content_object, type="remarks")
+    for Model in [Internship, Place, Student]:
+        if isinstance(instance.content_object, Model):
+            Model.update_tags(instance.content_object, type="remarks")
+            break

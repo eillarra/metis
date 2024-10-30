@@ -3,9 +3,9 @@ from typing import TYPE_CHECKING
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
-from ..base import BaseModel
+from ..base import BaseModel, TagsMixin
 from ..rel.forms import FormResponsesMixin
-from ..rel.remarks import RemarksMixin
+from ..rel.remarks import RemarksMixin, append_remarks_tags
 from ..rel.texts import TextEntry
 
 
@@ -13,7 +13,23 @@ if TYPE_CHECKING:
     from .programs import ProgramInternship
 
 
-class Student(FormResponsesMixin, RemarksMixin, BaseModel):
+def get_student_tags(obj: "Student", *, type: str = "all") -> list[str]:
+    """For an internship, process the tags.
+
+    :param obj: An instance of the Place class.
+    :param type: The type of tags to process.
+    :returns: A list of tags.
+    """
+    tags = obj.tags
+
+    # remarks
+    if type in {"all", "remarks"}:
+        tags = append_remarks_tags(obj, tags=tags)
+
+    return list(set(tags))
+
+
+class Student(FormResponsesMixin, RemarksMixin, TagsMixin, BaseModel):
     """A Student is a User that is linked to a Project."""
 
     user = models.ForeignKey("metis.User", related_name="student_set", on_delete=models.PROTECT)
@@ -32,6 +48,12 @@ class Student(FormResponsesMixin, RemarksMixin, BaseModel):
 
     def __str__(self):
         return self.name
+
+    @classmethod
+    def update_tags(cls, student: "Student", *, type: str = "all") -> None:
+        """Update tags for a student, without calling clean() on the model."""
+        tags = get_student_tags(student, type=type)
+        cls.objects.filter(id=student.id).update(tags=tags)
 
     def can_be_managed_by(self, user):
         return self.project.can_be_managed_by(user) or self.user == user
