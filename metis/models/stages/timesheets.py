@@ -10,7 +10,7 @@ from metis.models.base import BaseModel
 from metis.models.rel.files import FilesMixin
 from metis.models.rel.remarks import RemarksMixin
 from metis.models.rel.signatures import SignaturesMixin
-from metis.utils.dates import get_minutes_difference, get_time_difference, sum_times
+from metis.utils.dates import get_time_difference, minutes_to_time
 
 
 if TYPE_CHECKING:
@@ -88,11 +88,7 @@ class Timesheet(SignaturesMixin, BaseModel):
             raise ValidationError("end_time_am cannot be before or equal to start_time_am.")
         if self.start_time_pm and self.end_time_pm and self.end_time_pm <= self.start_time_pm:
             raise ValidationError("end_time_pm cannot be before or equal to start_time_pm.")
-        if (
-            self.start_time_pm
-            and self.end_time_am
-            and get_minutes_difference(self.start_time_pm, self.end_time_am) < 30
-        ):
+        if self.start_time_pm and self.end_time_am and get_time_difference(self.start_time_pm, self.end_time_am) < 30:
             raise ValidationError("The difference between start_time_pm and end_time_am must be at least 30 minutes.")
 
     @classmethod
@@ -110,17 +106,15 @@ class Timesheet(SignaturesMixin, BaseModel):
     @property
     def duration(self) -> time:
         """Duration as datetime.time for the total of hours worked on the timesheet."""
-        am_diff = time(0, 0)
-        pm_diff = time(0, 0)
+        am_diff = 0
+        pm_diff = 0
 
         if self.start_time_am and self.end_time_am:
             am_diff = get_time_difference(self.start_time_am, self.end_time_am)
         if self.start_time_pm and self.end_time_pm:
             pm_diff = get_time_difference(self.start_time_pm, self.end_time_pm)
 
-        hours, minutes = sum_times([am_diff, pm_diff])
-
-        return time(hours, minutes)
+        return minutes_to_time(am_diff + pm_diff)
 
 
 @receiver(post_save, sender=Timesheet)

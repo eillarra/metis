@@ -13,7 +13,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
-from metis.utils.dates import sum_times
+from metis.utils.dates import minutes_to_hm, sum_times
 
 from ..base import BaseModel, TagsMixin
 from ..disciplines import Discipline
@@ -182,10 +182,9 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
     # hours
     if type in {"all", "hours"}:
         tags = [tag for tag in tags if not tag.startswith("hours.")]
-        hours, minutes = obj.total_hours
-        accepted_hours, accepted_minutes = obj.get_total_hours(approved_only=True)
-        tags.append(f'hours.total:"{hours}:{minutes:02d}"')
-        tags.append(f'hours.approved:"{accepted_hours}:{accepted_minutes:02d}"')
+        accepted_minutes = obj.get_total_minutes(approved_only=True)
+        tags.append(f'hours.total:"{obj.total_hm}"')
+        tags.append(f'hours.approved:"{minutes_to_hm(accepted_minutes)}"')
 
     # files
     if type in {"all", "files"}:
@@ -429,15 +428,14 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         return self.period.program_internship.block.program if self.period else None
 
     @property
-    def total_hours(self) -> tuple[int, int]:
-        """The total amount of (hours, minutes) worked during the internship."""
-        return self.get_total_hours()
+    def total_minutes(self) -> int:
+        """The total amount of minutes worked during the internship."""
+        return self.get_total_minutes()
 
     @property
-    def total_hours_str(self) -> str:
+    def total_hm(self) -> str:
         """The total amount of hours worked during the internship."""
-        hours, minutes = self.total_hours
-        return f"{hours}:{minutes:02d}"
+        return minutes_to_hm(self.total_minutes)
 
     @property
     def final_score(self) -> float | None:
@@ -499,11 +497,14 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
             self.start_date, self.end_date, evaluation_form.definition["intermediate_evaluations"]
         )
 
-    def get_total_hours(self, *, approved_only: bool = False) -> tuple[int, int]:
-        """Get the total amount of (hours, minutes) worked during the internship."""
+    def get_total_minutes(self, *, approved_only: bool = False) -> int:
+        """Get the total amount of minutes worked during the internship."""
+        qs = self.timesheets.all()  # type: ignore
+
         if approved_only:
-            return sum_times([timesheet.duration for timesheet in self.timesheets.filter(is_approved=True)])
-        return sum_times([timesheet.duration for timesheet in self.timesheets.all()])
+            qs = qs.filter(is_approved=True)
+
+        return sum_times([timesheet.duration for timesheet in qs])
 
     def get_secret_generated_file_url(self, template_code: str) -> str:
         """Get the secret URL for the internship."""

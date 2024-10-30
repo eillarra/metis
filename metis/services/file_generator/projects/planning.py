@@ -67,8 +67,6 @@ def get_period_sheet(period: "Period") -> list["ExcelSheet"]:
     for internship in internships:
         admin = internship.place.contacts.filter(is_admin=True).first() if internship.place else None
         mentors = internship.mentors.all()
-        total_hours = internship.total_hours
-        formatted_hours = f"{total_hours[0]:02d}:{total_hours[1]:02d}"
 
         internship_data = {
             "student_number": internship.student.number,
@@ -81,7 +79,7 @@ def get_period_sheet(period: "Period") -> list["ExcelSheet"]:
             "start_date": internship.start_date,
             "end_date": internship.end_date,
             "place_name": internship.place.name if internship.place else "-",
-            "total_hours": formatted_hours,
+            "total_hours": internship.total_hm or "-",
             "final_score": internship.final_score or "-",
             "place_admin": admin.user.name if admin else "",
             "admin_email": admin.user.email if admin else "",

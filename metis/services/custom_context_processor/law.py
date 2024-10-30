@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from metis.utils.dates import convert_time_range_to_minutes, convert_time_to_minutes, hours_to_hm
+from metis.utils.dates import get_time_difference, minutes_to_hm, time_to_minutes
 
 
 if TYPE_CHECKING:
@@ -47,13 +47,13 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
     detailed_hours = 0
 
     for timesheet in internship.timesheets.all():  # type: ignore
-        effective_hours_spent += convert_time_to_minutes(timesheet.duration) / 60
+        effective_hours_spent += time_to_minutes(timesheet.duration)
 
         if timesheet.data:
             for entry in timesheet.data.get("dagboek", []):
                 start_time, end_time = entry.get("beginuur"), entry.get("einduur")
                 if start_time and end_time:
-                    time_spent = convert_time_range_to_minutes(start_time, end_time) / 60  # Convert to hours
+                    time_spent = get_time_difference(start_time, end_time)
                     stoornis = entry.get("stoornis", "-")  # "-" for missing stoornis
                     dt = entry.get("dt")
                     kv = entry.get("kv")
@@ -91,7 +91,7 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
     final_df = base_df.join(df_pivoted, on="stoornis", how="left").fill_null(0)
 
     transformed_data = [
-        {k: hours_to_hm(v, "-") if k != "stoornis" else v for k, v in row.items()}
+        {k: minutes_to_hm(v, "-") if k != "stoornis" else v for k, v in row.items()}
         | {"percentage": format_percentage(row["total"], grand_total, "-")}
         for row in final_df.to_dicts()
     ]
@@ -104,7 +104,7 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
 
     # Convert final DataFrames to dictionaries for Django template
     footer_totals = footer_totals = {
-        k: hours_to_hm(v[0], "-") for k, v in column_totals.to_dict(as_series=False).items()
+        k: minutes_to_hm(v[0], "-") for k, v in column_totals.to_dict(as_series=False).items()
     }
     footer_percentages = {k: format_percentage(column_totals[k][0], grand_total, "-") for k in column_totals.columns}
 
