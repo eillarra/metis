@@ -85,13 +85,9 @@ const bootApp = (routes: RouteRecordRaw[]) => {
           dsn: props.initialPage.props.sentry_vue_dsn as string,
           release: props.initialPage.props.git_commit_hash as string,
           environment: props.initialPage.props.django_env as string,
-          integrations: [
-            new Sentry.BrowserTracing({
-              routingInstrumentation: Sentry.vueRouterInstrumentation(Router),
-              tracePropagationTargets: ['localhost', 'metis.ugent.be', /^\//],
-            }),
-          ],
+          integrations: [Sentry.browserTracingIntegration({router: Router})],
           tracesSampleRate: 0.1,
+          tracePropagationTargets: ['localhost', 'metis.ugent.be', /^\//],
           // Ignore some errors: https://docs.sentry.io/platforms/javascript/configuration/filtering/
           // - ResizeObserver loop errors
           ignoreErrors: ['ResizeObserver loop'],
