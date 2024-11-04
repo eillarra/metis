@@ -25,7 +25,7 @@ def get_student_tops_sheets(questioning: "Questioning") -> list["ExcelSheet"]:
         updated_at[student.id] = str(form_response.updated_at) if form_response else None
         tops[student.id] = {}
 
-        for index, project_place_id in enumerate(student_tops):
+        for index, project_place_id in enumerate(student_tops) if student_tops else []:
             tops[student.id][project_place_id] = index + 1
 
     df = pd.DataFrame(
