@@ -89,13 +89,12 @@
           />
         </q-tab-panel>
         <q-tab-panel name="documents">
-          <div class="row q-col-gutter-sm q-mb-sm">
-            <h4 class="col-12 col-md-3 q-mt-none q-mb-none">{{ $t('document', 9) }}</h4>
+          <div class="row q-col-gutter-sm">
+            <h4 class="col-12 col-md-3 q-mt-none q-mb-lg">{{ $t('document', 9) }}</h4>
           </div>
-          <ul>
-            <li><a :href="`/files/q/${obj.id}.pdf`" target="_blank">Antwoorden (PDF)</a></li>
-            <li><a :href="`/files/q/${obj.id}.xlsx`" target="_blank">Antwoorden (Excel)</a></li>
-          </ul>
+          <div class="row q-col-gutter-sm">
+            <auto-file-cards :auto-files="autoFiles" />
+          </div>
         </q-tab-panel>
         <q-tab-panel name="planner">
           <div class="row q-col-gutter-sm q-mb-sm">
@@ -161,6 +160,7 @@ import { useStore } from '../../store.js';
 import FullDialog from '@/components/FullDialog.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
+import AutoFileCards from '@/components/rel/AutoFileCards.vue';
 import PendingProjectPlacesTable from './sections/PendingProjectPlacesTable.vue';
 import PendingStudentsTable from './sections/PendingStudentsTable.vue';
 import PlannerView from './sections/PlannerView.vue';
@@ -189,6 +189,19 @@ const { emails, projectPlaces, projectStudents } = storeToRefs(store);
 const responses = ref<CustomFormResponse[]>([]);
 const tab = ref('responses');
 const obj = ref<Questioning>(props.obj);
+
+const autoFiles = computed<AutoFile[]>(() => [
+  {
+    description: 'Antwoorden',
+    url: `/files/q/${obj.value.id}.pdf`,
+    tags: [],
+  },
+  {
+    description: 'Antwoorden',
+    url: `/files/q/${obj.value.id}.xlsx`,
+    tags: [],
+  },
+]);
 
 const hasEmail = computed(() => !!obj.value.email_subject && !!obj.value.email_body);
 const responseObjectIds = computed<Set<number>>(() => new Set(responses.value.map((response) => response.object_id)));

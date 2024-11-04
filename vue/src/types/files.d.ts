@@ -14,4 +14,6 @@ interface AutoFile {
   url: Url;
   description: string;
   tags: Tags;
+  // -----
+  type: string | undefined;
 }

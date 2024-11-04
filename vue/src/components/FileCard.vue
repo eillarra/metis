@@ -5,8 +5,27 @@
     </q-card-section>
     <q-space />
     <q-card-section class="q-pt-none">
-      <div v-if="$slots.badges" class="q-gutter-sm q-mb-sm">
+      <div v-if="$slots.badges" class="q-gutter-x-xs q-mb-sm">
         <slot name="badges" />
+        <q-badge v-if="fileType == 'pdf'" outline :ripple="false" dense color="red" label="PDF" class="text-caption" />
+        <q-badge
+          v-else-if="fileType == 'docx'"
+          outline
+          :ripple="false"
+          dense
+          color="blue"
+          label="Word"
+          class="text-caption"
+        />
+        <q-badge
+          v-else-if="['xlsx', 'xls'].includes(fileType)"
+          outline
+          :ripple="false"
+          dense
+          color="green"
+          label="Excel"
+          class="text-caption"
+        />
       </div>
       <q-skeleton type="text" animation="none" />
       <q-skeleton type="text" animation="none" width="60%" />
@@ -21,5 +40,6 @@
 <script setup lang="ts">
 defineProps<{
   title: string;
+  fileType?: string | undefined;
 }>();
 </script>
