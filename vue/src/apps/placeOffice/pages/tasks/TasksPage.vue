@@ -13,10 +13,10 @@
     </div>
     <project-place-task-box
       v-if="userIsAdmin && activeQuestionings.length"
-      :education="(education as EducationTiny)"
-      :project="(project as ProjectTiny)"
-      :project-place="(projectPlace as ProjectPlaceTiny)"
-      :active-questionings="(activeQuestionings as Questioning[])"
+      :education="education as EducationTiny"
+      :project="project as ProjectTiny"
+      :project-place="projectPlace as ProjectPlaceTiny"
+      :active-questionings="activeQuestionings as Questioning[]"
       class="q-mb-lg"
     />
   </div>
@@ -30,9 +30,8 @@ import { useStore } from '../../store.js';
 
 import ProjectPlaceTaskBox from '@/components/tasks/ProjectPlaceTaskBox.vue';
 
-const { education, place, userIsAdmin, activeQuestionings, project, projectPlace, internships } = storeToRefs(
-  useStore()
-);
+const { education, place, userIsAdmin, activeQuestionings, project, projectPlace, internships } =
+  storeToRefs(useStore());
 
 // NEW VERSION
 

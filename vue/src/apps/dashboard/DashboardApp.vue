@@ -37,20 +37,20 @@ const educationLinks = computed(() =>
   educations?.value.map((education) => ({
     label: education.short_name,
     href: education.url,
-  }))
+  })),
 );
 
 const placesLinks = computed(() =>
   places.value.map((place) => ({
     label: place.name,
     href: '../places/' + place.id + '/',
-  }))
+  })),
 );
 
 const studentLinks = computed(() =>
   student_educations.value.map((educationTiny) => ({
     label: educationTiny.short_name,
     href: '../stages/' + educationTiny.code + '/',
-  }))
+  })),
 );
 </script>

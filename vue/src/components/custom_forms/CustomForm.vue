@@ -50,14 +50,17 @@
             <div v-else-if="field.type === 'option_group'">
               <q-option-group
                 v-model="mutable[field.code]"
-                :options="(field.options as TranslatedFieldOption[])"
+                :options="field.options as TranslatedFieldOption[]"
                 :type="field.multiple ? 'checkbox' : 'radio'"
                 dense
               />
               <q-input
                 v-if="field.other_option && (mutable[field.code] as (number | string)[]).includes(field.other_option)"
                 v-model="mutable[`${field.code}__${field.other_option}`]"
-                :label="field.other_label.nl || (field.options.find((option) => option.value === field.other_option)?.label as string)"
+                :label="
+                  field.other_label.nl ||
+                  (field.options.find((option) => option.value === field.other_option)?.label as string)
+                "
                 type="text"
                 filled
                 dense
@@ -145,7 +148,7 @@ const processing = ref(false);
 const responses = ref<CustomFormResponse[]>(props.modelValue);
 const definition = ref<CustomFormDefinition>(props.questioning.form_definition as CustomFormDefinition);
 const mutable = ref<CustomFormData>(
-  props.modelValue.find((response) => response.questioning === props.questioning.id)?.data || ({} as CustomFormData)
+  props.modelValue.find((response) => response.questioning === props.questioning.id)?.data || ({} as CustomFormData),
 );
 
 const formTitle = computed<string>(() => {
@@ -191,7 +194,7 @@ const pendingFields = computed<string[]>(() => {
           }
         }
         return acc;
-      }, [] as string[])
+      }, [] as string[]),
     );
   }, [] as string[]);
 });
@@ -266,7 +269,7 @@ function fieldsetIsVisible(fieldset: Fieldset): boolean {
 
 const visibleFieldsets = computed<Fieldset[]>(() => {
   return translatedFormDefinition.value.fieldsets.filter(
-    (fieldset) => !processing.value && fieldsetIsVisible(fieldset)
+    (fieldset) => !processing.value && fieldsetIsVisible(fieldset),
   );
 });
 
@@ -294,7 +297,7 @@ watch(
   () => {
     updateResponseObject();
   },
-  { deep: true }
+  { deep: true },
 );
 
 const updateResponseObject = () => {

@@ -244,7 +244,7 @@ const evaluationPeriods = ref<EvaluationPeriod[]>(
       end: formatDate(period[2]),
       deadline: formatDate(period[3], 'YYYY-MM-DD'),
     };
-  }) || []
+  }) || [],
 );
 
 const currentPeriod = ref<EvaluationPeriod | null>();
@@ -256,7 +256,7 @@ const expandedItem = ref<string | null>(null);
 const selectedPeriod = ref<EvaluationPeriod | null>(null);
 
 const formDefinition = computed<EvaluationFormDefinition | undefined>(
-  () => props.internship.EvaluationForm?.definition
+  () => props.internship.EvaluationForm?.definition,
 );
 
 const hasItemsWithHelpText = computed<boolean>(() => {
@@ -460,7 +460,7 @@ function selectPeriod(period: EvaluationPeriod) {
   selectedPeriod.value = period;
   currentPeriod.value = period;
   evaluation.value = evaluations.value.find(
-    (obj: Evaluation) => obj.intermediate === period.intermediate && obj.is_self_evaluation == asSelfEvaluation
+    (obj: Evaluation) => obj.intermediate === period.intermediate && obj.is_self_evaluation == asSelfEvaluation,
   );
   updateEvaluationData();
 }

@@ -112,7 +112,9 @@
                   <q-badge
                     v-if="evaluation.data.sections[section.code].scores[item.value][1]"
                     outline
-                    :label="(evaluation.data.sections[section.code].scores[item.value][1] as string)[0].toUpperCase() || '-'"
+                    :label="
+                      (evaluation.data.sections[section.code].scores[item.value][1] as string)[0].toUpperCase() || '-'
+                    "
                     color="dark"
                     class="q-ml-xs"
                   />
@@ -224,22 +226,25 @@ const loading = ref<boolean>(true);
 const tab = ref<string>('tab_0');
 const evaluations = ref<Evaluation[]>([]);
 const formDefinition = computed<EvaluationFormDefinition | null>(() =>
-  evaluations.value.length ? (evaluations.value[0].form_definition as EvaluationFormDefinition) : null
+  evaluations.value.length ? (evaluations.value[0].form_definition as EvaluationFormDefinition) : null,
 );
 const hasSelfEvaluations = computed<boolean>(() =>
-  evaluations.value.find((evaluation) => evaluation.is_self_evaluation) ? true : false
+  evaluations.value.find((evaluation) => evaluation.is_self_evaluation) ? true : false,
 );
 const evaluationTypes = computed<number[]>(() => (hasSelfEvaluations.value ? [0, 1] : [0]));
 const groupedEvaluations = computed<Record<number, Evaluation[]>>(() => {
   // convert list of evaluations to
   // object with is_self_evaluation as key
-  return evaluations.value.reduce((acc, evaluation) => {
-    if (!acc[+evaluation.is_self_evaluation]) {
-      acc[+evaluation.is_self_evaluation] = [];
-    }
-    acc[+evaluation.is_self_evaluation].push(evaluation);
-    return acc;
-  }, {} as Record<number, Evaluation[]>);
+  return evaluations.value.reduce(
+    (acc, evaluation) => {
+      if (!acc[+evaluation.is_self_evaluation]) {
+        acc[+evaluation.is_self_evaluation] = [];
+      }
+      acc[+evaluation.is_self_evaluation].push(evaluation);
+      return acc;
+    },
+    {} as Record<number, Evaluation[]>,
+  );
 });
 
 const pointsToggle = ref<boolean>(false);
@@ -256,7 +261,7 @@ const evaluationPeriods = ref<EvaluationPeriod[]>(
           start: formatDate(period[1]),
           end: formatDate(period[2]),
         };
-      }) || []
+      }) || [],
 );
 
 const scoreTexts = computed<Record<number, string>>(() => {

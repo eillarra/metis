@@ -66,14 +66,14 @@ const bootApp = (routes: RouteRecordRaw[]) => {
         },
         (error) => {
           return Promise.reject(error);
-        }
+        },
       );
       api.interceptors.response.use(
         (res) => res,
         (error) => {
           notify.apiError(error);
           return Promise.reject(error);
-        }
+        },
       );
       app.config.globalProperties.$axios = axios;
       app.config.globalProperties.$api = api;
@@ -85,7 +85,7 @@ const bootApp = (routes: RouteRecordRaw[]) => {
           dsn: props.initialPage.props.sentry_vue_dsn as string,
           release: props.initialPage.props.git_commit_hash as string,
           environment: props.initialPage.props.django_env as string,
-          integrations: [Sentry.browserTracingIntegration({router: Router})],
+          integrations: [Sentry.browserTracingIntegration({ router: Router })],
           tracesSampleRate: 0.1,
           tracePropagationTargets: ['localhost', 'metis.ugent.be', /^\//],
           // Ignore some errors: https://docs.sentry.io/platforms/javascript/configuration/filtering/

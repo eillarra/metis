@@ -5,9 +5,9 @@
   </div>
   <student-task-box
     v-if="activeQuestionings.length && allSigned"
-    :education="(education as EducationTiny)"
-    :project="(project as Project)"
-    :student="(student as Student)"
+    :education="education as EducationTiny"
+    :project="project as Project"
+    :student="student as Student"
     :active-questionings="activeQuestionings"
     :addresses-api-endpoint="addressesApiEndpoint"
     :project-place-options="projectPlaceOptions"
@@ -118,7 +118,7 @@ const textsToSign = computed<TextEntry[]>(() =>
     ...text,
     title: locale.value === 'nl' ? text.title_nl : text.title_en,
     text: locale.value === 'nl' ? text.text_nl : text.text_en,
-  }))
+  })),
 );
 
 const signedTextIds = computed<Set<number>>(() => {

@@ -31,7 +31,7 @@ export const useStore = defineStore('studentArea', () => {
     djangoProjects: Project[],
     djangoStudents: Student[],
     djangProjectPlaceOptions: ProjectPlaceOption[],
-    djangoInternships: Internship[]
+    djangoInternships: Internship[],
   ) {
     djangoProjects.sort((a, b) => {
       return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();

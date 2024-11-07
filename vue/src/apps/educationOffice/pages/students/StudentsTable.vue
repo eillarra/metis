@@ -92,7 +92,7 @@ const columns = [
 const rows = computed(() => {
   return props.students.map((obj: StudentUser) => {
     const currentStudent = obj.student_set.find(
-      (student: Student) => student.Project?.id === (project.value as Project).id
+      (student: Student) => student.Project?.id === (project.value as Project).id,
     );
 
     return {

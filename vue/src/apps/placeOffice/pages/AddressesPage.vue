@@ -1,7 +1,7 @@
 <template>
   <div class="q-mb-xl">
     <h3 class="text-ugent col-12 col-md-3 q-mb-lg">{{ $t('address', 9) }}</h3>
-    <address-cards :api-endpoint="(place?.rel_addresses as ApiEndpoint)" :limit="1" />
+    <address-cards :api-endpoint="place?.rel_addresses as ApiEndpoint" :limit="1" />
   </div>
 </template>
 

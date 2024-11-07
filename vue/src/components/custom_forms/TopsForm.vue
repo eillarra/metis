@@ -101,7 +101,7 @@ const definition = ref<TopsFormDefinition>(props.questioning.form_definition as 
 const skipPlaceIds = computed<number[]>(() => props.skipPlaceIds || []);
 const requireMotivation = computed<boolean>(() => definition.value.require_motivation || false);
 const triageQuestion = computed<string | null>(() =>
-  definition.value.triage_question ? definition.value.triage_question[locale.value] : null
+  definition.value.triage_question ? definition.value.triage_question[locale.value] : null,
 );
 
 const mutableTriage = ref<boolean | null>(null);
@@ -111,7 +111,7 @@ const mutableMotivation = ref<string[]>([]);
 const tops = computed(() =>
   mutableTops.value
     .filter((option: ProjectPlaceOption | null) => option)
-    .map((option: ProjectPlaceOption) => option.value)
+    .map((option: ProjectPlaceOption) => option.value),
 );
 
 const formTitle = computed<string>(() => {

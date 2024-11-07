@@ -8,7 +8,9 @@
     <strong>Studentenfiches</strong>
     <ul>
       <li v-for="internship in internships" :key="internship.id">
-        <a :href="`/files/i/${ internship.uuid }_affiche.pdf`" target="_blank">{{ internship.Student?.User?.name }}: affiche voor de wachtzaal</a>
+        <a :href="`/files/i/${internship.uuid}_affiche.pdf`" target="_blank"
+          >{{ internship.Student?.User?.name }}: affiche voor de wachtzaal</a
+        >
         <!--<br><a :href="`/files/i/${ internship.uuid }_fiche.pdf`" target="_blank">{{ internship.Student?.User?.name }}: studentenfiche</a>-->
       </li>
     </ul>

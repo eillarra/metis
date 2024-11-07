@@ -78,6 +78,6 @@ watch(
   () => props.modelValue,
   (val) => {
     dialogVisible.value = val;
-  }
+  },
 );
 </script>

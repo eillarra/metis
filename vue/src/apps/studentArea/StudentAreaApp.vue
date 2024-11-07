@@ -25,7 +25,7 @@ store.setData(
   page.props.projects as Project[],
   page.props.students as Student[],
   page.props.project_place_options as ProjectPlaceOption[],
-  page.props.internships as Internship[]
+  page.props.internships as Internship[],
 );
 store.init();
 </script>
