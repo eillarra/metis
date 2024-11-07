@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -5,6 +7,10 @@ from ..base import BaseModel
 from ..rel.forms import FormResponsesMixin
 from ..rel.remarks import RemarksMixin
 from ..rel.texts import TextEntriesMixin
+
+
+if TYPE_CHECKING:
+    from ..educations import Education
 
 
 class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel):
@@ -33,9 +39,9 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
         - the selected place is one of the available places for the Education
         - the selected disciplines are limited to the disciplines of the Education
         """
-        if self.place not in self.project.education.places.all():
+        if self.place not in self.education.places.all():
             raise ValidationError("Place is not available for this education.")
-        if self.disciplines.filter(education__id__ne=self.project.education.id).exists():
+        if self.disciplines.filter(education__id__ne=self.education.id).exists():
             raise ValidationError("Disciplines are limited to the disciplines of the education.")
         return super().clean()
 
@@ -58,6 +64,11 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
     def name(self) -> str:
         """Name of the place."""
         return self.place.name
+
+    @property
+    def education(self) -> "Education":
+        """Education of the ProjectPlace (shortcut)."""
+        return self.project.education
 
 
 class ProjectPlaceAvailability(BaseModel):

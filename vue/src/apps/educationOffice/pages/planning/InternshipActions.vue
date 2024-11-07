@@ -129,7 +129,7 @@ function setStatus(status: string) {
 
   if (
     status == 'definitive' &&
-    education.value?.configuration?.automatic_internship_approval &&
+    education.value?.configuration.automatic_internship_approval &&
     !obj.value.is_approved
   ) {
     obj.value.is_approved = true;
@@ -137,10 +137,10 @@ function setStatus(status: string) {
 
   save().then(() => {
     if (status == 'definitive') {
-      if (education.value?.configuration?.automatic_internship_approval && obj.value.is_approved) {
+      if (education.value?.configuration.automatic_internship_approval && obj.value.is_approved) {
         sendEmail('internship.definitive');
         sendEmail('internship.approved');
-      } else if (!education.value?.configuration?.automatic_internship_approval && !obj.value.is_approved) {
+      } else if (!education.value?.configuration.automatic_internship_approval && !obj.value.is_approved) {
         sendEmail('internship.approve');
       }
     }

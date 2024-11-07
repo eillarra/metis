@@ -6,7 +6,7 @@ interface EducationTiny extends ApiObject {
   code: string;
   short_name: string;
   office_email?: string;
-  configuration: EducationConfig | null;
+  configuration: EducationConfig;
 }
 
 interface Education extends EducationTiny {

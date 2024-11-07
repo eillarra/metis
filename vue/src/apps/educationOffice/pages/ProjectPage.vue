@@ -19,7 +19,7 @@
       <q-tab-panel name="texts" class="q-px-none">
         <texts-view
           :api-endpoint="textsEndpoint"
-          :text-types="education?.configuration?.project_text_types as TextEntryType[]"
+          :text-types="education?.configuration.project_text_types as TextEntryType[]"
         />
       </q-tab-panel>
       <q-tab-panel name="updated_by" class="q-px-none">

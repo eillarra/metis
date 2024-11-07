@@ -22,7 +22,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -52,7 +52,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheetAdd" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -81,7 +81,7 @@
                   :label="$t('place_type')"
                   :value="((obj.Place as Place).Type as PlaceType)?.name || '-'"
                 />
-                <div v-if="!education?.configuration?.student_update_dates" class="row q-col-gutter-x-lg q-pl-sm">
+                <div v-if="!education?.configuration.student_update_dates" class="row q-col-gutter-x-lg q-pl-sm">
                   <readonly-field :label="$t('field.start_date')" :value="obj.start_date" class="col-12 col-md" />
                   <readonly-field :label="$t('field.end_date')" :value="obj.end_date" class="col-12 col-md" />
                 </div>
@@ -147,13 +147,13 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration?.timesheets_extra.form ? $t('logbook') : undefined"
+            :custom-title="education?.configuration.timesheets_extra.form ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="timesheetsForm">
           <div class="row q-col-gutter-sm q-mb-lg">
             <h4 class="col-12 col-md-3 q-mt-none q-mb-none">
-              <span v-if="education?.configuration?.timesheets_extra.form">{{ $t('logbook') }}</span>
+              <span v-if="education?.configuration.timesheets_extra.form">{{ $t('logbook') }}</span>
               <span v-else>{{ $t('form.timesheet.title') }}</span>
             </h4>
           </div>

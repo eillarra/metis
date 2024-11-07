@@ -32,8 +32,7 @@ class InternshipPdfBaseView(View):
     def get_custom_timesheets_config(self) -> dict:
         """Get the custom timesheets template code and full name."""
         if not hasattr(self, "custom_timesheets_config"):
-            education = self.get_object().education
-            self.custom_timesheets_config = education.configuration["timesheets_extra"]
+            self.custom_timesheets_config = self.get_object().education.configuration["timesheets_extra"]
         return self.custom_timesheets_config
 
     def get_template_name(self) -> str:

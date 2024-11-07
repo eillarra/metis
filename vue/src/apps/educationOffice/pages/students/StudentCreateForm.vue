@@ -109,7 +109,7 @@ function userMapper(data: ApiObject[]) {
     name: (obj as UserTiny).name,
     caption: (obj as UserTiny).email,
     disable:
-      education.value?.configuration?.allow_different_blocks_per_user_in_project === false
+      education.value?.configuration.allow_different_blocks_per_user_in_project === false
         ? userIdsUsedByStudents.value.has(obj.id)
         : userIdsPerBlockUsedByStudents.value.get(formData.value?.block as number) === obj.id,
   }));

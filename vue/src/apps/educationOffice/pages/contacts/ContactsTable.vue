@@ -87,7 +87,7 @@ const allColumns = [
 const columnsWithoutStaff = [...allColumns.slice(0, 3), ...allColumns.slice(4, 7)];
 
 const columns = computed(() => {
-  if (education.value?.configuration?.place_contact_is_staff === false) {
+  if (education.value?.configuration.place_contact_is_staff === false) {
     return columnsWithoutStaff;
   }
   return allColumns;

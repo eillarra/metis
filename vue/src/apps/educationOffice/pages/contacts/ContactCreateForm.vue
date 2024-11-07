@@ -8,7 +8,7 @@
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
               <q-checkbox
-                v-if="education?.configuration?.place_contact_is_staff"
+                v-if="education?.configuration.place_contact_is_staff"
                 v-model="formData.is_staff"
                 :label="t('staff')"
                 class="col-6 col-md-3"
@@ -52,7 +52,7 @@
           </q-stepper-navigation>
         </q-step>
         <q-step :name="2" :title="$t('form.contact.create.new')" :icon="iconEmail" :active-icon="iconEmail">
-          <div v-if="education?.configuration?.place_contact_welcome_email">
+          <div v-if="education?.configuration.place_contact_welcome_email">
             {{ $t('form.contact.create.create_and_welcome') }}
           </div>
           <div v-else>{{ $t('form.contact.create.create_no_welcome') }}</div>
@@ -60,7 +60,7 @@
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
               <q-checkbox
-                v-if="education?.configuration?.place_contact_is_staff"
+                v-if="education?.configuration.place_contact_is_staff"
                 v-model="formData.is_staff"
                 :label="t('staff')"
                 class="col-6 col-md-3"

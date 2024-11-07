@@ -18,8 +18,7 @@ def schedule_evaluation_emails() -> None:
     ).prefetch_related("project__education")
 
     for internship in active_internships:
-        education = internship.education
-        remind_before = education.configuration["email_remind_before"]
+        remind_before = internship.education.configuration["email_remind_before"]
 
         for evaluation_period in internship.evaluation_periods:
             if not (evaluation_period.start_at <= now <= evaluation_period.end_at):
