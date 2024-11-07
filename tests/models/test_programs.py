@@ -17,7 +17,7 @@ from metis.utils.fixtures.programs import create_audiology_program, create_logop
 
 
 @pytest.fixture
-def audiology_program():
+def audiology_program():  # noqa: D103
     program = create_audiology_program()
     hospital = PlaceTypeFactory(name="Hospital", education=program.education)
     PlaceFactory(education=program.education, name="UZ Gent", type=hospital)
@@ -25,7 +25,7 @@ def audiology_program():
 
 
 @pytest.fixture
-def logopedics_program():
+def logopedics_program():  # noqa: D103
     program = create_logopedics_program()
     hospital = PlaceTypeFactory(name="Hospital", education=program.education)
     PlaceFactory(education=program.education, name="UZ Gent", type=hospital)
@@ -33,13 +33,13 @@ def logopedics_program():
 
 
 @pytest.mark.django_db
-def test_program_creation(audiology_program):
+def test_program_creation(audiology_program):  # noqa: D103
     assert isinstance(audiology_program, Program)
     assert audiology_program.name == "Audiologie"
 
 
 @pytest.mark.django_db
-def test_related_models_created(audiology_program):
+def test_related_models_created(audiology_program):  # noqa: D103
     program_internships = ProgramInternship.objects.filter(block__program=audiology_program)
     assert program_internships.count() == 7
 
@@ -51,7 +51,7 @@ def test_related_models_created(audiology_program):
 
 
 @pytest.mark.django_db
-def test_wrong_track_chosen(audiology_program):
+def test_wrong_track_chosen(audiology_program):  # noqa: D103
     program_internships = ProgramInternship.objects.filter(block__program=audiology_program)
     assert program_internships.count() == 7
 
@@ -71,7 +71,7 @@ def test_wrong_track_chosen(audiology_program):
         ("logo", "A", "2B", "logopedie"),
     ],
 )
-def test_available_disciplines(
+def test_available_disciplines(  # noqa: D103
     program,
     track_name,
     internship_name,
@@ -80,7 +80,7 @@ def test_available_disciplines(
     logopedics_program,
 ):
     test_program = audiology_program if program == "audio" else logopedics_program
-    project = ProjectFactory(program=test_program)
+    project = ProjectFactory(education=test_program.education, program=test_program)
     student = StudentFactory(project=project)
     place = test_program.education.places.first()
     project_place = ProjectPlaceFactory(project=project, place=place)
@@ -112,7 +112,7 @@ def test_available_disciplines(
         ("logo", "A", [["1A", "logopedie"], ["2A", "logopedie"]], ["3A", "logopedie"]),
     ],
 )
-def test_previously_covered_disciplines(
+def test_previously_covered_disciplines(  # noqa: D103
     program,
     track_name,
     internships_done,
@@ -122,7 +122,7 @@ def test_previously_covered_disciplines(
     now,
 ):
     test_program = audiology_program if program == "audio" else logopedics_program
-    project = ProjectFactory(program=test_program)
+    project = ProjectFactory(education=test_program.education, program=test_program)
     student = StudentFactory(project=project)
     track = Track.objects.get(program=test_program, name=f"Track {track_name}") if track_name else None
     place = test_program.education.places.first()
@@ -175,11 +175,11 @@ def test_previously_covered_disciplines(
         ("logo", "A", [["1A", "logopedie"], ["2A", "logopedie"]], ["3A", "not_a_discipline"]),
     ],
 )
-def test_validate_discipline_choice(
+def test_validate_discipline_choice(  # noqa: D103
     program, track_name, internships_done, failing_internship, audiology_program, logopedics_program, now
 ):
     test_program = audiology_program if program == "audio" else logopedics_program
-    project = ProjectFactory(program=test_program)
+    project = ProjectFactory(education=test_program.education, program=test_program)
     student = StudentFactory(project=project)
     track = Track.objects.get(program=test_program, name=f"Track {track_name}")
     Discipline.objects.create(education=track.program.education, code="not_a_discipline", name="None")

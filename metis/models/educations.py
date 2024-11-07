@@ -33,11 +33,10 @@ class Education(BaseModel):
     config = models.JSONField(default=dict)
 
     def clean(self) -> None:
-        if self.config:
-            try:
-                validate_education_configuration(self.config)
-            except ValueError as exc:
-                raise ValidationError({"config": [str(exc)]}) from exc
+        try:
+            validate_education_configuration(self.config)
+        except ValueError as exc:
+            raise ValidationError({"config": [str(exc)]}) from exc
         return super().clean()
 
     def __str__(self) -> str:

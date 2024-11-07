@@ -345,11 +345,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
             if not self.end_date:
                 self.end_date = self.period.end_date
 
-        if (
-            not self.pk
-            and self.project.education.configuration
-            and self.project.education.configuration["automatic_internship_approval"]
-        ):
+        if not self.pk and self.project.education.configuration["automatic_internship_approval"]:
             self.is_approved = self.status != self.PREPLANNING
 
         super().save(*args, **kwargs)

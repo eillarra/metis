@@ -110,8 +110,12 @@ class EducationConfig(BaseModel):
         return v
 
 
-def validate_education_configuration(config):
-    """Validate an education configuration."""
+def validate_education_configuration(config: dict) -> None:
+    """Validate an education configuration.
+
+    :param config: The configuration to validate.
+    :raises ValueError: If the configuration is invalid.
+    """
     try:
         EducationConfig(**config)
     except (TypeError, ValidationError) as exc:

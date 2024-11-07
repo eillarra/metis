@@ -29,13 +29,11 @@ class InternshipPdfBaseView(View):
             self.object = get_object_or_404(Internship, uuid=self.kwargs.get("uuid"))
         return self.object
 
-    def get_custom_timesheets_config(self) -> dict | None:
+    def get_custom_timesheets_config(self) -> dict:
         """Get the custom timesheets template code and full name."""
         if not hasattr(self, "custom_timesheets_config"):
             education = self.get_object().education
-            self.custom_timesheets_config = (
-                education.configuration["timesheets_extra"] if education.configuration else None
-            )
+            self.custom_timesheets_config = education.configuration["timesheets_extra"]
         return self.custom_timesheets_config
 
     def get_template_name(self) -> str:
@@ -47,11 +45,7 @@ class InternshipPdfBaseView(View):
         """Get a response with an PDF file for the internship."""
         timesheets_config = self.get_custom_timesheets_config()
 
-        if (
-            timesheets_config
-            and timesheets_config["template"]
-            and timesheets_config["code"] == self.kwargs.get("template_code")
-        ):
+        if timesheets_config["template"] and timesheets_config["code"] == self.kwargs.get("template_code"):
             # TODO: use timesheets_config.get("visible", [])) to check access more granularly
             context = {
                 **process_extra_context(self.get_object(), timesheets_config),

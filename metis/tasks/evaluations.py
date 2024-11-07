@@ -19,7 +19,7 @@ def schedule_evaluation_emails() -> None:
 
     for internship in active_internships:
         education = internship.education
-        remind_before = education.configuration["email_remind_before"] if education.configuration else [0, 3, 7]
+        remind_before = education.configuration["email_remind_before"]
 
         for evaluation_period in internship.evaluation_periods:
             if not (evaluation_period.start_at <= now <= evaluation_period.end_at):
