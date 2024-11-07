@@ -6,8 +6,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from metis.models import Education, Internship, Mentor, Project, Signature, User
-from metis.services.mailer import get_template, schedule_template_email
-from metis.services.mailer.internships import schedule_internship_approved_email
+from metis.services.mailer.internships import (
+    schedule_internship_approve_email,
+    schedule_internship_approved_email,
+    schedule_internship_definitive_email,
+)
 
 from ...permissions import IsEducationOfficeMember
 from ...serializers import InternshipSerializer, MentorTinySerializer
@@ -75,32 +78,16 @@ class InternshipViewSet(ProjectNestedModelViewSet):
         internship = self.get_object()
         email_code = request.data.get("code", "_____invalid_code_____")
 
-        # TODO: move to a service
-
         try:
-            email_template = get_template(
-                internship.project.education, email_code, language=internship.place.default_language
-            )
-        except ValueError as exc:
-            raise exc
+            schedule_email = {
+                "internship.approve": schedule_internship_approve_email,
+                "internship.approved": schedule_internship_approved_email,
+                "internship.definitive": schedule_internship_definitive_email,
+            }[email_code]
+        except KeyError as exc:
+            raise ValidationError({"code": "Invalid email code."}) from exc
 
-        if email_code == "internship.approved":
-            user = internship.student.user
-        else:
-            user = internship.place.contacts.filter(is_admin=True).first().user
-
-        schedule_template_email(
-            template=email_template,
-            to=[user.email],
-            context={"internship": internship, "user": user},
-            log_project=internship.project,
-            tags=[
-                f"internship.id:{internship.id}",
-                f"place.id:{internship.place.id}",
-                f"user.id:{user.id}",
-                f"type:{email_code}",
-            ],
-        )
+        schedule_email(internship)
 
         return Response(status=status.NO_CONTENT)
 

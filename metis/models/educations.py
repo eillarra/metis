@@ -53,8 +53,9 @@ class Education(BaseModel):
         return reverse("student_area", args=[self.code])
 
     @property
-    def configuration(self) -> dict | None:
-        return EducationConfig(**self.config).model_dump() if self.config else None
+    def configuration(self) -> dict:
+        """Validated configuration with defaults."""
+        return EducationConfig(**self.config).model_dump()
 
 
 class EducationTranslationOptions(TranslationOptions):

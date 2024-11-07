@@ -1,7 +1,16 @@
 <template>
   <full-dialog :icon="iconInternship" :title="internshipName">
     <template #menu>
-      <q-list :dense="$q.screen.gt.sm" class="q-mt-xs">
+      <q-list v-if="!obj.is_approved" :dense="$q.screen.gt.sm" class="q-mt-xs">
+        <q-item-label header>{{ $t('internship') }}</q-item-label>
+        <q-item clickable @click="tab = 'info'" :active="tab == 'info'" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconInfo" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>Info</q-item-section>
+        </q-item>
+      </q-list>
+      <q-list v-else :dense="$q.screen.gt.sm" class="q-mt-xs">
         <q-item-label header>{{ $t('internship') }}</q-item-label>
         <q-item clickable @click="tab = 'info'" :active="tab == 'info'" active-class="bg-ugent text-white">
           <q-item-section avatar>

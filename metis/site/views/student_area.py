@@ -58,6 +58,15 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         except Project.DoesNotExist:
             last_project = projects.first()
 
+        internships = Internship.objects.filter(
+            student__user=request.user,
+            project=last_project,
+            status=Internship.DEFINITIVE,
+        )
+
+        if not self.get_education().configuration["require_introductory_interview"]:
+            internships.filter(is_approved=True)
+
         base = {
             "education": EducationTinySerializer(self.get_education()).data,
             "files": FileSerializer(
@@ -67,13 +76,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             "student_set": AuthStudentSerializer(
                 self.get_student_set(request.user), many=True, context={"request": request}
             ).data,
-            "internships": InternshipFullInertiaSerializer(
-                Internship.objects.filter(
-                    student__user=request.user, project=last_project, status=Internship.DEFINITIVE, is_approved=True
-                ),
-                many=True,
-                context={"request": request},
-            ).data,
+            "internships": InternshipFullInertiaSerializer(internships, many=True, context={"request": request}).data,
         }
 
         # --------------

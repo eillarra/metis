@@ -1,17 +1,163 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from .base import get_template, schedule_template_email
 
 
 if TYPE_CHECKING:
+    from metis.models.places import Place
     from metis.models.stages.internships import Internship
+    from metis.models.users import User
+
+
+def _get_recipient(internship: "Internship", to: str) -> "User":
+    """Get the recipients for the email.
+
+    :param internship: The internship to communicate about.
+    :param to: "student" or "place", the recipient of the email.
+    :raises ValueError: If the recipient is invalid.
+    """
+    if to not in ["student", "place"]:
+        raise ValueError(f"Invalid target_group: {to}")
+
+    if to == "student":
+        return internship.student.user  # type: ignore
+
+    return internship.place.admins.first().user  # type: ignore
+
+
+def _get_email_tags(template_code: str, internship_id: int, user_id: int, place: Optional["Place"] = None) -> list[str]:
+    """Get the tags for the email.
+
+    :param template_code: The code of the email template.
+    :param internship_id: The ID of the internship.
+    :param user_id: The ID of the user contacted (student, mentor, admin).
+    :param place: The place of the internship.
+    """
+    tags = [
+        f"type:{template_code}",
+        f"internship.id:{internship_id}",
+        f"user.id:{user_id}",
+    ]
+
+    if place:
+        tags.append(f"place.id:{place.pk}")
+
+    return tags
+
+
+def schedule_internship_introductory_interview_email(internship: "Internship", to: str = "student") -> None:
+    """Schedule emails for an introductory interview.
+
+    :param internship: The internship to communicate about.
+    :param to: "student" or "place", the recipient of the email.
+    :raises ValueError: If the recipient is invalid.
+    """
+    if to not in ["student", "place"]:
+        raise ValueError(f"Invalid recipient: {to}")
+
+    education = internship.education
+    place_language = internship.place.default_language if internship.place else "nl"
+    template_code = (
+        "internship.introductory_interview" if to == "student" else "internship.introductory_interview.to_place"
+    )
+    template = get_template(education, template_code, language=place_language)
+
+    user = _get_recipient(internship, to)
+    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
+    context = {
+        "internship": internship,
+        "user": user,
+    }
+
+    schedule_template_email(
+        template=template,
+        to=[user.email],
+        context=context,
+        log_user=user,
+        log_project=internship.project,
+        tags=tags,
+    )
+
+
+def schedule_internship_approve_email(internship: "Internship") -> None:
+    """Schedule an email for a definitive internship.
+
+    This is sent when the education office marks an internship as definitive.
+    By default the `internship.approve` email is sent to the place.
+    If the EducationConfig includes the `require_introductory_interview` flag,
+    the `internship.introductory_interview` email is sent instead to both student and place.
+
+    :param internship: The internship to communicate about.
+    """
+    education = internship.education
+    place_language = internship.place.default_language if internship.place else "nl"
+
+    if education.configuration["require_introductory_interview"]:
+        schedule_internship_introductory_interview_email(internship, to="student")
+        schedule_internship_introductory_interview_email(internship, to="place")
+        return
+
+    template_code = "internship.approve"
+    template = get_template(education, template_code, language=place_language)
+
+    user = _get_recipient(internship, "place")
+    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
+    context = {
+        "internship": internship,
+        "user": user,
+    }
+
+    schedule_template_email(
+        template=template,
+        to=[user.email],
+        context=context,
+        log_user=user,
+        log_project=internship.project,
+        tags=tags,
+    )
+
+
+def schedule_internship_definitive_email(internship: "Internship") -> None:
+    """Schedule an email for a definitive internship.
+
+    This is only sent to a place when an internship is marked as definitive
+    and EducationConfig includes the `automatic_internship_approval` flag.
+
+    :param internship: The internship to communicate about.
+    """
+    education = internship.education
+    place_language = internship.place.default_language if internship.place else "nl"
+    template_code = "internship.definitive"
+    template = get_template(education, template_code, language=place_language)
+
+    if not education.configuration["automatic_internship_approval"]:
+        return
+
+    user = _get_recipient(internship, "place")
+    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
+    context = {
+        "internship": internship,
+        "user": user,
+    }
+
+    schedule_template_email(
+        template=template,
+        to=[user.email],
+        context=context,
+        log_user=user,
+        log_project=internship.project,
+        tags=tags,
+    )
 
 
 def schedule_internship_approved_email(internship: "Internship", to: str = "student") -> None:
     """Schedule an email for an approved internship.
 
-    :param internship: The internship to remind about.
+    This is sent when a place approves an internship.
+
+    :param internship: The internship to communicate about.
     :param to: "student" or "place", the recipient of the email.
+    :raises ValueError: If the recipient is invalid.
     """
     if to not in ["student", "place"]:
         raise ValueError(f"Invalid recipient: {to}")
@@ -19,26 +165,14 @@ def schedule_internship_approved_email(internship: "Internship", to: str = "stud
     education = internship.education
     place_language = internship.place.default_language if internship.place else "nl"
     template_code = "internship.approved" if to == "student" else "internship.approved.to_place"
+    template = get_template(education, template_code, language=place_language)
 
-    try:
-        template = get_template(education, template_code, language=place_language)
-    except ValueError:
-        return
-
-    user = internship.student.user if to == "student" else internship.place.admins.first().user  # type: ignore
+    user = _get_recipient(internship, to)
+    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
     context = {
         "internship": internship,
         "user": user,
     }
-
-    tags = [
-        f"type:{template_code}",
-        f"internship.id:{internship.id}",
-        f"user.id:{user.id}",
-    ]
-
-    if internship.place:
-        tags.append(f"place.id:{internship.place.pk}")
 
     schedule_template_email(
         template=template,

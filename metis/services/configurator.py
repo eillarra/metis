@@ -86,6 +86,10 @@ class EducationConfig(BaseModel):
         default=True,
         description="Whether a welcome email is sent to new contacts created by the education office",
     )
+    require_introductory_interview: bool = Field(
+        default=False,
+        description="Whether an introductory interview is required before an internship can be approved by the place",
+    )
     student_update_dates: bool = Field(
         default=False,
         description="Whether students can update their internship dates",

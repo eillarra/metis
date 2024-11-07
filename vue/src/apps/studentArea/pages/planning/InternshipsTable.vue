@@ -75,7 +75,14 @@ const columns = [
 const rows = computed(() => {
   return props.internships.map((obj: Internship) => ({
     _self: obj,
-    _class: obj.status === 'cancelled' ? 'bg-red-1' : obj.status === 'unsuccessful' ? 'bg-orange-1' : '',
+    _class:
+      obj.status === 'cancelled'
+        ? 'bg-red-1'
+        : obj.status === 'unsuccessful'
+          ? 'bg-orange-1'
+          : !obj.is_approved
+            ? 'bg-yellow-1'
+            : '',
     start_date: obj.start_date,
     end_date: obj.end_date,
     place_name: (obj.Place as Place)?.name || '-',
