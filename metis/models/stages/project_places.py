@@ -8,10 +8,7 @@ from ..rel.texts import TextEntriesMixin
 
 
 class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel):
-    """
-    The stagebureau works with a subset of all the places availablke for each Project.
-    This can be copied from previous project.
-    """
+    """The stagebureau works with a subset of all the places available for each Project."""
 
     project = models.ForeignKey("metis.Project", related_name="place_set", on_delete=models.CASCADE)
     place = models.ForeignKey("metis.Place", related_name="project_place_set", on_delete=models.PROTECT)
@@ -22,15 +19,16 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
     # TODO: planner
     # is_visible_to_planner = models.BooleanField(default=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         db_table = "metis_project_places"
-        unique_together = ("project", "place")
+        unique_together = ["project", "place"]
 
     def __str__(self) -> str:
         return self.name
 
     def clean(self) -> None:
-        """
+        """Validate the data.
+
         Things to check:
         - the selected place is one of the available places for the Education
         - the selected disciplines are limited to the disciplines of the Education
@@ -41,7 +39,19 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
             raise ValidationError("Disciplines are limited to the disciplines of the education.")
         return super().clean()
 
+    def delete(self, using=None, keep_parents=False):
+        """Check if the ProjectPlace can be deleted."""
+        for questioning in self.project.questionings.filter(type="student_tops"):
+            protected_responses = questioning.responses.filter(data__tops__contains=self.pk)
+            if protected_responses.exists():
+                raise models.ProtectedError(
+                    "Cannot delete object included in `tops` selection. Try hiding it instead.",
+                    protected_objects=protected_responses,
+                )
+        return super().delete(using, keep_parents)
+
     def can_be_managed_by(self, user) -> bool:
+        """Check if the user can manage this ProjectPlace."""
         return self.project.can_be_managed_by(user) or self.place.can_be_managed_by(user)
 
     @property
@@ -51,22 +61,20 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
 
 
 class ProjectPlaceAvailability(BaseModel):
-    """
-    Assigned availability for a place in a period.
-    This can be copied from previous project.
-    """
+    """Assigned availability for a place in a period."""
 
     project_place = models.ForeignKey("metis.ProjectPlace", related_name="availability_set", on_delete=models.CASCADE)
     period = models.ForeignKey("metis.Period", related_name="availability_set", on_delete=models.CASCADE)
     min = models.PositiveSmallIntegerField(default=0)
     max = models.PositiveSmallIntegerField(default=0)
 
-    class Meta:
+    class Meta:  # noqa: D106
         db_table = "metis_project_place_availability"
-        unique_together = ("project_place", "period")
+        unique_together = ["project_place", "period"]
 
     def clean(self) -> None:
-        """
+        """Validate the data.
+
         Things to check:
         - the period is one of the available periods for the Project
         - max is greater than min
