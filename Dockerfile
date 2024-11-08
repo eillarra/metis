@@ -15,12 +15,13 @@ EXPOSE 5000
 RUN apt-get update && \
   apt-get install -y build-essential default-libmysqlclient-dev pkg-config weasyprint && \
   rm -rf /var/lib/apt/lists/*
-RUN pip install poetry
+RUN pip install --no-cache-dir poetry
 
 WORKDIR /app
 COPY poetry.lock pyproject.toml /app/
 RUN poetry config virtualenvs.create false && \
-  poetry install --no-root --no-interaction --no-ansi --without dev
+  poetry install --no-root --no-interaction --no-ansi --without dev && \
+  rm -rf $(poetry config cache-dir)
 
 COPY . /app
 COPY --from=build-stage /app/vue/dist /app/vue/dist
