@@ -88,7 +88,7 @@ class Timesheet(SignaturesMixin, BaseModel):
             raise ValidationError("end_time_am cannot be before or equal to start_time_am.")
         if self.start_time_pm and self.end_time_pm and self.end_time_pm <= self.start_time_pm:
             raise ValidationError("end_time_pm cannot be before or equal to start_time_pm.")
-        if self.start_time_pm and self.end_time_am and get_time_difference(self.start_time_pm, self.end_time_am) < 30:
+        if self.start_time_pm and self.end_time_am and get_time_difference(self.end_time_am, self.start_time_pm) < 30:
             raise ValidationError("The difference between start_time_pm and end_time_am must be at least 30 minutes.")
 
     @classmethod
