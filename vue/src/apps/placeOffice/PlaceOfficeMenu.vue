@@ -28,11 +28,11 @@
           </q-item-section>
           <q-item-section>{{ $t('contact', 9) }}</q-item-section>
         </q-item>
-        <q-item clickable v-if="userIsAdmin" :to="{ name: 'addresses' }" active-class="bg-ugent text-white">
+        <q-item clickable v-if="userIsAdmin" :to="{ name: 'infoSheet' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconMap" size="xs"></q-icon>
+            <q-icon :name="iconInfoSheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section>{{ $t('address', 9) }}</q-item-section>
+          <q-item-section>{{ $t('info_sheet') }}</q-item-section>
         </q-item>
       </q-list>
     </div>
@@ -44,7 +44,7 @@ import { storeToRefs } from 'pinia';
 
 import { useStore } from './store';
 
-import { iconCalendar, iconContacts, iconFiles, iconMap, iconTasks } from '@/icons';
+import { iconCalendar, iconContacts, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
 const { userIsAdmin } = storeToRefs(useStore());
 </script>

@@ -26,11 +26,11 @@
           </q-item-section>
           <q-item-section>{{ $t('availability') }}</q-item-section>
         </q-item>
-        <q-item clickable @click="tab = 'addresses'" :active="tab == 'addresses'" active-class="bg-ugent text-white">
+        <q-item clickable @click="tab = 'info_sheet'" :active="tab == 'info_sheet'" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconMap" size="xs"></q-icon>
+            <q-icon :name="iconInfoSheet" size="xs" />
           </q-item-section>
-          <q-item-section>{{ $t('address', 9) }}</q-item-section>
+          <q-item-section>{{ $t('info_sheet') }}</q-item-section>
         </q-item>
         <q-item clickable @click="tab = 'documents'" :active="tab == 'documents'" active-class="bg-ugent text-white">
           <q-item-section avatar>
@@ -125,8 +125,22 @@
         <q-tab-panel name="contacts">
           <place-contacts :obj="obj" />
         </q-tab-panel>
-        <q-tab-panel name="addresses">
-          <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog />
+        <q-tab-panel name="info_sheet">
+          <div class="row q-col-gutter-lg q-mb-none">
+            <h4 class="col-12 col-md-6 q-mt-none q-mb-lg">
+              {{ $t('info_sheet') }}
+            </h4>
+          </div>
+          <div class="row q-col-gutter-xl">
+            <div v-if="customForm" class="col-12 col-md">
+              <custom-form-dos v-model="obj.place.data" :form-definition="customForm" />
+            </div>
+            <div class="col-12 col-md-4">
+              <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
+              <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mb-xl" />
+              <updated-by-view v-if="customForm" :obj="obj.place" />
+            </div>
+          </div>
         </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.place.rel_remarks" :visibility-options="['student']" />
@@ -149,7 +163,7 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
+      <div v-if="['info', 'info_sheet'].includes(tab)" class="flex q-gutter-sm q-pl-md q-pr-lg q-py-lg">
         <q-btn
           @click="deletePlace"
           outline
@@ -185,15 +199,17 @@ import { notify } from '@/notify';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
+import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import FilesView from '@/components/rel/FilesView.vue';
+import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import PlaceContacts from './PlaceContacts.vue';
 import PlaceOptionSelect from '../../components/PlaceOptionSelect.vue';
-
 import {
   iconChat,
   iconChatBadge,
@@ -201,7 +217,7 @@ import {
   iconEmails,
   iconFiles,
   iconInfo,
-  iconMap,
+  iconInfoSheet,
   iconNumbers,
   iconPlace,
 } from '@/icons';
@@ -220,6 +236,7 @@ const tab = ref('info');
 const obj = ref<ProjectPlace>(props.obj);
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value.place._tags_dict?.['remarks.count']) || 0) > 0);
+const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
 
 // ----- CHECK BELOW HERE -----
 

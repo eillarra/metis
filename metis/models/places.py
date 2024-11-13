@@ -5,6 +5,8 @@ from django.db import models
 from django.urls import reverse
 from modeltranslation.translator import TranslationOptions
 
+from metis.services.form_builder.custom_forms import CustomForm
+
 from .base import BaseModel, TagsMixin
 from .rel import (
     AddressesMixin,
@@ -99,6 +101,7 @@ class Place(
     parent = models.ForeignKey("self", related_name="children", on_delete=models.SET_NULL, null=True, blank=True)
     is_flagged = models.BooleanField(default=False)
     default_language = models.CharField(max_length=2, default="nl")
+    data = models.JSONField(default=dict)
 
     class Meta:  # noqa: D106
         db_table = "metis_education_places"
@@ -123,17 +126,21 @@ class Place(
     def __str__(self) -> str:
         return self.name
 
-    def user_is_admin(self, user) -> bool:
-        """Check if the user is admin for this place."""
-        return self.admins.filter(user=user).exists()
-
     def can_be_managed_by(self, user) -> bool:
         """Check if the user can manage this place."""
         return self.education.can_be_managed_by(user) or self.user_is_admin(user)
 
+    def get_custom_form(self) -> CustomForm | None:
+        """Get the custom form for the place."""
+        return self.education.configuration["places"]["form"]
+
     def get_office_url(self) -> str:
         """Get the URL to the office view of the place."""
         return reverse("place_office", args=[self.pk])
+
+    def user_is_admin(self, user) -> bool:
+        """Check if the user is admin for this place."""
+        return self.admins.filter(user=user).exists()
 
     @property
     def admins(self) -> models.QuerySet:
@@ -179,6 +186,14 @@ class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
     def can_be_managed_by(self, user) -> bool:
         """Check if the user can manage this contact."""
         return self.place.can_be_managed_by(user)
+
+    @property
+    def country_code(self) -> str | None:
+        """The country of the place."""
+        try:
+            return self.place.addresses.first().country.code
+        except AttributeError:
+            return None
 
     @property
     def education(self) -> "Education":

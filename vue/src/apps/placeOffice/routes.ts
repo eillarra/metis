@@ -36,10 +36,10 @@ const routes: RouteRecordRaw[] = [
       },
       // --- for is_admin
       {
-        path: 'addresses/',
-        name: 'addresses',
+        path: 'infofiche/',
+        name: 'infoSheet',
         strict: true,
-        component: () => import('./pages/AddressesPage.vue'),
+        component: () => import('./pages/InfoSheetPage.vue'),
         beforeEnter: [isPlaceAdmin],
       },
       {

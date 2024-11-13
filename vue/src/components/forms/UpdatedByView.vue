@@ -1,5 +1,9 @@
 <template>
   <div class="metis__form">
+    <h5 v-if="!hideTitle" class="text-body1 text-weight-regular q-mb-sm q-mt-none">
+      <q-icon :name="iconInfo" class="q-mr-xs" />
+      Info
+    </h5>
     <q-input v-model="updatedAt" dense :label="$t('field.updated_at')" readonly />
     <div v-if="obj.updated_by" class="q-mt-sm q-gutter-sm">
       <q-input v-model="obj.updated_by.name" dense :label="$t('field.updated_by')" readonly />
@@ -30,10 +34,11 @@ import { biMicrosoftTeams } from '@quasar/extras/bootstrap-icons';
 
 import { formatDate } from '@/utils/dates';
 
-import { iconEmail } from '@/icons';
+import { iconEmail, iconInfo } from '@/icons';
 
 const props = defineProps<{
   obj: object;
+  hideTitle?: boolean;
 }>();
 
 const obj = ref<ApiObjectUpdated>(props.obj as ApiObjectUpdated);

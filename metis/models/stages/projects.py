@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from metis.services.configurator import ProjectConfig, validate_project_configuration
+
 from ..base import BaseModel
 from ..rel import FilesMixin, TextEntriesMixin
 
@@ -50,6 +52,7 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
     is_visible_to_planner = models.BooleanField(default=True)
     is_visible_to_contacts = models.BooleanField(default=True)
     is_visible_to_students = models.BooleanField(default=False)
+    config = models.JSONField(default=dict)
 
     places = models.ManyToManyField("metis.Place", through="metis.ProjectPlace")
 
@@ -65,6 +68,11 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
     def clean(self) -> None:
         if self.program.education != self.education:
             raise ValidationError("Choose a program from the same education")
+
+        try:
+            validate_project_configuration(self.config)
+        except ValueError as exc:
+            raise ValidationError({"config": [str(exc)]}) from exc
 
         return super().clean()
 
@@ -111,13 +119,24 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
 
     @property
     def required_texts(self) -> models.QuerySet["TextEntry"]:
+        """Texts required for this project."""
         required_codes = {text_type["code"] for text_type in self.education.configuration["project_text_types"]}
         return self.texts.filter(code__in=required_codes)
 
     @property
     def reply_to(self) -> list[str] | None:
-        """Get reply-to email address."""
+        """Reply-to email address."""
         return [self.education.office_email] if self.education.office_email else None
+
+    @property
+    def configuration(self) -> dict:
+        """Validated configuration with defaults."""
+        if not self.config:
+            education_configuration = self.education.configuration
+            return {
+                "timesheets": education_configuration["timesheets"],
+            }
+        return ProjectConfig(**self.config).model_dump()
 
 
 class Period(BaseModel):

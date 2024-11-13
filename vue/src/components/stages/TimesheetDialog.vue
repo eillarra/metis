@@ -53,7 +53,7 @@ defineProps<{
 // --
 const page = usePage();
 const formDefinition = computed<CustomFormDefinition | null>(
-  () => (page.props.education as Education).configuration.timesheets_extra.form || null,
+  () => (page.props.education as Education).configuration.timesheets.form || null,
 );
 // --
 </script>

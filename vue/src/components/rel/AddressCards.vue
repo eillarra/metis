@@ -1,54 +1,38 @@
-<style lang="scss">
-.metis__dialog-geocode {
-  height: 550px;
-
-  .q-dialog__inner--minimized > & {
-    width: 520px !important;
-    max-width: 100vw;
-  }
-}
-</style>
-
 <template>
-  <div v-if="loading" class="flex flex-center q-mt-xl">
-    <q-spinner color="grey-3" size="4em" />
-  </div>
-  <div v-else class="row q-col-gutter-sm">
-    <div v-for="address in addresses" :key="address.id" class="col-12 align-items-stretch">
-      <q-card flat square bordered class="column full-height">
-        <q-card-section>
-          <q-item-label>{{ address.address }}</q-item-label>
-          <q-item-label>{{ address.postcode }} {{ address.city }}</q-item-label>
-        </q-card-section>
-        <q-card-actions class="use-default-q-btn q-pa-md">
-          <q-btn outline square @click="deleteAddress(address)" color="red" :icon="iconDelete" size="sm" />
-          <q-space />
-          <q-btn unelevated square @click="obj = address" color="ugent" :icon="iconEdit" size="sm" />
-        </q-card-actions>
-      </q-card>
+  <div>
+    <div class="row">
+      <div class="col">
+        <h5 v-if="!hideTitle" class="text-body1 text-weight-regular q-mb-sm q-mt-none">
+          <q-icon :name="iconMap" class="q-mr-xs" />
+          {{ $t('address', 9) }}
+        </h5>
+      </div>
+      <div class="col-2 text-right">
+        <q-icon @click="emptyAddress()" :name="iconAddBox" color="ugent" size="xs" class="cursor-pointer" />
+      </div>
     </div>
-    <div class="col-12">
-      <div class="row justify-end">
-        <div class="col-6 ugent__create-btn" :class="{ 'col-md-1': !inDialog, 'col-md-2': inDialog }">
-          <q-btn
-            unelevated
-            color="blue-1"
-            :label="$t('form.new')"
-            :icon="iconAdd"
-            class="text-ugent full-width"
-            @click="
-              obj = {
-                address: '',
-                postcode: '',
-                city: '',
-              }
-            "
-          />
-        </div>
+    <div v-if="loading" class="flex flex-center q-mt-xl">
+      <q-spinner color="grey-3" size="4em" />
+    </div>
+    <no-results v-else-if="!addresses.length" />
+    <div v-else class="row q-col-gutter-sm">
+      <div v-for="address in addresses" :key="address.id" class="col-12 align-items-stretch">
+        <q-card square bordered class="column full-height">
+          <q-card-section>
+            <q-item-label>{{ address.address }}</q-item-label>
+            <q-item-label>{{ address.postcode }} {{ address.city }}</q-item-label>
+          </q-card-section>
+          <q-separator />
+          <q-card-actions class="use-default-q-btn">
+            <q-btn flat round @click="obj = address" color="ugent" :icon="iconEdit" :size="btnSize" />
+            <q-space />
+            <q-btn flat round @click="deleteAddress(address)" color="red" :icon="iconDelete" :size="btnSize" />
+          </q-card-actions>
+        </q-card>
       </div>
     </div>
     <q-dialog v-model="dialogVisible">
-      <dialog-form :icon="obj.self ? iconMap : iconAdd" :title="$t('address')" class="metis__dialog-geocode">
+      <dialog-form :icon="obj.self ? iconMap : iconAdd" :title="$t('address')">
         <template #page>
           <q-stepper v-model="step" vertical flat color="ugent" animated keep-alive>
             <q-step :name="1" :title="$t('form.address.create.find')" :icon="iconSearch" :active-icon="iconSearch">
@@ -113,9 +97,10 @@ import { api, axios } from '@/axios';
 import { confirm } from '@/dialog';
 import { notify } from '@/notify';
 
+import NoResults from '@/components/NoResults.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
 
-import { iconAdd, iconDelete, iconEdit, iconLocation, iconMap, iconSearch } from '@/icons';
+import { iconAdd, iconAddBox, iconDelete, iconEdit, iconLocation, iconMap, iconSearch } from '@/icons';
 
 const { t } = useI18n();
 const page = usePage();
@@ -123,15 +108,17 @@ const page = usePage();
 const props = defineProps<{
   apiEndpoint: ApiEndpoint;
   inDialog?: boolean;
+  hideTitle?: boolean;
 }>();
 
 const accessToken = computed<string>(() => page.props.mapbox_token as string);
 const loading = ref<boolean>(true);
 const step = ref(1);
 const addresses = ref<Address[]>([]);
-const obj = ref<Address | null>(null);
+const obj = ref<Address | AddressData | null>(null);
 const features = ref<object[]>([]);
 const selectedFeature = ref<object | null>(null);
+const btnSize = '13px';
 
 const dialogVisible = computed<boolean>({
   get() {
@@ -225,5 +212,13 @@ function reset() {
   obj.value = null;
   step.value = 1;
   selectedFeature.value = null;
+}
+
+function emptyAddress() {
+  obj.value = {
+    address: '',
+    postcode: '',
+    city: '',
+  } as AddressData;
 }
 </script>

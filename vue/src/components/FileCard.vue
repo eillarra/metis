@@ -1,5 +1,5 @@
 <template>
-  <q-card bordered class="use-default-q-btn">
+  <q-card square bordered>
     <q-card-section class="full-width">
       <div class="text-body1 ellipsis-3-lines">{{ title }}</div>
     </q-card-section>

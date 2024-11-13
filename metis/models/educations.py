@@ -9,9 +9,11 @@ from .base import BaseModel
 
 
 class Faculty(BaseModel):
+    """A faculty at the university."""
+
     name = models.CharField(max_length=160)
 
-    class Meta:
+    class Meta:  # noqa: D106
         verbose_name_plural = "faculties"
 
     def __str__(self) -> str:
@@ -19,10 +21,14 @@ class Faculty(BaseModel):
 
 
 class FacultyTranslationOptions(TranslationOptions):
+    """Translation options for the faculty model."""
+
     fields = ("name",)
 
 
 class Education(BaseModel):
+    """An education at the university."""
+
     faculty = models.ForeignKey("metis.Faculty", related_name="educations", on_delete=models.PROTECT)
     code = models.CharField(max_length=16, unique=True)
     name = models.CharField(max_length=160)
@@ -55,4 +61,6 @@ class Education(BaseModel):
 
 
 class EducationTranslationOptions(TranslationOptions):
+    """Translation options for the education model."""
+
     fields = ("name", "short_name", "description")

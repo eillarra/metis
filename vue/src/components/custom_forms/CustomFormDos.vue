@@ -1,8 +1,8 @@
 <template>
-  <div>
+  <div v-if="!processing">
     <marked-div v-if="formDescription" :text="formDescription" class="q-mb-xl" />
     <div v-for="(fieldset, idx) in visibleFieldsets" :key="idx" class="q-mb-lg">
-      <h5 v-if="fieldset.legend" class="text-body1 text-weight-regular q-mb-lg">
+      <h5 v-if="fieldset.legend" class="text-body1 text-weight-regular q-mb-lg q-mt-none">
         {{ getTextValue(fieldset.legend) }}
       </h5>
       <div class="q-gutter-y-sm">
@@ -49,10 +49,14 @@
               dense
             />
             <q-input
-              v-if="field.other_option && (mutable[field.code] as (number | string)[]).includes(field.other_option)"
+              v-if="
+                field.other_option &&
+                mutable[field.code] &&
+                (mutable[field.code] as (number | string)[]).includes(field.other_option)
+              "
               v-model="mutable[`${field.code}__${field.other_option}`]"
               :label="
-                field.other_label.nl ||
+                field.other_label ||
                 (field.options.find((option) => option.value === field.other_option)?.label as string)
               "
               type="text"
@@ -304,6 +308,41 @@ const visibleFieldsets = computed<Fieldset[]>(() => {
     (fieldset) => !processing.value && fieldsetIsVisible(fieldset),
   );
 });
+
+const updateDataField = () => {
+  processing.value = true;
+  (props.formDefinition as CustomFormDefinition).fieldsets.forEach((fieldset) => {
+    if (!fieldsetIsVisible(fieldset)) {
+      fieldset.fields.forEach((field) => {
+        if (field.code in mutable.value) {
+          delete mutable.value[field.code];
+        }
+      });
+    } else {
+      fieldset.fields.forEach((field) => {
+        if (!(field.code in mutable.value)) {
+          if (field.type === 'option_grid') {
+            if (field.multiple) {
+              mutable.value[field.code] = [];
+            } else {
+              mutable.value[field.code] = {};
+            }
+          } else if ((field.type === 'select' || field.type === 'option_group') && field.multiple) {
+            mutable.value[field.code] = [];
+            if (field.other_option) {
+              mutable.value[`${field.code}__${field.other_option}`] = '';
+            }
+          } else {
+            mutable.value[field.code] = '';
+          }
+        }
+      });
+    }
+  });
+  processing.value = false;
+};
+
+updateDataField();
 
 watch(
   () => props.modelValue,

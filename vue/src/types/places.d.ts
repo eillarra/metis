@@ -1,3 +1,9 @@
+interface AddressData {
+  address: string;
+  postcode: string;
+  city: string;
+}
+
 interface Address extends ApiObject {
   self: ApiEndpoint;
   address: string;
@@ -45,6 +51,7 @@ interface Place extends ApiObject {
   remark_count: number;
   is_flagged: boolean;
   tags: Tags;
+  data: CustomFormData;
   // -----
   Location?: PlaceLocation;
   Type?: PlaceType;

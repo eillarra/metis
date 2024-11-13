@@ -60,7 +60,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
         contact = Contact.objects.create(place=self.get_object(), user=user, created_by=self.request.user, **data)
         self.get_object().contacts.add(contact)
 
-        if contact.education.configuration["place_contact_welcome_email"]:
+        if contact.education.configuration["send_welcome_email"]:
             schedule_contact_welcome_email(contact, request.data.get("project_id", None))
 
         return Response(ContactSerializer(contact, context={"request": request}).data, status=status.CREATED)

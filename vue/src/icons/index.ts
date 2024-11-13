@@ -3,9 +3,11 @@ import {
   symSharpAccountTree,
   symSharpAdd,
   symSharpAdsClick,
+  symSharpAssignment,
   symSharpAttachFile,
   symSharpBackspace,
   symSharpCalendarMonth,
+  symSharpCall,
   symSharpChatBubble,
   symSharpCheck,
   symSharpChecklist,
@@ -99,6 +101,7 @@ export const iconEye = symSharpVisibility;
 export const iconExpandLess = symSharpKeyboardArrowUp;
 export const iconHelp = symSharpQuestionMark;
 export const iconInfo = symSharpInfo;
+export const iconInfoSheet = symSharpAssignment;
 export const iconLocation = symSharpLocationOn;
 export const iconLogout = symSharpLogout;
 export const iconMap = symSharpMap;
@@ -106,6 +109,7 @@ export const iconMicrosoft = symSharpSettingsAccountBox;
 export const iconMentors = symSharpContacts;
 export const iconNumbers = symSharpNumbers;
 export const iconOpenDialog = symSharpOpenInBrowser;
+export const iconPhone = symSharpCall;
 export const iconRadioChecked = symSharpRadioButtonChecked;
 export const iconRadioUnchecked = symSharpRadioButtonUnchecked;
 export const iconRobot = symSharpSmartToy;

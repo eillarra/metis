@@ -66,10 +66,10 @@
             :options="(hr, min) => limitTimeOptions(hr, min, obj.start_time_pm)"
           />
         </div>
-        <div v-if="education?.configuration.timesheets_extra.form" class="q-mt-xl">
+        <div v-if="education?.configuration.timesheets.form" class="q-mt-xl">
           <custom-form-dos
             v-model="obj.data"
-            :form-definition="education.configuration.timesheets_extra.form"
+            :form-definition="education.configuration.timesheets.form"
             class="q-mt-md"
           />
         </div>

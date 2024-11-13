@@ -52,7 +52,7 @@
           </q-stepper-navigation>
         </q-step>
         <q-step :name="2" :title="$t('form.contact.create.new')" :icon="iconEmail" :active-icon="iconEmail">
-          <div v-if="education?.configuration.place_contact_welcome_email">
+          <div v-if="education?.configuration.send_welcome_email">
             {{ $t('form.contact.create.create_and_welcome') }}
           </div>
           <div v-else>{{ $t('form.contact.create.create_no_welcome') }}</div>

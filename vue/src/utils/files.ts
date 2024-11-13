@@ -14,8 +14,8 @@ function get_internship_auto_files(education?: EducationTiny, internship?: Inter
     tags: [`_visible:student`],
   });
 
-  if (education.configuration.timesheets_extra.template) {
-    const timesheets_config = education.configuration.timesheets_extra;
+  if (education.configuration.timesheets.template) {
+    const timesheets_config = education.configuration.timesheets;
 
     if (role && (role == '__all__' || timesheets_config.visible.includes(role))) {
       files.push({

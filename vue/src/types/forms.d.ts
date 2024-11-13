@@ -34,6 +34,11 @@ interface ChoiceField extends FormField {
   other_option?: 'other';
 }
 
+interface CompositeField extends FormField {
+  type: 'composite';
+  fields: (InputField | ChoiceField)[];
+}
+
 interface GridField extends FormField {
   type: 'option_grid';
   options: (FieldOption | TranslatedFieldOption)[];

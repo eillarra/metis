@@ -31,7 +31,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration.timesheets_extra.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -117,7 +117,7 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration.timesheets_extra.form ? $t('logbook') : undefined"
+            :custom-title="education?.configuration.timesheets.form ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="evaluations">

@@ -62,7 +62,7 @@ class TestForAnonymous:
             "place_address": "Test address",
             "place_contact_name": "Test contact",
             "place_contact_email": "contact@place.com",
-            "place_contact_phone_number": "+32123456789",
+            "place_contact_phone_number": "+32 123456789",
         }
 
     def _get_invalid_data(self, internship):

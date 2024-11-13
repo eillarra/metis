@@ -54,6 +54,7 @@ export default {
   self_evaluation_final: 'Einde zelfevaluatie | Einde zelfevaluaties',
   section_score: 'Deelscore',
   global_score: 'Algemene beoordeling',
+  info_sheet: 'Infofiche | Infofiches',
   file: 'Bestand | Bestanden',
   history: 'Historiek',
   hour: 'Uur | Uren',
@@ -262,6 +263,12 @@ export default {
       no_more_contacts:
         'Er zijn geen contactpersonen meer die als mentor voor deze stage kunnen worden toegewezen. Probeer een nieuwe contactpersoon toe te voegen.',
     },
+    phone_number: {
+      add: 'Nieuw telefoonnummer toevoegen',
+      added: 'Telefoonnummer toegevoegd',
+      confirm_delete: 'Ben je zeker dat je dit telefoonnummer wil verwijderen?',
+      deleted: 'Telefoonnummer verwijderd',
+    },
     place: {
       create: {
         new: 'Nieuwe stageplaats aanmaken',
@@ -275,6 +282,7 @@ export default {
       deleted: 'Stageplaats verwijderd',
       save: 'Stageplaats opslaan',
       saved: 'Stageplaats informatie opgeslagen',
+      save_info_sheet: 'Infofiche opslaan',
       add_flag: 'Stageplaats als problematisch markeren',
     },
     questioning: {

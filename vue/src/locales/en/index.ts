@@ -55,6 +55,7 @@ export default {
   self_evaluation_final: 'Final self-evaluation | Final self-evaluations',
   section_score: 'Section score',
   global_score: 'Global score',
+  info_sheet: 'Info sheet | Info sheets',
   file: 'File | Files',
   history: 'History',
   hour: 'Hour | Hours',
@@ -262,6 +263,12 @@ export default {
       no_more_contacts:
         'There are no more contacts that can be assigned as a mentor for this internship. Try adding a new contact.',
     },
+    phone_number: {
+      add: 'Add new phone number',
+      added: 'Phone number added',
+      confirm_delete: 'Are you sure you want to delete this phone number?',
+      deleted: 'Phone number deleted',
+    },
     place: {
       create: {
         new: 'Create a new place',
@@ -275,6 +282,7 @@ export default {
       deleted: 'Internship place deleted',
       save: 'Save place',
       saved: 'Internship place information saved',
+      save_info_sheet: 'Save info sheet',
       add_flag: 'Mark place as problematic',
     },
     questioning: {

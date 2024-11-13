@@ -1,6 +1,9 @@
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
 from django.db import models
+from phonenumbers import PhoneNumberFormat, format_number, parse
+from phonenumbers.phonenumberutil import NumberParseException
 
 
 class PhoneNumber(models.Model):
@@ -22,9 +25,23 @@ class PhoneNumber(models.Model):
 
     class Meta:  # noqa: D106
         db_table = "metis_rel_phone_number"
+        unique_together = ["content_type", "object_id", "number"]
 
     def __str__(self) -> str:
         return self.number
+
+    def save(self, *args, **kwargs):
+        """Validate and save the phone number."""
+        try:
+            country_code = self.content_object.country_code  # type: ignore
+        except AttributeError:
+            country_code = "BE"
+        try:
+            n = parse(self.number, country_code or "BE")
+            self.number = format_number(n, PhoneNumberFormat.INTERNATIONAL)
+        except NumberParseException as exc:
+            raise ValidationError("Invalid phone number") from exc
+        super().save(*args, **kwargs)
 
 
 class PhoneNumbersMixin(models.Model):

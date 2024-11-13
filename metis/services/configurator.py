@@ -1,6 +1,11 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from .form_builder.custom_forms import CustomForm
+
+
+type Visibility = list[Literal["student", "place", "office"]]
 
 
 class Translation(BaseModel):
@@ -31,27 +36,45 @@ class PlaceTextEntryType(TextEntryType):
     editable_by_place: bool = True
 
 
-class TimesheetsConfig(BaseModel):
-    """Configuration for timesheets."""
+class PlacesConfig(BaseModel):
+    """Extra configuration for places."""
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
 
-    code: str = "timesheets_extra"
-    visible: list[str] = Field(
-        default=["office"],
-        description="The roles that can see the extra downloadable document: student, place, office",
+    form: CustomForm | None = Field(
+        default=None,
+        description="A custom form to add extra fields to places (`infofiche`)",
     )
-    title: Translation = Field(
-        default=Translation(nl="Extra velden", en="Extra fields"),
-        description="The title to use for extra fields in the timesheets form and generated document (if any)",
+    set_disciplines_per_block: bool = Field(
+        default=False,
+        description="Whether the disciplines for a place are set per Block (e.g. Ba3, Ma1, Ma2), or for the Project",
+    )
+    text_types: list[PlaceTextEntryType] = Field(
+        default=[],
+        description="The types of text entries that can be added to a place",
+    )
+
+
+class TimesheetsConfig(BaseModel):
+    """Extra configuration for timesheets."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    form: CustomForm | None = Field(
+        default=None,
+        description="A custom form to add extra fields to timesheets",
     )
     template: str | None = Field(
         default=None,
         description="A custom template to use to download extra form data (if any)",
     )
-    form: CustomForm | None = Field(
-        default=None,
-        description="A custom form to add extra fields to timesheets",
+    title: Translation = Field(
+        default=Translation(nl="Extra velden", en="Extra fields"),
+        description="The title to use for extra fields in the timesheets form and generated document (if any)",
+    )
+    visible: Visibility = Field(
+        default=["office"],
+        description="The roles that can see the extra downloadable document: student, place, office",
     )
 
 
@@ -73,16 +96,7 @@ class EducationConfig(BaseModel):
         description="The number of days before a deadline to send email reminders",
     )
     project_text_types: list[ProjectTextEntryType]
-    place_text_types: list[PlaceTextEntryType] = []
-    place_set_disciplines_per_block: bool = Field(
-        default=False,
-        description="Whether the disciplines for a place are set per Block (e.g. Ba3, Ma1, Ma2), or for the Project",
-    )
-    place_contact_is_staff: bool = Field(
-        default=False,
-        description="Whether staff level contacts are allowed, or just a simple contact > mentor > admin hierarchy",
-    )
-    place_contact_welcome_email: bool = Field(
+    send_welcome_email: bool = Field(
         default=True,
         description="Whether a welcome email is sent to new contacts created by the education office",
     )
@@ -94,9 +108,19 @@ class EducationConfig(BaseModel):
         default=False,
         description="Whether students can update their internship dates",
     )
-    timesheets_extra: TimesheetsConfig = Field(
+
+    places: PlacesConfig = Field(
+        default_factory=PlacesConfig,
+        description="Extra configuration for places",
+    )
+    timesheets: TimesheetsConfig = Field(
         default_factory=TimesheetsConfig,
         description="Extra configuration for timesheets form",
+    )
+
+    place_contact_is_staff: bool = Field(  # TODO: this should be replaced by another solution
+        default=False,
+        description="Whether staff level contacts are allowed, or just a simple contact > mentor > admin hierarchy",
     )
 
     @field_validator("project_text_types")
@@ -110,6 +134,17 @@ class EducationConfig(BaseModel):
         return v
 
 
+class ProjectConfig(BaseModel):
+    """Extra configuration for projects. This overrides the education configuration."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    timesheets: TimesheetsConfig = Field(
+        default_factory=TimesheetsConfig,
+        description="Extra configuration for timesheets form",
+    )
+
+
 def validate_education_configuration(config: dict) -> None:
     """Validate an education configuration.
 
@@ -118,5 +153,17 @@ def validate_education_configuration(config: dict) -> None:
     """
     try:
         EducationConfig(**config)
+    except (TypeError, ValidationError) as exc:
+        raise ValueError(exc) from exc
+
+
+def validate_project_configuration(config: dict) -> None:
+    """Validate a project configuration.
+
+    :param config: The configuration to validate.
+    :raises ValueError: If the configuration is invalid.
+    """
+    try:
+        ProjectConfig(**config)
     except (TypeError, ValidationError) as exc:
         raise ValueError(exc) from exc
