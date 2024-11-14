@@ -138,7 +138,6 @@
             <div class="col-12 col-md-4">
               <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
               <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mb-xl" />
-              <updated-by-view v-if="customForm" :obj="obj.place" />
             </div>
           </div>
         </q-tab-panel>
@@ -203,7 +202,6 @@ import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
-import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import FilesView from '@/components/rel/FilesView.vue';
 import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';

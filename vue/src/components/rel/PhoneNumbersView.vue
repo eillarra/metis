@@ -15,7 +15,7 @@
     <q-input
       :placeholder="$t('form.phone_number.add')"
       v-model.trim="newPhoneNumber"
-      type="email"
+      type="tel"
       dense
       class="use-default-q-btn"
     >
