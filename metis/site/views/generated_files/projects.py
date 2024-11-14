@@ -1,15 +1,107 @@
+import polars as pl
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
-from django.views import View
+from django.utils.text import slugify
 
-from metis.models import Project
-from metis.services.file_generator.projects import ProjectContactsExcel, ProjectPlacesExcel, ProjectPlanningExcel
+from metis.models.stages import Project, ProjectPlaceAvailability
+from metis.services.file_generator.excel_redux import ExcelView
 
 
-class ProjectExcelView(View):
-    """Generate an Excel file for a project."""
+def get_contact_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
+    """Get the dataframes with an overview of the project contacts."""
+    rows = []
+
+    for place in project.places.all():
+        for contact in place.contacts.all():
+            data = {
+                "place_name": place.name,
+                "name": contact.user.name,
+                "email": contact.user.email,
+                "is_admin": contact.is_admin,
+                "is_mentor": contact.is_mentor,
+                "last_login": str(contact.user.last_login),
+            }
+            rows.append(data)
+
+    return [(pl.DataFrame(rows), "CONTACTS")]
+
+
+def get_places_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
+    """Get the dataframes with an overview of the project places."""
+    rows = []
+    periods = project.periods.all()  # type: ignore
+
+    for place in project.places.prefetch_related("contacts", "phone_numbers", "addresses").all():
+        admins = [admin.user for admin in place.contacts.filter(is_admin=True)]
+        data = {
+            "place_name": place.name,
+            "place_type": place.type.name if place.type else "-",
+            "admins": ",".join([admin.name for admin in admins]),
+            "admin_emails": ",".join([admin.email for admin in admins]),
+        }
+
+        for period in periods:  # type: ignore
+            availability = ProjectPlaceAvailability.objects.filter(project_place__place=place, period=period).first()
+            data[f"{period.full_name}".lower()] = availability.max if availability else 0
+
+        data["addresses"] = "\n".join(place.all_addresses)
+        data["phone_numbers"] = ", ".join(place.all_phone_numbers)
+        data["is_flagged"] = place.is_flagged
+        rows.append(data)
+
+    return [(pl.DataFrame(rows), "PLACES")]
+
+
+def get_planning_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
+    """Get the dataframes with an overview of the project planning."""
+    dataframes = []
+
+    for period in project.periods.all():  # type: ignore
+        rows = []
+        internships = (
+            period.internships.prefetch_related(
+                "discipline", "track", "place__contacts", "mentors", "student__user", "timesheets"
+            )
+            .order_by("student__user__last_name", "student__user__first_name")
+            .all()
+        )
+
+        for internship in internships:
+            admins = (
+                [admin.user for admin in internship.place.contacts.filter(is_admin=True)] if internship.place else []
+            )
+            mentors = [mentor.user for mentor in internship.mentors.all()]
+
+            data = {
+                "student_number": str(internship.student.number or "-") if internship.student else "-",
+                "student_name": internship.student.reverse_name if internship.student else "-",
+                "student_email": internship.student.user.email if internship.student else "-",
+                "period": period.full_name,
+                "track": internship.track.name if internship.track else "-",
+                "status": internship.status,
+                "discipline": internship.discipline.name if internship.discipline else "-",
+                "start_date": internship.start_date or None,
+                "end_date": internship.end_date or None,
+                "place_name": internship.place.name if internship.place else "-",
+                "total_hours": internship.total_hm if internship.total_hm else "-",
+                "final_score": internship.final_score if internship.final_score else None,
+                "admins": ",".join(admin.name for admin in admins),
+                "admin_emails": ",".join(admin.email for admin in admins),
+                "mentors": ", ".join(mentor.name for mentor in mentors),
+                "mentor_emails": ", ".join(mentor.email for mentor in mentors),
+            }
+
+            rows.append(data)
+
+        dataframes.append((pl.DataFrame(rows), slugify(period.full_name).upper()))
+
+    return dataframes
+
+
+class ProjectExcelView(ExcelView):
+    """Generate an Excel file with an overview of the project places."""
 
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
@@ -18,20 +110,34 @@ class ProjectExcelView(View):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
-    def get_object(self, queryset=None) -> Project:
+    def get_object(self) -> Project:
         """Get the project."""
         if not hasattr(self, "object"):
             self.object = get_object_or_404(Project, id=self.kwargs.get("project_id"))
         return self.object
 
-    def get(self, request, *args, **kwargs):
-        """Get a response with an Excel file."""
-        code = self.kwargs.get("file_code")
-        if code == "planning":
-            return ProjectPlanningExcel(self.get_object()).get_response()
-        elif code == "contacts":
-            return ProjectContactsExcel(self.get_object()).get_response()
-        elif code == "places":
-            return ProjectPlacesExcel(self.get_object()).get_response()
-        else:
-            raise NotImplementedError
+    def get_filename(self) -> str:
+        """Get the filename of the Excel file, without extension."""
+        filename = "_".join(
+            [
+                "metis",
+                self.get_object().education.code,
+                self.get_object().name,
+                self.kwargs.get("file_code", ""),
+            ]
+        )
+        return slugify(filename)
+
+    def get_dataframes(self) -> list[tuple[pl.DataFrame, str]]:
+        """Get the Polars DataFrames.
+
+        :raises NotImplementedError: If the file code is not implemented.
+        """
+        try:
+            return {
+                "contacts": get_contact_dataframes,
+                "places": get_places_dataframes,
+                "planning": get_planning_dataframes,
+            }[self.kwargs.get("file_code")](self.get_object())
+        except KeyError as exc:
+            raise NotImplementedError from exc

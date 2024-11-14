@@ -43,5 +43,10 @@ class AddressesMixin(models.Model):
 
     addresses = GenericRelation(Address)
 
-    class Meta:
+    class Meta:  # noqa: D106
         abstract = True
+
+    @property
+    def all_addresses(self) -> list[str]:
+        """All addresses for this object."""
+        return [address.full_address for address in self.addresses.all()]

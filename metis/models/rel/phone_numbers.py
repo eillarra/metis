@@ -51,3 +51,8 @@ class PhoneNumbersMixin(models.Model):
 
     class Meta:  # noqa: D106
         abstract = True
+
+    @property
+    def all_phone_numbers(self) -> list[str]:
+        """All phone numbers for this object."""
+        return [phone_number.number for phone_number in self.phone_numbers.all()]
