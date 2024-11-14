@@ -6,11 +6,11 @@ from django.utils.decorators import method_decorator
 from django.utils.text import slugify
 
 from metis.models.stages import Project, ProjectPlaceAvailability
-from metis.services.file_generator.excel_redux import ExcelView
+from metis.services.file_generator.excel_redux import DataSheet, ExcelView
 
 
-def get_contact_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
-    """Get the dataframes with an overview of the project contacts."""
+def get_contact_sheets(project: Project) -> list[DataSheet]:
+    """Get the sheets with an overview of the project contacts."""
     rows = []
 
     for place in project.places.all():
@@ -28,8 +28,8 @@ def get_contact_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
     return [(pl.DataFrame(rows), "CONTACTS")]
 
 
-def get_places_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
-    """Get the dataframes with an overview of the project places."""
+def get_places_sheets(project: Project) -> list[DataSheet]:
+    """Get the sheets with an overview of the project places."""
     rows = []
     periods = project.periods.all()  # type: ignore
 
@@ -54,9 +54,9 @@ def get_places_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
     return [(pl.DataFrame(rows), "PLACES")]
 
 
-def get_planning_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
-    """Get the dataframes with an overview of the project planning."""
-    dataframes = []
+def get_planning_sheets(project: Project) -> list[DataSheet]:
+    """Get the sheets with an overview of the project planning."""
+    sheets = []
 
     for period in project.periods.all():  # type: ignore
         rows = []
@@ -95,9 +95,9 @@ def get_planning_dataframes(project: Project) -> list[tuple[pl.DataFrame, str]]:
 
             rows.append(data)
 
-        dataframes.append((pl.DataFrame(rows), slugify(period.full_name).upper()))
+        sheets.append((pl.DataFrame(rows), slugify(period.full_name).upper()))
 
-    return dataframes
+    return sheets
 
 
 class ProjectExcelView(ExcelView):
@@ -128,16 +128,16 @@ class ProjectExcelView(ExcelView):
         )
         return slugify(filename)
 
-    def get_dataframes(self) -> list[tuple[pl.DataFrame, str]]:
-        """Get the Polars DataFrames.
+    def get_sheets(self) -> list[DataSheet]:
+        """Get the sheets of the Excel file.
 
         :raises NotImplementedError: If the file code is not implemented.
         """
         try:
             return {
-                "contacts": get_contact_dataframes,
-                "places": get_places_dataframes,
-                "planning": get_planning_dataframes,
+                "contacts": get_contact_sheets,
+                "places": get_places_sheets,
+                "planning": get_planning_sheets,
             }[self.kwargs.get("file_code")](self.get_object())
         except KeyError as exc:
             raise NotImplementedError from exc

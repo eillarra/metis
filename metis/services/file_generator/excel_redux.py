@@ -9,6 +9,9 @@ from django.http import HttpResponse
 from django.views import View
 
 
+type DataSheet = tuple[pl.DataFrame, str]
+
+
 def set_column_types(df: pl.DataFrame) -> pl.DataFrame:
     """Set correct column types for Excel export based on schema detection."""
     for col in df.columns:
@@ -60,13 +63,13 @@ class ExcelView(View):
         """Get the queryset."""
         return self.queryset
 
-    def get_dataframe(self, sheet_name: str = "Data") -> tuple[pl.DataFrame, str]:
-        """Get the default Polars DataFrame, based on queryset and fields."""
+    def get_sheet(self, sheet_name: str = "Data") -> DataSheet:
+        """Get the default Polars DataFrame, based on queryset and fields, as a DataSheet."""
         return pl.DataFrame(list(self.get_queryset().values(*self.fields))), sheet_name
 
-    def get_dataframes(self) -> list[tuple[pl.DataFrame, str]]:
-        """Get the Polars DataFrames."""
-        return [self.get_dataframe()]
+    def get_sheets(self) -> list[DataSheet]:
+        """Get the Excel file sheets, as a list of tuples of Polars DataFrames and sheet names."""
+        return [self.get_sheet()]
 
     def get(self, request, *args, **kwargs) -> ExcelResponse:
         """Generate an Excel file with all the sheets.
@@ -77,7 +80,7 @@ class ExcelView(View):
         sheet_names = set()
 
         with pl.Config(float_precision=2), xlsxwriter.Workbook(buffer) as workbook:
-            for df, sheet_name in self.get_dataframes():
+            for df, sheet_name in self.get_sheets():
                 while sheet_name in sheet_names:
                     sheet_name += "_"
                 set_column_types(df).write_excel(workbook=workbook, worksheet=sheet_name)
