@@ -9,6 +9,28 @@ if TYPE_CHECKING:
     from metis.models.stages.projects import Project
 
 
+class TopsConstraint(BaseModel):
+    """A TOPS constraint based on a field."""
+
+    code: str
+
+
+class TopsLocationsConstraint(TopsConstraint):
+    """A TOPS constraint based on Place.location."""
+
+    code: Literal["locations"]
+    location_codes: list[str]
+    limit: int
+
+
+class TopsPostcodesConstraint(TopsConstraint):
+    """A TOPS constraint based on Place.addresses.postcode."""
+
+    code: Literal["postcodes"]
+    postcodes: list[str]
+    limit: int
+
+
 class TopsForm(BaseModel):
     """A TOPS form."""
 
@@ -17,9 +39,10 @@ class TopsForm(BaseModel):
     title: Translation | None = None
     task_cta: Translation | None = None
     description: Translation | None = None
-    type: Literal["project_places", "regions"]
+    type: Literal["project_places", "locations"]
     triage_question: Translation | None = None
     num_tops: int
+    constraints: list[TopsLocationsConstraint | TopsPostcodesConstraint] = []
     require_motivation: bool = False
 
 
@@ -58,9 +81,11 @@ def validate_tops_form_response(form_definition: dict, data: dict, project: "Pro
 
     if form.type == "project_places":
         project_place_ids = set(project.project_places.values_list("id", flat=True))
+
         for project_place_id in data["tops"]:
             if project_place_id not in project_place_ids:
                 raise ValueError(f"Invalid ProjectPlace id `{project_place_id}`")
+
         if len(set(data["tops"])) != len(data["tops"]):
             raise ValueError("Duplicate ProjectPlace ids")
 
@@ -75,7 +100,39 @@ def validate_tops_form_response(form_definition: dict, data: dict, project: "Pro
                 if not isinstance(data["motivation"][pp_id], str) or not data["motivation"][pp_id]:
                     raise ValueError(f"Invalid motivation for ProjectPlace id `{project_place_id}`")
 
-    elif form.type == "regions":
-        raise NotImplementedError("Regions form not implemented")
+        for constraint in (lim for lim in form.constraints if lim.code == "locations"):
+            _validate_tops_locations_response(constraint, data["tops"], project)
+
+        for constraint in (lim for lim in form.constraints if lim.code == "postcodes"):
+            _validate_tops_postcodes_response(constraint, data["tops"], project)
+
+    elif form.type == "locations":
+        raise NotImplementedError("Locations form not implemented")
 
     return data
+
+
+def _validate_tops_locations_response(constraint: TopsLocationsConstraint, tops: list[int], project: "Project") -> None:
+    """Validate a TOPS locations constraint response.
+
+    :raises: ValueError if the tops data is invalid.
+    """
+    selected_count = project.project_places.filter(
+        place__location__code__in=constraint.location_codes, id__in=tops
+    ).count()
+
+    if selected_count > constraint.limit:
+        raise ValueError(f"Locations '{" - ".join(constraint.location_codes)}' allow max {constraint.limit} selections")
+
+
+def _validate_tops_postcodes_response(constraint: TopsPostcodesConstraint, tops: list[int], project: "Project") -> None:
+    """Validate a TOPS postcodes constraint response.
+
+    :raises: ValueError if the tops data is invalid.
+    """
+    selected_count = project.project_places.filter(
+        place__addresses__postcode__in=constraint.postcodes, id__in=tops
+    ).count()
+
+    if selected_count > constraint.limit:
+        raise ValueError(f"Postcodes '{" - ".join(constraint.postcodes)}' allow max {constraint.limit} selections")

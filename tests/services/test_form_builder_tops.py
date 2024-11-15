@@ -54,7 +54,7 @@ def test_definition_is_invalid(definition):
     "definition",
     [
         {"type": "project_places", "num_tops": 10},
-        {"type": "regions", "num_tops": 3},
+        {"type": "locations", "num_tops": 3},
     ],
 )
 @pytest.mark.unit
@@ -116,3 +116,11 @@ def test_response_is_invalid(project, form_definition, data, require_motivation)
 def test_response_is_valid(project, form_definition, data, require_motivation):
     """Test that a valid form response doesn't raise an exception."""
     validate_tops_form_response({**form_definition, **{"require_motivation": require_motivation}}, data, project)
+
+
+@pytest.mark.unit
+def test_response_triage_is_valid(project, form_definition):
+    """Test that a empty form response doesn't raise an exception, because we have a triage question."""
+    validate_tops_form_response(
+        {**form_definition, **{"triage_question": {"en": "question", "nl": "vraag"}}}, {"tops": None}, project
+    )

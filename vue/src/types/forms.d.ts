@@ -70,12 +70,28 @@ interface CustomFormResponse extends ApiObjectUpdated {
   _object?: Student | ProjectPlace;
 }
 
+interface TopsConstraint {
+  code: string;
+  limit: number;
+}
+
+interface TopsLocationConstraint extends TopsConstraint {
+  code: 'location';
+  location_codes: PlaceLocation['code'][];
+}
+
+interface TopsPostcodesConstraint extends TopsConstraint {
+  code: 'postcodes';
+  postcodes: Address['postcode'][];
+}
+
 interface TopsFormDefinition {
   title?: Translation;
   task_cta?: Translation;
   description?: Translation;
   type: 'project_places' | 'regions';
   num_tops: number;
+  constraints: TopsConstraint[];
   require_motivation: boolean;
   triage_question?: Translation;
 }
