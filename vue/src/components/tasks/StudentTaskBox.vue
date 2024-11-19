@@ -10,7 +10,7 @@
       >
         <template #default>
           <div class="text-body1 q-py-xs">
-            <span v-if="questioning.form_definition.task_cta">{{ questioning.form_definition.task_cta[locale] }}</span>
+            <span v-if="questioning.form_definition.task_cta">{{ questioning.form_definition.task_cta[$lang] }}</span>
             <span v-else>{{ $t(`tasks.student.${questioning.type}.text`) }}</span
             ><br />
             <em>Deadline: {{ formatDate(questioning.end_at) }}</em>
@@ -59,7 +59,6 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/axios';
 import { formatDate } from '@/utils/dates';
 
-import TaskBox from './TaskBox.vue';
 import TopsForm from '@/components/custom_forms/TopsForm.vue';
 import CustomForm from '@/components/custom_forms/CustomForm.vue';
 
@@ -97,6 +96,7 @@ function openQuestioning(questioning: Questioning) {
 
 onMounted(() => {
   api.get(props.student.rel_form_responses).then((response) => {
+    console.log('dataloaded!');
     formDataResponses.value = response.data;
     dataLoaded.value = true;
   });

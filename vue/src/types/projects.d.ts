@@ -14,9 +14,6 @@ interface Project extends ProjectTiny {
   rel_texts: ApiEndpoint;
   education: number;
   periods: Period[];
-  questionings: Questioning[];
-  start_date: string;
-  end_date: string;
   updated_at: string;
   updated_by: UserTiny;
   // -----

@@ -3,7 +3,8 @@ from rest_framework import serializers
 from metis.models import Place, ProjectPlace, ProjectPlaceAvailability
 
 from ..base import BaseModelSerializer, NestedHyperlinkField
-from ..places import PlaceSerializer
+from ..disciplines import DisciplineSerializer
+from ..places import PlaceSerializer, PlaceSharedSerializer
 from ..rel.forms import FormResponsesMixin
 from ..rel.remarks import RemarksMixin
 
@@ -36,3 +37,15 @@ class ProjectPlaceTinySerializer(ProjectPlaceSerializer):
     place = serializers.PrimaryKeyRelatedField(read_only=True)
     place_id = None
     updated_by = None
+
+
+class ProjectPlaceTargetGroupSerializer(BaseModelSerializer):
+    """Serializer for the target group of a Questioning."""
+
+    id = serializers.PrimaryKeyRelatedField(read_only=True)
+    Place = PlaceSharedSerializer(read_only=True, source="place")
+    Disciplines = DisciplineSerializer(many=True, read_only=True, source="disciplines")
+
+    class Meta:  # noqa: D106
+        model = ProjectPlace
+        fields = ["id", "Place", "Disciplines"]

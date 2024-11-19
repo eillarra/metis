@@ -15,6 +15,12 @@ import { createI18n, messages } from './i18n';
 import { notify } from './notify';
 import { storage } from './storage';
 
+declare module '@vue/runtime-core' {
+  interface ComponentCustomProperties {
+    $lang: 'en' | 'nl';
+  }
+}
+
 const bootApp = (routes: RouteRecordRaw[]) => {
   createInertiaApp({
     resolve: () => {
@@ -54,6 +60,9 @@ const bootApp = (routes: RouteRecordRaw[]) => {
       app.use(Router);
       app.use(Store);
       app.use(i18n);
+
+      // make $lang available in all components
+      app.config.globalProperties.$lang = props.initialPage.props.django_locale as 'en' | 'nl';
 
       // axios
       api.interceptors.request.use(

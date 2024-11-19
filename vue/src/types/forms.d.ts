@@ -75,8 +75,8 @@ interface TopsConstraint {
   limit: number;
 }
 
-interface TopsLocationConstraint extends TopsConstraint {
-  code: 'location';
+interface TopsLocationsConstraint extends TopsConstraint {
+  code: 'locations';
   location_codes: PlaceLocation['code'][];
 }
 

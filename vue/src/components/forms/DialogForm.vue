@@ -28,8 +28,8 @@
     class="bg-white metis__dialog-layout metis__form"
     :class="{ 'size-sm': small }"
   >
-    <q-header class="bg-white q-pt-sm">
-      <q-toolbar class="text-primary q-pl-lg q-pr-sm use-default-q-btn">
+    <q-header class="bg-white">
+      <q-toolbar class="text-primary q-pt-sm q-pb-xs q-pl-lg q-pr-sm use-default-q-btn">
         <q-icon :name="icon" />
         <q-toolbar-title v-if="title" class="col-10">
           <span>{{ title }}</span
@@ -47,7 +47,8 @@
         <slot name="page"></slot>
       </q-page>
     </q-page-container>
-    <q-footer class="bg-white">
+    <q-footer v-if="$slots.footer" class="bg-white text-dark">
+      <q-separator />
       <slot name="footer"></slot>
     </q-footer>
   </q-layout>

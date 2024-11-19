@@ -10,9 +10,30 @@ export const useStore = defineStore('studentArea', () => {
   const signatures = ref<Signature[] | undefined>(undefined);
   const students = ref<Student[]>([]);
   const projects = ref<Project[]>([]);
-  const projectPlaceOptions = ref<ProjectPlaceOption[]>([]);
+  const project = ref<Project | undefined>(undefined);
+  const projectTexts = ref<TextEntry[]>([]);
+  const questionings = ref<Questioning[]>([]);
 
-  const selectedProjectId = ref<number | null>(null);
+  const activeQuestionings = computed<Questioning[]>(() => {
+    const validTypes: string[] = ['student_information', 'student_tops'];
+    return questionings.value.filter((q) => q.is_active && validTypes.includes(q.type)) ?? [];
+  });
+
+  const student = computed<Student | undefined>(() => {
+    return students.value.find((s) => s.Project?.id === project.value?.id) ?? undefined;
+  });
+
+  const textsToSign = computed<TextEntry[]>(() => {
+    return (
+      education.value?.configuration.project_text_types
+        .filter((textType) => textType.signature_required)
+        .map((textType) => projectTexts.value.find((pText) => pText.code === textType.code) as TextEntry) ?? []
+    );
+  });
+
+  const allSigned = computed<boolean>(() => {
+    return textsToSign.value.every((text) => signatures.value?.find((s) => s.object_id === text.id));
+  });
 
   async function init() {
     await fetchSignatures();
@@ -27,44 +48,22 @@ export const useStore = defineStore('studentArea', () => {
   }
 
   function setData(
-    djangoEducation: EducationTiny,
-    djangoProjects: Project[],
-    djangoStudents: Student[],
-    djangProjectPlaceOptions: ProjectPlaceOption[],
-    djangoInternships: Internship[],
+    inertiaEducation: EducationTiny,
+    inertiaProjects: Project[],
+    inertiaStudents: Student[],
+    inertiaProject: Project,
+    inertiaProjectTexts: TextEntry[],
+    inertiaInternships: Internship[],
+    inertiaQuestionings: Questioning[],
   ) {
-    djangoProjects.sort((a, b) => {
-      return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
-    });
-    education.value = djangoEducation;
-    students.value = djangoStudents;
-    // TODO: move to an external fuction as it is very similar to placeOffice/store.ts
-    projects.value = djangoProjects.map((project) => {
-      const periods = project.periods;
-      const questionings = project.questionings.map((date) => {
-        date.Period = periods.find((period) => period.id === date.period) || undefined;
-        return date;
-      });
-      return {
-        ...project,
-        questionings,
-      };
-    });
-    selectedProjectId.value = djangoProjects[0]?.id || null;
-    projectPlaceOptions.value = djangProjectPlaceOptions;
-    internships.value = djangoInternships.map((internship) => ({
-      ...internship,
-    }));
+    education.value = inertiaEducation;
+    students.value = inertiaStudents;
+    projects.value = inertiaProjects.sort((a, b) => b.name.localeCompare(a.name));
+    project.value = inertiaProject;
+    projectTexts.value = inertiaProjectTexts;
+    internships.value = inertiaInternships;
+    questionings.value = inertiaQuestionings;
   }
-
-  const project = computed<Project | undefined>(() => {
-    return projects.value.find((p: Project) => p.id === selectedProjectId.value);
-  });
-
-  const activeQuestionings = computed<Questioning[]>(() => {
-    const validTypes: string[] = ['student_information', 'student_tops'];
-    return project.value?.questionings.filter((date) => date.is_active && validTypes.includes(date.type)) ?? [];
-  });
 
   function updateCollection(type: string, action: string, obj: ApiObject) {
     let collection: ApiObject[] = [];
@@ -99,10 +98,14 @@ export const useStore = defineStore('studentArea', () => {
     updateObj,
     education,
     internships,
+    projects,
     project,
-    projectPlaceOptions,
-    activeQuestionings,
-    signatures,
+    projectTexts,
+    student,
     students,
+    signatures,
+    textsToSign,
+    activeQuestionings,
+    allSigned,
   };
 });

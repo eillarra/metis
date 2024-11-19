@@ -75,3 +75,15 @@ class PlaceInertiaSerializer(PlaceSerializer):
     Location = PlaceLocationSerializer(read_only=True, source="location")
     Type = PlaceTypeSerializer(read_only=True, source="type")
     addresses = AddressSerializer(many=True, read_only=True)
+
+
+class PlaceSharedSerializer(AddressesMixin, BaseModelSerializer):
+    """Place tiny serializer, used on target group, for example."""
+
+    name = serializers.CharField(read_only=True)
+    Location = PlaceLocationSerializer(read_only=True, source="location")
+    Type = PlaceTypeSerializer(read_only=True, source="type")
+
+    class Meta:  # noqa: D106
+        model = Place
+        fields = ["id", "name", "Type", "Location", "addresses"]

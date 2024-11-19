@@ -28,6 +28,7 @@ import {
   symSharpFilter4,
   symSharpFilter5,
   symSharpFolderOpen,
+  symSharpFormatListNumbered,
   symSharpGroup,
   symSharpQuestionMark,
   symSharpHideSource,
@@ -164,6 +165,7 @@ export const iconStudent = symSharpPerson;
 export const iconStudents = symSharpGroup;
 export const iconTasks = symSharpDomainVerification;
 export const iconTimesheet = symSharpSchedule;
+export const iconTops = symSharpFormatListNumbered;
 
 export const iconEvaluationAdd = symSharpDocsAddOn;
 export const iconTimesheetAdd = symSharpMoreTime;

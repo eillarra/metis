@@ -94,7 +94,7 @@ interface ProjectPlaceOption {
   value: number;
   label: string;
   place_id: number;
-  disciplines: string;
+  caption: string;
 }
 
 interface Contact extends ApiObject {

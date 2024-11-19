@@ -7,7 +7,8 @@ urlpatterns = [
     # main apps
     path("places/<int:place_id>/", views.PlaceOfficeView.as_view(), name="place_office"),
     path("stagebureau/<slug:education_code>/", views.EducationOfficeView.as_view(), name="education_office"),
-    path("stages/<slug:education_code>/", views.StudentAreaView.as_view(), name="student_area"),
+    path("stages/<slug:education_code>/", views.StudentAreaRedirectView.as_view(), name="student_area_redirect"),
+    path("stages/<slug:education_code>/<int:project_id>/", views.StudentAreaView.as_view(), name="student_area"),
     path(
         "stages/<slug:education_code>/stageplaats/",
         views.StudentProposeInternshipPlaceView.as_view(),

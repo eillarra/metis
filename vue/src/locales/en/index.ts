@@ -361,6 +361,10 @@ export default {
       student_information: 'Student information',
       student_tops: 'Student tops',
     },
+    constraints: {
+      tops_locations: 'Location constraints',
+      max_choices: 'max {count} choices',
+    },
   },
   signatures: {
     no_results: 'No signatures found.',
@@ -369,29 +373,29 @@ export default {
     intro: 'Please complete the following tasks in a timely manner. I you have any questions, you can contact {email}.',
     place: {
       internships_not_approved: {
-        text: 'There is an internship that has not been approved yet. | There are {count} internships that have not been approved yet.',
+        cta: 'There is an internship that has not been approved yet. | There are {count} internships that have not been approved yet.',
         btn_label: 'Approve internships',
       },
       internships_missing_mentors: {
-        text: 'There is an internship without mentor(s). | There are {count} internships without mentor(s).',
+        cta: 'There is an internship without mentor(s). | There are {count} internships without mentor(s).',
         btn_label: 'Add mentor(s)',
       },
       project_place_availability: {
-        text: 'Please fill out the place availability for {project_name}.',
+        cta: 'Please fill out the place availability for {project_name}.',
         btn_label: 'Update place availability',
       },
       project_place_information: {
-        text: 'Please check the place info sheet and update if necessary',
+        cta: 'Please check the place info sheet and update if necessary',
         btn_label: 'Update info sheet',
       },
     },
     student: {
       student_information: {
-        text: 'Please check the student info sheet and update if necessary.',
+        cta: 'Please check the student info sheet and update if necessary.',
         btn_label: 'Update info sheet',
       },
       student_tops: {
-        text: 'Please check your TOPS and update if necessary.',
+        cta: 'Please check your TOPS and update if necessary.',
         btn_label: 'Update TOPS form',
       },
     },

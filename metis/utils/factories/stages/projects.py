@@ -14,6 +14,7 @@ class ProjectFactory(factory.django.DjangoModelFactory):
 
     education = factory.SubFactory(EducationFactory)
     program = factory.SubFactory("metis.utils.factories.ProgramFactory")
+    name = factory.Sequence(lambda n: f"Project{n}")
 
 
 class PeriodFactory(factory.django.DjangoModelFactory):

@@ -12,20 +12,27 @@ project_lookup_fields = {
 
 
 class QuestioningTinySerializer(BaseModelSerializer):
+    """Questioning tiny serializer."""
+
+    self = NestedHyperlinkField("v1:project-questioning-detail", nested_lookup=project_lookup_fields)
+    rel_responses = NestedHyperlinkField("v1:project-questioning-responses", nested_lookup=project_lookup_fields)
     is_active = serializers.BooleanField(read_only=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Questioning
         exclude = ("email_subject", "email_body", "email_add_office_in_bcc", "created_at", "created_by")
 
 
 class QuestioningSerializer(QuestioningTinySerializer):
+    """Questioning serializer."""
+
     self = NestedHyperlinkField("v1:project-questioning-detail", nested_lookup=project_lookup_fields)
     rel_responses = NestedHyperlinkField("v1:project-questioning-responses", nested_lookup=project_lookup_fields)
+    rel_options = NestedHyperlinkField("v1:project-questioning-options", nested_lookup=project_lookup_fields)
     target_object_ids = serializers.SerializerMethodField()
     stats = serializers.SerializerMethodField()
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Questioning
         exclude = ()
 

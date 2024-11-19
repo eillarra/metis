@@ -134,7 +134,7 @@ class Questioning(RemarksMixin, BaseModel):
         """Return the target group for this questioning."""
         queryset = models.QuerySet()
 
-        if self.target_group in {"project_places", "project_places_with_internship"}:
+        if self.target_is_project_places():
             queryset = get_project_places_for_questioning(self).distinct()
 
         if self.target_group in {"students", "students_with_internship"}:
@@ -152,6 +152,10 @@ class Questioning(RemarksMixin, BaseModel):
     def get_target_group_size(self) -> int:
         """Return the size of the target group for this questioning."""
         return self.get_target_group().count()
+
+    def target_is_project_places(self) -> bool:
+        """Return whether the target group is project places."""
+        return self.target_group in {"project_places", "project_places_with_internship"}
 
 
 def get_project_places_for_questioning(questioning: Questioning) -> models.QuerySet["ProjectPlace"]:

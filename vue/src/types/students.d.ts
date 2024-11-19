@@ -11,7 +11,7 @@ interface Student extends ApiObject {
   remark_count: number;
   tags: Tags;
   // -----
-  Project?: Project;
+  Project?: Project | ProjectTiny;
   User?: StudentUser;
   Block?: Block;
   Track?: Track;

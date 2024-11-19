@@ -344,9 +344,7 @@ export const useStore = defineStore('educationOffice', () => {
   function setData(djangoEducation: Education, djangoPrograms: Program[], djangoProjects: Project[]) {
     education.value = djangoEducation;
     programs.value = djangoPrograms;
-    projects.value = djangoProjects.sort((a, b) => {
-      return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
-    });
+    projects.value = djangoProjects.sort((a, b) => b.name.localeCompare(a.name));
     selectedProjectId.value = djangoProjects[0]?.id || null;
   }
 

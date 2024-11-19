@@ -58,6 +58,10 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
 
     objects = ProjectManager()
 
+    class Meta:  # noqa: D106
+        ordering = ["education", "-name"]
+        unique_together = ["education", "program", "name"]
+
     # TODO: QUESTION: there are dates in the old database, do we need them or do we use the period/project dates?
 
     # number_of_periods = ???

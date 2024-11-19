@@ -10,28 +10,36 @@ from .stages import ProgramBlockSerializer, ProjectTinySerializer
 
 
 class AuthUserSerializer(AddressesMixin, serializers.ModelSerializer):
+    """User serializer for an authenticated user."""
+
     name = serializers.CharField(read_only=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = User
         exclude = ("password", "first_name", "last_name")
         read_only_fields = ("is_staff", "is_superuser", "is_active", "date_joined", "last_login")
 
 
 class AuthStudentSerializer(FormResponsesMixin, serializers.ModelSerializer):
-    project = ProjectTinySerializer(read_only=True)
+    """Student serializer, used by the student itself, via Inertia."""
+
+    project = serializers.PrimaryKeyRelatedField(read_only=True)
+    Project = ProjectTinySerializer(read_only=True, source="project")
     has_signed_required_texts = serializers.BooleanField(read_only=True)
-    user = AuthUserSerializer(read_only=True)
+    user = serializers.PrimaryKeyRelatedField(read_only=True)
+    User = AuthUserSerializer(read_only=True, source="user")
     Block = ProgramBlockSerializer(read_only=True, source="block")
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Student
         exclude = ("created_at", "created_by")
 
 
 class AuthSignatureSerializer(serializers.ModelSerializer):
+    """Signature serializer, used by students / places."""
+
     url = serializers.CharField(read_only=True, source="get_absolute_url")
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Signature
         exclude = ("uuid",)
