@@ -60,6 +60,7 @@ class TimesheetsConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
 
+    code: str = "timesheets_extra"
     form: CustomForm | None = Field(
         default=None,
         description="A custom form to add extra fields to timesheets",
