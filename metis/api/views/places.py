@@ -11,7 +11,7 @@ from metis.models import Contact, Place, Project, User, find_user_by_email
 from metis.services.graph import register_emails_at_ugent
 from metis.services.mailer.contacts import schedule_welcome_email
 
-from ..permissions import IsEducationOfficeMember
+from ..permissions import IsEducationOfficeMember, IsPlaceAdmin
 from ..serializers import ContactSerializer, PlaceSerializer
 from .base import BaseModelViewSet, get_validated_email
 from .educations import EducationNestedModelViewSet
@@ -41,7 +41,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
         "education", "contacts__user", "contacts__updated_by", "addresses", "phone_numbers"
     )
     pagination_class = None
-    permission_classes = (IsEducationOfficeMember,)
+    permission_classes = [IsEducationOfficeMember | IsPlaceAdmin]
     serializer_class = PlaceSerializer
 
     filter_backends = (SearchFilter,)

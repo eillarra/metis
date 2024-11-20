@@ -3,7 +3,14 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import PlaceFactory, PlaceLocationFactory, PlaceTypeFactory, ProjectPlaceFactory, UserFactory
+from metis.utils.factories import (
+    ContactFactory,
+    PlaceFactory,
+    PlaceLocationFactory,
+    PlaceTypeFactory,
+    ProjectPlaceFactory,
+    UserFactory,
+)
 
 
 @pytest.fixture
@@ -16,6 +23,13 @@ def wrong_place_location(t_second_education):
 def wrong_place_type(t_second_education):
     """Return a PlaceType instance for a different education."""
     return PlaceTypeFactory(education=t_second_education)
+
+
+@pytest.fixture
+def place_admin(db, t_place):
+    """Return a User instance that is a place admin."""
+    admin = ContactFactory.create(place=t_place, is_admin=True)
+    return admin.user
 
 
 @pytest.mark.api
@@ -129,7 +143,39 @@ class TestForOtherEducationOfficeMember(TestForAuthenticated):
         api_client.force_authenticate(user=t_random_office_member)
 
 
-class TestForOfficeMember(TestForAuthenticated):
+class TestForPlaceAdmin(TestForAuthenticated):
+    """Tests for authenticated users."""
+
+    expected_status_codes = {
+        "place_list": status.FORBIDDEN,
+        "place_create": status.FORBIDDEN,
+        "place_update": status.OK,
+        "place_delete": status.FORBIDDEN,
+        "contact_list": status.FORBIDDEN,
+        "contact_create": status.FORBIDDEN,
+        "contact_update": status.FORBIDDEN,
+        "contact_delete": status.FORBIDDEN,
+    }
+
+    def _get_place_update_data(self, education):
+        return {
+            "education_id": education.id,
+            "name": "Updated place name",
+            "code": "Updated place code",
+            "disciplines": [list(education.disciplines.values_list("id", flat=True))[0]],
+        }
+
+    def _get_place_partial_update_data(self):
+        return {
+            "name": "Updated place name",
+        }
+
+    @pytest.fixture(autouse=True)
+    def setup(self, api_client, place_admin):  # noqa: D102
+        api_client.force_authenticate(user=place_admin)
+
+
+class TestForOfficeMember(TestForPlaceAdmin):
     """Tests for an office member in t_education.
 
     Office members can manage the EducationPlace and ProjectPlaces.
@@ -159,19 +205,6 @@ class TestForOfficeMember(TestForAuthenticated):
             "name": "New place name",
             "code": "New place code",
             "disciplines": list(education.disciplines.values_list("id", flat=True)),
-        }
-
-    def _get_place_update_data(self, education):
-        return {
-            "education_id": education.id,
-            "name": "Updated place name",
-            "code": "Updated place code",
-            "disciplines": [list(education.disciplines.values_list("id", flat=True))[0]],
-        }
-
-    def _get_place_partial_update_data(self):
-        return {
-            "name": "Updated place name",
         }
 
     def _get_contact_create_data(self, place):

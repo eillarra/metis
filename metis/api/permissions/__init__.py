@@ -2,3 +2,4 @@
 
 from .base import *
 from .education import *
+from .places import *
