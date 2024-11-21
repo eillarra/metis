@@ -8,7 +8,7 @@ from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 
 from metis.models import Contact, Place, Project, User, find_user_by_email
-from metis.services.graph import register_emails_at_ugent
+from metis.services.graph import GraphAPI, register_emails_at_ugent
 from metis.services.mailer.contacts import schedule_welcome_email
 
 from ..permissions import IsEducationOfficeMember, IsPlaceAdmin
@@ -135,8 +135,13 @@ class ContactViewSet(PlaceNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite contact to place."""
-        request.data["emails"] = [get_validated_email(email) for email in request.data.get("emails", [])]
-        schedule_contact_welcome_email(self.get_object(), request.data.get("project_id", None))
+        contact = self.get_object()
+        schedule_contact_welcome_email(contact, request.data.get("project_id", None))
+
+        if GraphAPI.user_invitation_expired(contact.user) or GraphAPI.user_is_inactive(contact.user):
+            emails = list(contact.user.emailaddress_set.values_list("email", flat=True))
+            register_emails_at_ugent(emails)
+
         return Response(status=status.NO_CONTENT)
 
     @action(detail=True, methods=["post"])

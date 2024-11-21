@@ -1,12 +1,18 @@
 import datetime
 import os
-from typing import NamedTuple
+from datetime import timedelta
+from typing import TYPE_CHECKING, NamedTuple
 
 import requests
 from allauth.socialaccount.models import SocialApp
 from django.conf import settings
+from django.utils import timezone
 
 from metis.services.mailer import clean_shared_email, send_email_to_admins
+
+
+if TYPE_CHECKING:
+    from metis.models.users import User
 
 
 class GraphToken(NamedTuple):
@@ -31,6 +37,9 @@ class GraphToken(NamedTuple):
 
 class GraphAPI:
     """A class for interacting with the Microsoft Graph API."""
+
+    pending_invitation_expiration = 180  # the time in days after which an invitation expires (if not used)
+    inactive_account_expiration = 900  # the time in days after which an inactive account is disabled
 
     def __init__(self, *, client_id: str | None = None, secret: str | None = None) -> None:
         if not client_id or not secret:  # useful for testing
@@ -134,6 +143,26 @@ class GraphAPI:
         res.raise_for_status()
 
         return True, res.json()["invitedUser"]["id"], True
+
+    @classmethod
+    def user_invitation_expired(cls, user: "User") -> bool:
+        """Check if a user account invitation could be expired at UGent.
+
+        :param user: The user to check.
+        :returns: A boolean indicating whether the user's invitation might have expired.
+        """
+        expired_at = timezone.now() - timedelta(days=cls.pending_invitation_expiration)
+        return not user.last_login and user.date_joined < expired_at
+
+    @classmethod
+    def user_is_inactive(cls, user: "User") -> bool:
+        """Check if a user account could be inactive at UGent.
+
+        :param user: The user to check.
+        :returns: A boolean indicating whether the user's account might be inactive.
+        """
+        expired_at = timezone.now() - timedelta(days=cls.inactive_account_expiration)
+        return bool(user.last_login) and user.last_login < expired_at
 
 
 def register_emails_at_ugent(emails: list[str]) -> None:
