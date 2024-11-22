@@ -38,6 +38,7 @@ class GraphToken(NamedTuple):
 class GraphAPI:
     """A class for interacting with the Microsoft Graph API."""
 
+    ugent_verified_domains = {"ugent.be"}
     pending_invitation_expiration = 180  # the time in days after which an invitation expires (if not used)
     inactive_account_expiration = 900  # the time in days after which an inactive account is disabled
 
@@ -126,9 +127,16 @@ class GraphAPI:
         :raises requests.HTTPError: If the request to the Graph API fails.
         """
         email = clean_shared_email(email)
+
         existing_user_id, enabled = self.find_user_by_email(email)
         if existing_user_id:
             return False, existing_user_id, enabled
+
+        # skip registration for verified UGent domains
+        # these are probably generic emails that are not in Azure AD but will return a 400 error anyway
+
+        if email.split("@")[-1] in self.ugent_verified_domains:
+            return False, "-", False
 
         token = self._get_token()
         res = self.session.post(
@@ -140,7 +148,15 @@ class GraphAPI:
                 "sendInvitationMessage": send_invitation,
             },
         )
-        res.raise_for_status()
+
+        try:
+            res.raise_for_status()
+        except requests.HTTPError as exc:
+            # check for group email error
+            error = res.json().get("error", {})
+            if error.get("code") == "BadRequest" and "Group email address" in error.get("message"):
+                raise ValueError(error.get("message")) from exc
+            raise exc
 
         return True, res.json()["invitedUser"]["id"], True
 

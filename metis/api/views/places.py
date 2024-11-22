@@ -122,7 +122,13 @@ class ContactViewSet(PlaceNestedModelViewSet):
             raise ValidationError({"email": ["Email already exists for this contact."]})
 
     def _save_contact_email(self, email: str) -> None:
-        register_emails_at_ugent([email])
+        if "++" not in email:
+            # only register emails that we haven't intentionally hacked
+            try:
+                register_emails_at_ugent([email])
+            except ValueError as exc:
+                raise ValidationError({"email": [str(exc)]}) from exc
+
         EmailAddress.objects.create(user=self.get_object().user, email=email, verified=True, primary=False)
 
     def _make_email_primary(self, email: str) -> None:
