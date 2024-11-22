@@ -86,9 +86,10 @@ class TestForAnonymous:
         assert response.status_code == self.expected_status_codes["preplanned_internship_create"]
 
         if response.status_code == status.CREATED:
+            internship.refresh_from_db()
             mentor = internship.mentors.first()
             assert mentor.user.email in data["place_contact_email"]
-            assert mentor.user.phone_numbers.first().number in data["place_contact_phone_number"]
+            assert internship.place.phone_numbers.first().number in data["place_contact_phone_number"]
 
     def test_preplanned_internship_create_invalid(self, api_client, internship):
         """Test proposing an internship place."""

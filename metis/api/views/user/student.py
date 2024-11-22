@@ -158,10 +158,14 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         )
 
         if place_contact_phone_number:
-            PhoneNumber.objects.create(content_object=user, number=place_contact_phone_number, type=PhoneNumber.MOBILE)
+            PhoneNumber.objects.create_or_pass(  # type: ignore
+                content_object=place, number=place_contact_phone_number, type=PhoneNumber.MOBILE
+            )
 
         if place_address:
-            Address.objects.create(content_object=place, address=place_address, city="-", postcode="-", country="BE")
+            Address.objects.create_or_pass(  # type: ignore
+                content_object=place, address=place_address, city="-", postcode="-", country="BE"
+            )
 
         internship.project_place, _ = ProjectPlace.objects.get_or_create(  # type: ignore
             project=internship.project,

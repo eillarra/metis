@@ -5,6 +5,12 @@ from django.db import models
 from phonenumbers import PhoneNumberFormat, format_number, parse
 from phonenumbers.phonenumberutil import NumberParseException
 
+from ..base import CreateOrPassMixin
+
+
+class PhoneNumberManager(CreateOrPassMixin, models.Manager):
+    """Phone number manager."""
+
 
 class PhoneNumber(models.Model):
     """A phone number."""
@@ -22,6 +28,8 @@ class PhoneNumber(models.Model):
 
     type = models.CharField(max_length=16, choices=TYPES)
     number = models.CharField(max_length=24)
+
+    objects = PhoneNumberManager()
 
     class Meta:  # noqa: D106
         db_table = "metis_rel_phone_number"

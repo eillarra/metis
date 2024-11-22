@@ -5,6 +5,12 @@ from django_countries.fields import CountryField
 
 from metis.services.mapbox import MapboxFeature
 
+from ..base import CreateOrPassMixin
+
+
+class AddressManager(CreateOrPassMixin, models.Manager):
+    """Address manager."""
+
 
 class Address(models.Model):
     """Reusable address model."""
@@ -20,6 +26,8 @@ class Address(models.Model):
     label = models.CharField(max_length=160, default="", blank=True)
 
     mapbox_feature = models.JSONField(null=True, blank=True)
+
+    objects = AddressManager()
 
     class Meta:  # noqa: D106
         db_table = "metis_rel_address"

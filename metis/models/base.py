@@ -1,8 +1,26 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
+from django.db.utils import IntegrityError
 
 from .rel.snapshots import Snapshot, save_snapshot
 from .validators import validate_list_of_strings
+
+
+class CreateOrPassMixin(models.Manager):
+    """A manager mixin to create or pass on "duplicate entry" IntegrityError.
+
+    This is useful when we are dealing with models that use the GenericForeignKey `content_object` field,
+    where `get_or_create` is not available.
+    """
+
+    def create_or_pass(self, **kwargs) -> models.Model | None:
+        """Create a new instance or return None if it already exists."""
+        try:
+            return self.create(**kwargs)
+        except IntegrityError as exc:
+            if "Duplicate entry" not in str(exc):
+                raise exc
+            return None
 
 
 class NonEditableMixin(models.Model):
