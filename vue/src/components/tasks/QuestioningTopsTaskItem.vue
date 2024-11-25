@@ -24,7 +24,7 @@
               class="q-px-lg"
             />
           </div>
-          <div v-if="!mutableTriage" class="q-pt-md">
+          <div v-if="mutableTriage === false" class="q-pt-md">
             <marked-div
               v-if="questioning.form_definition.description?.[$lang]"
               :text="questioning.form_definition.description?.[$lang]"
@@ -253,7 +253,7 @@ function save(): void {
     tops: null,
   };
 
-  if (mutableTriage.value !== true) {
+  if (mutableTriage.value === false) {
     // remove null values from mutable
     massagedData = {
       tops: mutableTops.value
@@ -290,14 +290,14 @@ function save(): void {
 }
 
 function updateMutables(res: TopsFormResponse | undefined): void {
+  if (definition.triage_question) {
+    mutableTriage.value = res?.data.tops === null ? true : false;
+  }
+
   if (!res || res?.data.tops === null) {
     mutableTops.value = [];
     mutableMotivation.value = [];
     return;
-  }
-
-  if (definition.triage_question) {
-    mutableTriage.value = res?.data.tops == null ? true : false;
   }
 
   mutableTops.value = res.data.tops?.map((top: number) => {
