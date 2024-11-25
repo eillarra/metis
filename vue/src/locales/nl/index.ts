@@ -370,6 +370,7 @@ export default {
     no_results: 'Er zijn geen handtekeningen gevonden.',
   },
   tasks: {
+    no_tasks: 'Je hebt momenteel geen taken.',
     intro:
       'Vriendelijk verzoek om onderstaande taken tijdig uit te voeren. Bij vragen kan u contact opnemen met {email}.',
     place: {

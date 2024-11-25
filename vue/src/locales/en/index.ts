@@ -370,6 +370,7 @@ export default {
     no_results: 'No signatures found.',
   },
   tasks: {
+    no_tasks: 'You have no tasks at the moment.',
     intro: 'Please complete the following tasks in a timely manner. I you have any questions, you can contact {email}.',
     place: {
       internships_not_approved: {

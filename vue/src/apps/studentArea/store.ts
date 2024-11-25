@@ -31,7 +31,8 @@ export const useStore = defineStore('studentArea', () => {
     );
   });
 
-  const allSigned = computed<boolean>(() => {
+  const allSigned = computed<boolean | undefined>(() => {
+    if (!signatures.value) return undefined;
     return textsToSign.value.every((text) => signatures.value?.find((s) => s.object_id === text.id));
   });
 
