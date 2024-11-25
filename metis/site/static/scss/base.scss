@@ -252,5 +252,13 @@ code, kbd, pre, samp,
 }
 
 
+/* Borders */
+
+.q-card--bordered,
+.q-list--bordered {
+  border: 1px solid #ccc !important;
+}
+
+
 @import '_marked.scss';
 @import '_ugent.scss';

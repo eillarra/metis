@@ -1,5 +1,5 @@
 <template>
-  <q-card square bordered>
+  <q-card square bordered flat>
     <q-card-section class="full-width">
       <div class="text-body1 ellipsis-3-lines">{{ title }}</div>
     </q-card-section>
@@ -18,7 +18,7 @@
           class="text-caption"
         />
         <q-badge
-          v-else-if="['xlsx', 'xls'].includes(fileType)"
+          v-else-if="fileType && ['xlsx', 'xls'].includes(fileType)"
           outline
           :ripple="false"
           dense

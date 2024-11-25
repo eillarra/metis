@@ -90,6 +90,7 @@ export default {
   staff: 'Secretariaat | Secretariaten',
   student: 'Student | Studenten',
   task: 'Taak | Taken',
+  my_signature: 'Mijn handtekening | Mijn handtekeningen',
   my_tasks: 'Mijn taken',
   template: 'Sjabloon | Sjablonen',
   text: 'Tekst | Teksten',

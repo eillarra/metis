@@ -91,6 +91,7 @@ export default {
   staff: 'Staff | Staff',
   student: 'Student | Students',
   task: 'Task | Tasks',
+  my_signature: 'My signature | My signatures',
   my_tasks: 'My tasks',
   template: 'Template | Templates',
   text: 'Text | Texts',

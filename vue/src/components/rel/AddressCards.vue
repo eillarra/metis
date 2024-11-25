@@ -17,7 +17,7 @@
     <no-results v-else-if="!addresses.length" />
     <div v-else class="row q-col-gutter-sm">
       <div v-for="address in addresses" :key="address.id" class="col-12 align-items-stretch">
-        <q-card square bordered class="column full-height">
+        <q-card square bordered flat class="column full-height">
           <q-card-section>
             <q-item-label>{{ address.address }}</q-item-label>
             <q-item-label>{{ address.postcode }} {{ address.city }}</q-item-label>

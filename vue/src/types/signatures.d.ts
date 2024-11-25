@@ -3,5 +3,5 @@ interface Signature extends ApiObject {
   object_id: number;
   signed_text: string;
   created_at: string;
-  url: string;
+  url: Url;
 }
