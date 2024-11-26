@@ -14,7 +14,10 @@ from .students import Student
 
 
 class QuestioningManager(models.Manager):
-    def filter_active(self):
+    """Custom manager for the Questioning model."""
+
+    def filter_active(self) -> models.QuerySet["Questioning"]:
+        """Filter the active questionings."""
         return self.filter(start_at__lte=timezone.now(), end_at__gte=timezone.now())
 
 

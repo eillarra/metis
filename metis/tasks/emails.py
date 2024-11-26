@@ -63,7 +63,7 @@ def schedule_active_questioning_emails(*, force_send: bool = False):
 
     :param force_send: Whether to send the emails even if we are not in the remind window.
     """
-    active_questionings = Questioning.objects.filter_active()
+    active_questionings = Questioning.objects.filter_active()  # type: ignore
 
     for questioning in active_questionings:
         if not questioning.has_email or questioning.disable_automatic_emails:
@@ -87,7 +87,7 @@ def schedule_questioning_email(questioning: Questioning, *, filtered_ids: list |
         Questioning.STUDENT_TOPS: schedule_student_questioning_email,
     }
 
-    if not questioning.has_email or questioning.disable_automatic_emails:
+    if not questioning.has_email:
         return
 
     try:
