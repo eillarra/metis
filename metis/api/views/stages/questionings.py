@@ -31,10 +31,9 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
         questioning = self.get_object()
 
         if questioning.type == Questioning.STUDENT_TOPS:
-            period_ids = [46, 47, 48] if questioning.id == 31 else [questioning.period.id]  # TODO: fix hack
             project_places_with_availability = (
                 questioning.project.place_set.filter(
-                    availability_set__period_id__in=period_ids, availability_set__min__gt=0
+                    availability_set__period_id=questioning.period.id, availability_set__min__gt=0
                 )
                 .order_by("place__name")
                 .prefetch_related("disciplines", "place__type", "place__location", "place__addresses")
