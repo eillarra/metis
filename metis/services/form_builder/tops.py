@@ -41,6 +41,7 @@ class TopsForm(BaseModel):
     description: Translation | None = None
     type: Literal["project_places", "locations"]
     triage_question: Translation | None = None
+    triage_yes: Translation | None = None
     num_tops: int
     constraints: list[TopsLocationsConstraint | TopsPostcodesConstraint] = []
     require_motivation: bool = False

@@ -24,6 +24,9 @@
               class="q-px-lg"
             />
           </div>
+          <div v-if="mutableTriage === true && definition.triage_yes" class="q-pa-lg">
+            <marked-div :text="definition.triage_yes[$lang]" />
+          </div>
           <div v-if="mutableTriage === false" class="q-pt-md">
             <marked-div
               v-if="questioning.form_definition.description?.[$lang]"

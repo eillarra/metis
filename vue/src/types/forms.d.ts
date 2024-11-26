@@ -94,6 +94,7 @@ interface TopsFormDefinition {
   constraints: TopsConstraint[];
   require_motivation: boolean;
   triage_question?: Translation;
+  triage_yes?: Translation;
 }
 
 interface TopsForm extends ApiObjectUpdated {
