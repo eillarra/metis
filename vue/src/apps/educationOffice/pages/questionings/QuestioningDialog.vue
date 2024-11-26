@@ -220,6 +220,7 @@ function saveEmail() {
     .patch(obj.value.self, {
       email_subject: obj.value.email_subject,
       email_body: obj.value.email_body,
+      disable_automatic_emails: obj.value.disable_automatic_emails,
     })
     .then(() => {
       notify.success(t('form.questioning.saved'));
