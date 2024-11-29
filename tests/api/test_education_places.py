@@ -45,6 +45,7 @@ class TestForAnonymous:
         "contact_create": status.FORBIDDEN,
         "contact_update": status.FORBIDDEN,
         "contact_delete": status.FORBIDDEN,
+        "info_sheet_update": status.FORBIDDEN,
     }
 
     def _get_place_create_data(self, education):
@@ -126,6 +127,11 @@ class TestForAnonymous:
         response = api_client.delete(url)
         assert response.status_code == self.expected_status_codes["contact_delete"]
 
+    def test_update_info_sheet(self, api_client, t_education, t_place):  # noqa: D102
+        url = reverse("v1:education-place-info-sheet", args=[t_education.id, t_place.id])
+        response = api_client.post(url, {"data": {}})
+        assert response.status_code == self.expected_status_codes["info_sheet_update"]
+
 
 class TestForAuthenticated(TestForAnonymous):
     """Tests for authenticated users."""
@@ -149,12 +155,13 @@ class TestForPlaceAdmin(TestForAuthenticated):
     expected_status_codes = {
         "place_list": status.FORBIDDEN,
         "place_create": status.FORBIDDEN,
-        "place_update": status.OK,
+        "place_update": status.FORBIDDEN,
         "place_delete": status.FORBIDDEN,
         "contact_list": status.FORBIDDEN,
         "contact_create": status.FORBIDDEN,
         "contact_update": status.FORBIDDEN,
         "contact_delete": status.FORBIDDEN,
+        "info_sheet_update": status.OK,
     }
 
     def _get_place_update_data(self, education):
@@ -193,6 +200,7 @@ class TestForOfficeMember(TestForPlaceAdmin):
         "contact_create": status.CREATED,
         "contact_update": status.OK,
         "contact_delete": status.NO_CONTENT,
+        "info_sheet_update": status.OK,
     }
 
     @pytest.fixture(autouse=True)

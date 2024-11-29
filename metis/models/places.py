@@ -11,6 +11,7 @@ from .base import BaseModel, TagsMixin
 from .rel import (
     AddressesMixin,
     FilesMixin,
+    InfoSheetsMixin,
     LinksMixin,
     PhoneNumbersMixin,
     RemarksMixin,
@@ -84,7 +85,15 @@ class PlaceTypeTranslationOptions(TranslationOptions):
 
 
 class Place(
-    AddressesMixin, FilesMixin, PhoneNumbersMixin, LinksMixin, RemarksMixin, TagsMixin, TextEntriesMixin, BaseModel
+    AddressesMixin,
+    FilesMixin,
+    InfoSheetsMixin,
+    PhoneNumbersMixin,
+    LinksMixin,
+    RemarksMixin,
+    TagsMixin,
+    TextEntriesMixin,
+    BaseModel,
 ):
     """Places where internships can be done.
 
@@ -101,7 +110,6 @@ class Place(
     parent = models.ForeignKey("self", related_name="children", on_delete=models.SET_NULL, null=True, blank=True)
     is_flagged = models.BooleanField(default=False)
     default_language = models.CharField(max_length=2, default="nl")
-    data = models.JSONField(default=dict)
 
     class Meta:  # noqa: D106
         db_table = "metis_education_places"

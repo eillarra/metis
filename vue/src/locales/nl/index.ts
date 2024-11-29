@@ -284,6 +284,7 @@ export default {
       save: 'Stageplaats opslaan',
       saved: 'Stageplaats informatie opgeslagen',
       save_info_sheet: 'Infofiche opslaan',
+      save_check_info_sheet: 'Deze infofiche is nagezien en nog steeds correct',
       add_flag: 'Stageplaats als problematisch markeren',
     },
     questioning: {

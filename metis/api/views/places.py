@@ -2,12 +2,13 @@ from http import HTTPStatus as status
 from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
+from django.contrib.contenttypes.models import ContentType
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 
-from metis.models import Contact, Place, Project, User, find_user_by_email
+from metis.models import Contact, InfoSheet, Place, Project, User, find_user_by_email
 from metis.services.graph import GraphAPI, register_emails_at_ugent
 from metis.services.mailer.contacts import schedule_welcome_email
 
@@ -41,7 +42,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
         "education", "contacts__user", "contacts__updated_by", "addresses", "phone_numbers"
     )
     pagination_class = None
-    permission_classes = [IsEducationOfficeMember | IsPlaceAdmin]
+    permission_classes = [IsEducationOfficeMember]
     serializer_class = PlaceSerializer
 
     filter_backends = (SearchFilter,)
@@ -64,6 +65,19 @@ class PlaceViewSet(EducationNestedModelViewSet):
             schedule_contact_welcome_email(contact, request.data.get("project_id", None))
 
         return Response(ContactSerializer(contact, context={"request": request}).data, status=status.CREATED)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember | IsPlaceAdmin])
+    def info_sheet(self, request, *args, **kwargs):
+        """Update the info sheet for the place."""
+        InfoSheet.objects.update_or_create(
+            content_type=ContentType.objects.get_for_model(Place),
+            object_id=self.get_object().id,
+            defaults={
+                "data": request.data.get("data"),
+                "updated_by": request.user,
+            },
+        )
+        return Response(PlaceSerializer(self.get_object(), context={"request": request}).data, status=status.OK)
 
 
 class PlaceNestedModelViewSet(BaseModelViewSet):

@@ -3,7 +3,15 @@ from rest_framework import serializers
 from metis.models import Contact, Place, PlaceLocation, PlaceType, User
 
 from .base import BaseModelSerializer, BaseTranslatedModelSerializer, NestedHyperlinkField
-from .rel import AddressesMixin, AddressSerializer, FilesMixin, PhoneNumbersMixin, RemarksMixin, TextEntriesMixin
+from .rel import (
+    AddressesMixin,
+    AddressSerializer,
+    FilesMixin,
+    InfoSheetMixin,
+    PhoneNumbersMixin,
+    RemarksMixin,
+    TextEntriesMixin,
+)
 from .users import EmailAddressSerializer, UserLastLoginSerializer
 
 
@@ -39,7 +47,7 @@ class ContactSerializer(RemarksMixin, BaseModelSerializer):
 
 
 class PlaceSerializer(
-    AddressesMixin, FilesMixin, PhoneNumbersMixin, RemarksMixin, TextEntriesMixin, BaseModelSerializer
+    AddressesMixin, FilesMixin, InfoSheetMixin, PhoneNumbersMixin, RemarksMixin, TextEntriesMixin, BaseModelSerializer
 ):
     """Place serializer."""
 
@@ -77,7 +85,7 @@ class PlaceInertiaSerializer(PlaceSerializer):
     addresses = AddressSerializer(many=True, read_only=True)
 
 
-class PlaceSharedSerializer(AddressesMixin, BaseModelSerializer):
+class PlaceSharedSerializer(AddressesMixin, InfoSheetMixin, BaseModelSerializer):
     """Place tiny serializer, used on target group, for example."""
 
     name = serializers.CharField(read_only=True)
@@ -86,4 +94,4 @@ class PlaceSharedSerializer(AddressesMixin, BaseModelSerializer):
 
     class Meta:  # noqa: D106
         model = Place
-        fields = ["id", "name", "Type", "Location", "addresses"]
+        fields = ["id", "name", "info_sheet", "Type", "Location", "addresses"]

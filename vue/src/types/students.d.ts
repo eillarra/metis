@@ -10,6 +10,7 @@ interface Student extends ApiObject {
   is_active: boolean;
   remark_count: number;
   tags: Tags;
+  info_sheet: CustomFormData;
   // -----
   Project?: Project | ProjectTiny;
   User?: StudentUser;

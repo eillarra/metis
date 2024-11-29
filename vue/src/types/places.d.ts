@@ -51,7 +51,7 @@ interface Place extends ApiObject {
   remark_count: number;
   is_flagged: boolean;
   tags: Tags;
-  data: CustomFormData;
+  info_sheet: CustomFormData;
   // -----
   Location?: PlaceLocation;
   Type?: PlaceType;

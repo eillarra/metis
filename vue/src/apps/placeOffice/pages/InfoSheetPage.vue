@@ -5,8 +5,11 @@
     </div>
     <div v-if="place" class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
-        <custom-form-dos v-model="place.data" :form-definition="customForm" />
-        <q-btn @click="save" unelevated color="ugent" :label="$t('form.place.save_info_sheet')" />
+        <custom-form-dos v-model="place.info_sheet" :form-definition="customForm" />
+        <div class="q-gutter-sm">
+          <q-btn @click="save" unelevated color="ugent" :label="$t('form.place.save_info_sheet')" />
+          <q-btn @click="save" outline color="ugent" :label="$t('form.place.save_check_info_sheet')" />
+        </div>
       </div>
       <div class="col-12 col-md-4">
         <address-cards :api-endpoint="place.rel_addresses" in-dialog class="q-mb-xl" />
@@ -38,8 +41,8 @@ function save() {
   if (!place.value) return;
 
   api
-    .patch(place.value.self, {
-      data: place.value.data,
+    .post(`${place.value.self}info_sheet/`, {
+      data: place.value.info_sheet,
     })
     .then(() => {
       notify.success(t('form.place.saved'));

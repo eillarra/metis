@@ -133,7 +133,7 @@
           </div>
           <div class="row q-col-gutter-xl">
             <div v-if="customForm" class="col-12 col-md">
-              <custom-form-dos v-model="obj.place.data" :form-definition="customForm" />
+              <custom-form-dos v-model="obj.place.info_sheet" :form-definition="customForm" />
             </div>
             <div class="col-12 col-md-4">
               <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
@@ -162,7 +162,7 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="['info', 'info_sheet'].includes(tab)" class="flex q-gutter-sm q-pl-md q-pr-lg q-py-lg">
+      <div v-if="['info'].includes(tab)" class="flex q-gutter-sm q-pl-md q-pr-lg q-py-lg">
         <q-btn
           @click="deletePlace"
           outline

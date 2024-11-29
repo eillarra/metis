@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 class IsPlaceAdmin(IsAuthenticated):
     """Place admins can only update the place information, nothing else."""
 
-    allowed_actions = {"update", "partial_update"}
+    allowed_actions = {"info_sheet"}
 
     def has_permission(self, request, view) -> bool:
         """Only authenticated users can update the place."""

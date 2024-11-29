@@ -284,6 +284,7 @@ export default {
       save: 'Save place',
       saved: 'Internship place information saved',
       save_info_sheet: 'Save info sheet',
+      save_check_info_sheet: 'This info sheet has been reviewed and is still correct',
       add_flag: 'Mark place as problematic',
     },
     questioning: {
