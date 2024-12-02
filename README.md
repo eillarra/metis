@@ -14,8 +14,7 @@ The Metis api/website uses [Django][django] and the [Django REST Framework][drf]
 The application uses [Poetry][poetry] to manage application dependencies.
 
 ```bash
-poetry lock
-poetry install --sync --no-root
+poetry lock && poetry install --sync
 ```
 
 ### Run the app in development mode
