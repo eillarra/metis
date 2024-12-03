@@ -55,7 +55,7 @@ class PlanningExcel(Excel):
             if response.data["tops"] is not None and response.object_id in target_student_ids
         ]
         project_place_availability = {
-            project_place.id: availabilities[project_place.id] for project_place in project_places_with_availability
+            project_place.id: availabilities[project_place.id] for project_place in target_places
         }
         student_tops_dict = {student_id: tops for student_id, tops in student_tops}
 
