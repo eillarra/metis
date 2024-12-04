@@ -4,6 +4,7 @@ from metis.models.stages.projects import Period, Project
 
 from ..base import BaseModelSerializer, NestedHyperlinkField
 from ..rel import FilesMixin, TextEntriesMixin
+from .documents import DocumentTypeSerializer
 
 
 education_lookup_fields = {
@@ -49,6 +50,7 @@ class ProjectSerializer(FilesMixin, TextEntriesMixin, BaseModelSerializer):
     periods = PeriodSerializer(many=True, read_only=True)
     start_date = serializers.DateField(read_only=True)
     end_date = serializers.DateField(read_only=True)
+    document_types = DocumentTypeSerializer(many=True, read_only=True)
 
     class Meta:  # noqa: D106
         model = Project

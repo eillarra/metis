@@ -57,7 +57,7 @@
         </q-item>
         <q-item clickable @click="tab = 'absences'" :active="tab == 'absences'" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconAbsence" size="xs"></q-icon>
+            <q-icon :name="iconAbsenceAdd" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('form.file.type.afwezigheidattest', 9) }}</q-item-section>
         </q-item>
@@ -72,6 +72,18 @@
             <q-icon :name="iconEvaluationAdd" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('self_evaluation') }}</q-item-section>
+        </q-item>
+        <q-item
+          v-if="projectDocumentTypes.length"
+          clickable
+          @click="tab = 'portfolio'"
+          :active="tab == 'portfolio'"
+          active-class="bg-ugent text-white"
+        >
+          <q-item-section avatar>
+            <q-icon :name="iconPortfolio" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>Portfolio</q-item-section>
         </q-item>
       </q-list>
     </template>
@@ -196,6 +208,15 @@
             create-only
           />
         </q-tab-panel>
+        <q-tab-panel name="portfolio">
+          <files-view
+            :api-endpoint="obj.rel_files"
+            :type-options="portfolioFileTypeOptions"
+            :visibility-options="['place', 'student']"
+            :filter-types="['portfolio']"
+            create-only
+          />
+        </q-tab-panel>
       </q-tab-panels>
     </template>
   </full-dialog>
@@ -222,13 +243,14 @@ import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import TimesheetsForm from './TimesheetsForm.vue';
 
 import {
-  iconAbsence,
+  iconAbsenceAdd,
   iconInfo,
   iconEvaluationAdd,
   iconEvaluations,
   iconFiles,
   iconInternship,
   iconMap,
+  iconPortfolio,
   iconTimesheet,
   iconTimesheetAdd,
 } from '@/icons';
@@ -239,7 +261,7 @@ const props = defineProps<{
 
 const store = useStore();
 
-const { education } = storeToRefs(store);
+const { education, projectDocumentTypes } = storeToRefs(store);
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');
@@ -249,6 +271,20 @@ const internshipName = computed<string>(
 
 const autoFiles = computed<AutoFile[]>(() => {
   return get_internship_auto_files(education.value as EducationTiny, obj.value, 'student');
+});
+
+const portfolioFileTypeOptions = computed<FileTypeOption[]>(() => {
+  return projectDocumentTypes.value
+    .filter((type) => !type.period || type.period === obj.value.period)
+    .map((type) => {
+      return {
+        value: 'portfolio.' + type.code,
+        label: type.name,
+        accept: type.accept,
+        visibility: ['student'],
+        extra_tags: ['document_type.id:' + type.id],
+      } as FileTypeOption;
+    });
 });
 
 function saveDates() {

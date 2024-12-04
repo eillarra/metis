@@ -11,6 +11,7 @@ export const useStore = defineStore('studentArea', () => {
   const students = ref<Student[]>([]);
   const projects = ref<Project[]>([]);
   const project = ref<Project | undefined>(undefined);
+  const projectDocumentTypes = ref<ProjectDocumentType[]>([]);
   const projectTexts = ref<TextEntry[]>([]);
   const questionings = ref<Questioning[]>([]);
 
@@ -56,6 +57,7 @@ export const useStore = defineStore('studentArea', () => {
     inertiaProjectTexts: TextEntry[],
     inertiaInternships: Internship[],
     inertiaQuestionings: Questioning[],
+    inertiaProjectDocumentTypes: ProjectDocumentType[],
   ) {
     education.value = inertiaEducation;
     students.value = inertiaStudents;
@@ -64,6 +66,7 @@ export const useStore = defineStore('studentArea', () => {
     projectTexts.value = inertiaProjectTexts;
     internships.value = inertiaInternships;
     questionings.value = inertiaQuestionings;
+    projectDocumentTypes.value = inertiaProjectDocumentTypes;
   }
 
   function updateCollection(type: string, action: string, obj: ApiObject) {
@@ -101,6 +104,7 @@ export const useStore = defineStore('studentArea', () => {
     internships,
     projects,
     project,
+    projectDocumentTypes,
     projectTexts,
     student,
     students,

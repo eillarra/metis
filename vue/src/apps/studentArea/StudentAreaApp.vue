@@ -49,6 +49,9 @@ const { projects } = storeToRefs(store);
 const inertiaEducation = computed<EducationTiny>(() => page.props.education as EducationTiny);
 const inertiaProjects = computed<Project[]>(() => page.props.projects as Project[]);
 const inertiaProject = computed<Project>(() => page.props.project as Project);
+const inertiaProjectDocumentTypes = computed<ProjectDocumentType[]>(
+  () => page.props.project_document_types as ProjectDocumentType[],
+);
 
 store.setData(
   inertiaEducation.value,
@@ -58,6 +61,7 @@ store.setData(
   page.props.project_texts as TextEntry[],
   page.props.internships as Internship[],
   page.props.questionings as Questioning[],
+  inertiaProjectDocumentTypes.value,
 );
 store.init();
 

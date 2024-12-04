@@ -12,6 +12,7 @@ from django.views.generic.base import RedirectView, View
 from metis.api.serializers import (
     AuthStudentSerializer,
     AuthUserSerializer,
+    DocumentTypeSerializer,
     EducationTinySerializer,
     FileSerializer,
     InternshipFullInertiaSerializer,
@@ -130,6 +131,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             "projects": ProjectTinySerializer(projects, many=True, context={"request": request}).data,
             "project": ProjectTinySerializer(project, context={"request": request}).data,
             "project_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,
+            "project_document_types": DocumentTypeSerializer(project.document_types, many=True).data,  # type: ignore
             "students": AuthStudentSerializer(
                 self.get_student_set(request.user), many=True, context={"request": request}
             ).data,

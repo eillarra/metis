@@ -12,6 +12,7 @@ import {
   symSharpCheck,
   symSharpChecklist,
   symSharpClose,
+  symSharpCreateNewFolder,
   symSharpDocsAddOn,
   symSharpDomainVerification,
   symSharpDoneOutline,
@@ -47,6 +48,7 @@ import {
   symSharpMoreTime,
   symSharpNotes,
   symSharpNoteStack,
+  symSharpNoteStackAdd,
   symSharpNumbers,
   symSharpOpenInBrowser,
   symSharpPendingActions,
@@ -151,6 +153,7 @@ export const iconTableCheckPending = symSharpRadioButtonChecked;
 export const iconUgentArrowRight = symSharpEast;
 
 export const iconAbsence = symSharpNoteStack;
+export const iconAbsenceAdd = symSharpNoteStackAdd;
 export const iconContact = symSharpAccountBox;
 export const iconContacts = symSharpContacts;
 export const iconEvaluation = symSharpPlaylistAddCheck;
@@ -159,6 +162,7 @@ export const iconFiles = symSharpFolderOpen;
 export const iconInternship = symSharpDateRange;
 export const iconMentors = symSharpContacts;
 export const iconPlace = symSharpCorporateFare;
+export const iconPortfolio = symSharpCreateNewFolder;
 export const iconProgram = symSharpAccountTree;
 export const iconQuestioning = symSharpSelectCheckBox;
 export const iconResponses = symSharpInventory;

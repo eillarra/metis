@@ -49,16 +49,12 @@
           <div class="q-pa-lg">
             {{ customCreateDescription }}
             <div class="row q-col-gutter-sm">
-              <q-file
-                v-model="file"
-                :label="$t('file')"
-                :accept="accept ? accept : '.pdf'"
-                dense
-                clearable
-                class="col-12"
-              >
-                <template v-slot:prepend>
+              <q-file v-model="file" :label="$t('file')" :accept="selectedAccept" dense clearable class="col-12">
+                <template #prepend>
                   <q-icon :name="iconAttachment" />
+                </template>
+                <template #append>
+                  <q-badge :label="selectedAccept" color="grey" />
                 </template>
               </q-file>
               <q-select
@@ -168,7 +164,7 @@ const fileStartDate = ref<string | null>(null);
 const fileEndDate = ref<string | null>(null);
 const formData = ref({
   description: props.typeOptions && props.typeOptions[0].value ? props.typeOptions[0].label : null,
-  tags: props.typeOptions ? getDefaultTags(props.typeOptions[0].value as string) : [],
+  tags: props.typeOptions && props.typeOptions[0].value ? getDefaultTags(props.typeOptions[0].value as string) : [],
 });
 
 const filteredFiles = computed<RelatedFile[]>(() => {
@@ -176,8 +172,16 @@ const filteredFiles = computed<RelatedFile[]>(() => {
   return files.value.filter((file) => props.filterTypes?.some((type) => file.tags.includes(`type:${type}`)));
 });
 
+const selectedTypeOption = computed<FileTypeOption | undefined>(() => {
+  return props.typeOptions?.find((type) => type.value === fileType.value);
+});
+
 const showDateSelects = computed<boolean>(() => {
-  return props.typeOptions?.find((type) => type.value === fileType.value)?.date_select || false;
+  return selectedTypeOption.value?.date_select || false;
+});
+
+const selectedAccept = computed<string>(() => {
+  return selectedTypeOption.value?.accept || props.accept || '.pdf';
 });
 
 async function fetchRelatedFiles() {
@@ -191,11 +195,15 @@ async function fetchRelatedFiles() {
 async function addRelatedFile() {
   if (!props.apiEndpoint || !formData.value.description || !file.value) return;
 
-  if (showDateSelects.value && fileStartDate.value && fileEndDate.value) {
-    const df = 'MM-DD';
-    formData.value.tags.push(`start_date:${fileStartDate.value}`);
-    formData.value.tags.push(`end_date:${fileEndDate.value}`);
-    formData.value.description += ` (${formatDate(fileStartDate.value, df)}/${formatDate(fileEndDate.value, df)})`;
+  if (selectedTypeOption.value) {
+    formData.value.tags = getDefaultTags(fileType.value as string);
+
+    if (showDateSelects.value && fileStartDate.value && fileEndDate.value) {
+      const df = 'MM-DD';
+      formData.value.tags.push(`start_date:${fileStartDate.value}`);
+      formData.value.tags.push(`end_date:${fileEndDate.value}`);
+      formData.value.description += ` (${formatDate(fileStartDate.value, df)}/${formatDate(fileEndDate.value, df)})`;
+    }
   }
 
   const multipartFormData = new FormData();
@@ -248,9 +256,11 @@ function reset() {
 }
 
 function getDefaultTags(fileType: string): Tags {
-  const visibility = props.typeOptions?.find((type) => type.value === fileType)?.visibility || [];
-  let tags: string[] = visibility.map((vis) => `_visible:${vis}`);
+  const selected = props.typeOptions?.find((type) => type.value === fileType);
+  const tags = selected?.visibility.map((vis) => `_visible:${vis}`) || [];
   tags.push(`type:${fileType}`);
+  if (fileType.includes('portfolio.')) tags.push('type:portfolio');
+  if (selected?.extra_tags) tags.push(...selected.extra_tags);
   return tags;
 }
 </script>
