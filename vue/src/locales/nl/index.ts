@@ -344,6 +344,8 @@ export default {
         choose_date: 'Kies een datum',
         calendar_colors:
           'Kies een datum om een stagedagboek toe te voegen of te bijwerken. Oranje dagen zijn nog niet goedgekeurd door de mentor(en) en kunnen nog bewerkt worden. Groene dagen zijn goedgekeurd en kunnen niet meer bewerkt worden.',
+        date_range:
+          'Je kan enkel stagedagboeken toevoegen tussen {start} en {end}, de start- en einddatum van de stage.',
       },
       create: {
         new: 'Nieuwe stagedagboek aanmaken',

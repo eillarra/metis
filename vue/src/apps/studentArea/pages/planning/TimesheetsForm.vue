@@ -19,6 +19,7 @@
       <div v-if="!date">
         <h5 class="text-body1 text-strong q-mt-none">{{ $t('form.timesheet.help.choose_date') }}</h5>
         <p>{{ $t('form.timesheet.help.calendar_colors') }}</p>
+        <p>{{ $t('form.timesheet.help.date_range', { start: internship.start_date, end: internship.end_date }) }}</p>
       </div>
       <div v-else class="q-gutter-sm">
         <h5 v-if="!obj.self" class="text-body1 text-strong">{{ $t('form.timesheet.create.new') }}</h5>

@@ -344,6 +344,7 @@ export default {
         choose_date: 'Choose a date',
         calendar_colors:
           'Choose a date to add or edit a timesheet. Orange days have not been approved yet by the mentor(s) so you can still edit them. Green days have been approved and can no longer be edited.',
+        date_range: 'You can only add timesheets between {start} and {end}, the start and end date of the internship.',
       },
       create: {
         new: 'Create a new timesheet',
