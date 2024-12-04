@@ -126,6 +126,20 @@
         <q-tab-panel name="documents">
           <files-view
             :api-endpoint="obj.rel_files"
+            :type-options="[
+              {
+                value: null,
+                label: 'Andere',
+                visibility: [],
+              },
+              {
+                value: 'afwezigheidattest',
+                label: $t('form.file.type.afwezigheidattest'),
+                visibility: ['student'],
+                date_select: true,
+              },
+              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
+            ]"
             :visibility-options="['place', 'student']"
             :auto-files="autoFiles"
           />

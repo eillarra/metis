@@ -1,5 +1,6 @@
 interface FileTypeOption extends QuasarSelectOption {
   visibility: string[];
+  date_select?: boolean;
 }
 
 interface RelatedFile extends ApiObject {

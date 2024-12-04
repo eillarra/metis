@@ -2,16 +2,16 @@
   <div>
     <div class="row q-col-gutter-sm">
       <slot name="title">
-        <h4 class="col-12 col-md-3 q-mt-none q-mb-lg">{{ $t('document', 9) }}</h4>
+        <h4 class="col-12 col-md q-mt-none q-mb-lg">{{ $t('document', 9) }}</h4>
       </slot>
       <q-space />
-      <div v-if="!readOnly" class="col-6 col-md-1 ugent__create-btn">
+      <div v-if="!readOnly" class="col-6 col-md text-right ugent__create-btn">
         <q-btn
           unelevated
           color="blue-1"
           :label="$t('form.new')"
           :icon="iconAdd"
-          class="text-ugent full-width"
+          class="text-ugent"
           @click="dialogVisible = true"
         />
       </div>
@@ -19,9 +19,9 @@
     <div v-if="loading" class="flex flex-center q-mt-xl">
       <q-spinner color="grey-3" size="4em" />
     </div>
-    <no-results v-else-if="!files.length && !autoFiles?.length" />
+    <no-results v-else-if="!filteredFiles.length && !autoFiles?.length" />
     <div v-else class="row q-col-gutter-sm">
-      <div v-for="file in files" :key="file.id" class="col-12 col-sm-4 col-md-2">
+      <div v-for="file in filteredFiles" :key="file.id" class="col-12 col-sm-4 col-md-2">
         <file-card :title="file.description" class="column full-height">
           <template #badges>
             <visibility-badges :tags="file.tags" />
@@ -71,6 +71,7 @@
                 class="col-12"
                 dense
                 options-dense
+                :disable="typeOptions.length === 1"
               />
               <q-input
                 v-if="fileType === null"
@@ -79,6 +80,24 @@
                 dense
                 class="col-12"
               />
+              <div v-if="showDateSelects" class="col-12">
+                <div class="row q-col-gutter-x-lg">
+                  <date-select
+                    v-model="fileStartDate"
+                    type="date"
+                    :label="$t('field.start_date')"
+                    clearable
+                    class="col-12 col-md"
+                  />
+                  <date-select
+                    v-model="fileEndDate"
+                    type="date"
+                    :label="$t('field.end_date')"
+                    clearable
+                    class="col-12 col-md"
+                  />
+                </div>
+              </div>
               <visibility-options
                 v-if="visibilityOptions && fileType === null"
                 v-model="formData.tags"
@@ -96,7 +115,7 @@
               @click="addRelatedFile"
               color="ugent"
               :label="$t('form.file.create.new')"
-              :disable="!file || !formData.description"
+              :disable="!file || !formData.description || (showDateSelects && (!fileStartDate || !fileEndDate))"
             />
           </div>
         </template>
@@ -106,15 +125,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { api } from '@/axios';
 import { confirm } from '@/dialog';
 import { notify } from '@/notify';
+import { formatDate } from '@/utils/dates';
 
 import FileCard from '@/components/FileCard.vue';
 import NoResults from '@/components/NoResults.vue';
+import DateSelect from '@/components/forms/DateSelect.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
 import VisibilityBadges from '@/components/forms/VisibilityBadges.vue';
 import VisibilityOptions from '@/components/forms/VisibilityOptions.vue';
@@ -130,6 +151,7 @@ const props = defineProps<{
   accept?: string;
   customCreateDescription?: string;
   typeOptions?: FileTypeOption[];
+  filterTypes?: string[];
   visibilityOptions?: string[];
   readOnly?: boolean;
   createOnly?: boolean;
@@ -142,9 +164,20 @@ const dialogVisible = ref<boolean>(false);
 const files = ref<RelatedFile[]>([]);
 const file = ref<File | null>(null);
 const fileType = ref<string | null>(props.typeOptions ? props.typeOptions[0].value : null);
+const fileStartDate = ref<string | null>(null);
+const fileEndDate = ref<string | null>(null);
 const formData = ref({
-  description: null as string | null,
-  tags: [] as Tags,
+  description: props.typeOptions && props.typeOptions[0].value ? props.typeOptions[0].label : null,
+  tags: props.typeOptions ? getDefaultTags(props.typeOptions[0].value as string) : [],
+});
+
+const filteredFiles = computed<RelatedFile[]>(() => {
+  if (!props.filterTypes) return files.value;
+  return files.value.filter((file) => props.filterTypes?.some((type) => file.tags.includes(`type:${type}`)));
+});
+
+const showDateSelects = computed<boolean>(() => {
+  return props.typeOptions?.find((type) => type.value === fileType.value)?.date_select || false;
 });
 
 async function fetchRelatedFiles() {
@@ -157,6 +190,13 @@ async function fetchRelatedFiles() {
 
 async function addRelatedFile() {
   if (!props.apiEndpoint || !formData.value.description || !file.value) return;
+
+  if (showDateSelects.value && fileStartDate.value && fileEndDate.value) {
+    const df = 'MM-DD';
+    formData.value.tags.push(`start_date:${fileStartDate.value}`);
+    formData.value.tags.push(`end_date:${fileEndDate.value}`);
+    formData.value.description += ` (${formatDate(fileStartDate.value, df)}/${formatDate(fileEndDate.value, df)})`;
+  }
 
   const multipartFormData = new FormData();
   multipartFormData.append('file', file.value);
@@ -193,8 +233,7 @@ watch(fileType, (val) => {
   if (val) {
     const option = props.typeOptions?.find((type) => type.value === val);
     formData.value.description = option?.label || '';
-    formData.value.tags = option?.visibility.map((val) => `_visible:${val}`) || [];
-    formData.value.tags.push(`type:${val}`);
+    formData.value.tags = getDefaultTags(val);
   } else {
     formData.value.description = null;
     formData.value.tags = [];
@@ -206,5 +245,12 @@ function reset() {
   formData.value.description = null;
   formData.value.tags = [];
   dialogVisible.value = false;
+}
+
+function getDefaultTags(fileType: string): Tags {
+  const visibility = props.typeOptions?.find((type) => type.value === fileType)?.visibility || [];
+  let tags: string[] = visibility.map((vis) => `_visible:${vis}`);
+  tags.push(`type:${fileType}`);
+  return tags;
 }
 </script>

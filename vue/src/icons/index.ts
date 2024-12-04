@@ -46,6 +46,7 @@ import {
   symSharpMenu,
   symSharpMoreTime,
   symSharpNotes,
+  symSharpNoteStack,
   symSharpNumbers,
   symSharpOpenInBrowser,
   symSharpPendingActions,
@@ -149,6 +150,7 @@ export const iconTableCheckPending = symSharpRadioButtonChecked;
 
 export const iconUgentArrowRight = symSharpEast;
 
+export const iconAbsence = symSharpNoteStack;
 export const iconContact = symSharpAccountBox;
 export const iconContacts = symSharpContacts;
 export const iconEvaluation = symSharpPlaylistAddCheck;

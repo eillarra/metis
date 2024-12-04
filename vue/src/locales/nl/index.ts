@@ -238,6 +238,7 @@ export default {
         'Ben je zeker dat je dit bestand wil verwijderen? Je kan ook een nieuwe versie van het bestand uploaden.',
       deleted: 'Bestand verwijderd',
       type: {
+        afwezigheidattest: 'Afwezigheidattest|Afwezigheidattesten',
         portfolio: 'Portfolio',
         risicoanalyse: 'Risicoanalyse',
       },

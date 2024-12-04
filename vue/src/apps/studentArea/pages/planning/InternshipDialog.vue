@@ -55,6 +55,12 @@
           <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
+        <q-item clickable @click="tab = 'absences'" :active="tab == 'absences'" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconAbsence" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('form.file.type.afwezigheidattest', 9) }}</q-item-section>
+        </q-item>
         <q-item
           v-if="obj.EvaluationForm?.has_self_evaluations"
           clickable
@@ -150,6 +156,26 @@
             :custom-title="education?.configuration.timesheets.form ? $t('logbook') : undefined"
           />
         </q-tab-panel>
+        <q-tab-panel name="absences">
+          <files-view
+            :api-endpoint="obj.rel_files"
+            :type-options="[
+              {
+                value: 'afwezigheidattest',
+                label: $t('form.file.type.afwezigheidattest'),
+                visibility: ['student'],
+                date_select: true,
+              },
+            ]"
+            :visibility-options="['place', 'student']"
+            :filter-types="['afwezigheidattest']"
+            create-only
+          >
+            <template #title>
+              <h4 class="col-12 col-md q-mt-none q-mb-lg">{{ $t('form.file.type.afwezigheidattest', 9) }}</h4>
+            </template>
+          </files-view>
+        </q-tab-panel>
         <q-tab-panel name="timesheetsForm">
           <div class="row q-col-gutter-sm q-mb-lg">
             <h4 class="col-12 col-md-3 q-mt-none q-mb-none">
@@ -164,7 +190,6 @@
             :api-endpoint="obj.rel_files"
             :type-options="[
               { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
-              { value: 'portfolio', label: $t('form.file.type.portfolio'), visibility: ['student'] },
             ]"
             :visibility-options="['place', 'student']"
             :auto-files="autoFiles"
@@ -190,7 +215,6 @@ import FullDialog from '@/components/FullDialog.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import FilesView from '@/components/rel/FilesView.vue';
-import FilesReadOnlyView from '@/components/rel/FilesReadOnlyView.vue';
 import EvaluationsForm from '@/components/stages/EvaluationsForm.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
@@ -198,6 +222,7 @@ import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import TimesheetsForm from './TimesheetsForm.vue';
 
 import {
+  iconAbsence,
   iconInfo,
   iconEvaluationAdd,
   iconEvaluations,
