@@ -30,7 +30,7 @@
             <q-btn flat round :href="file.url" target="_blank" :icon="iconDownload" :size="btnSize" />
             <q-space />
             <q-btn
-              v-if="!readOnly"
+              v-if="!readOnly && !createOnly"
               flat
               round
               :icon="iconDelete"
@@ -61,9 +61,26 @@
                   <q-icon :name="iconAttachment" />
                 </template>
               </q-file>
-              <q-input v-model="formData.description" :label="$t('field.description')" dense class="col-12" />
+              <q-select
+                v-if="typeOptions"
+                v-model="fileType"
+                :label="$t('field.type')"
+                :options="typeOptions"
+                emit-value
+                map-options
+                class="col-12"
+                dense
+                options-dense
+              />
+              <q-input
+                v-if="fileType === null"
+                v-model="formData.description"
+                :label="$t('field.description')"
+                dense
+                class="col-12"
+              />
               <visibility-options
-                v-if="visibilityOptions"
+                v-if="visibilityOptions && fileType === null"
                 v-model="formData.tags"
                 :options="visibilityOptions"
                 class="col-12"
@@ -112,8 +129,10 @@ const props = defineProps<{
   autoFiles?: AutoFile[];
   accept?: string;
   customCreateDescription?: string;
+  typeOptions?: FileTypeOption[];
   visibilityOptions?: string[];
   readOnly?: boolean;
+  createOnly?: boolean;
 }>();
 
 const btnSize = '13px';
@@ -122,6 +141,7 @@ const loading = ref<boolean>(true);
 const dialogVisible = ref<boolean>(false);
 const files = ref<RelatedFile[]>([]);
 const file = ref<File | null>(null);
+const fileType = ref<string | null>(props.typeOptions ? props.typeOptions[0].value : null);
 const formData = ref({
   description: null as string | null,
   tags: [] as Tags,
@@ -168,6 +188,18 @@ async function deleteRelatedFile(file: RelatedFile) {
 fetchRelatedFiles();
 
 watch(() => props.apiEndpoint, fetchRelatedFiles);
+
+watch(fileType, (val) => {
+  if (val) {
+    const option = props.typeOptions?.find((type) => type.value === val);
+    formData.value.description = option?.label || '';
+    formData.value.tags = option?.visibility.map((val) => `_visible:${val}`) || [];
+    formData.value.tags.push(`type:${val}`);
+  } else {
+    formData.value.description = null;
+    formData.value.tags = [];
+  }
+});
 
 function reset() {
   file.value = null;

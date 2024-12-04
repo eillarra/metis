@@ -12,10 +12,10 @@
   }
 
   &.size-sm {
-    height: 400px;
+    height: 480px;
 
     .q-dialog__inner--minimized > & {
-      width: 460px !important;
+      width: 500px !important;
     }
   }
 }

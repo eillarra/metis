@@ -237,6 +237,10 @@ export default {
       delete: 'Delete file',
       confirm_delete: 'Are you sure you want to delete this file? You can also create a new version of the file.',
       deleted: 'File deleted',
+      type: {
+        portfolio: 'Portfolio',
+        risicoanalyse: 'Risk analysis',
+      },
     },
     internship: {
       create: {

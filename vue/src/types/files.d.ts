@@ -1,3 +1,7 @@
+interface FileTypeOption extends QuasarSelectOption {
+  visibility: string[];
+}
+
 interface RelatedFile extends ApiObject {
   url: Url;
   code: string;

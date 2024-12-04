@@ -11,8 +11,8 @@ interface QuasarDateRange {
 }
 
 interface QuasarSelectOption {
+  value: string | null;
   label: string;
-  value: string;
 }
 
 interface QuasarTableColumn {

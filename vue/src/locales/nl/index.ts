@@ -237,6 +237,10 @@ export default {
       confirm_delete:
         'Ben je zeker dat je dit bestand wil verwijderen? Je kan ook een nieuwe versie van het bestand uploaden.',
       deleted: 'Bestand verwijderd',
+      type: {
+        portfolio: 'Portfolio',
+        risicoanalyse: 'Risicoanalyse',
+      },
     },
     internship: {
       create: {

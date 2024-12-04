@@ -160,7 +160,16 @@
           <timesheets-form :internship="obj" />
         </q-tab-panel>
         <q-tab-panel name="documents">
-          <files-read-only-view :files="[]" :auto-files="autoFiles" />
+          <files-view
+            :api-endpoint="obj.rel_files"
+            :type-options="[
+              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
+              { value: 'portfolio', label: $t('form.file.type.portfolio'), visibility: ['student'] },
+            ]"
+            :visibility-options="['place', 'student']"
+            :auto-files="autoFiles"
+            create-only
+          />
         </q-tab-panel>
       </q-tab-panels>
     </template>
@@ -180,6 +189,7 @@ import { useStore } from '../../store.js';
 import FullDialog from '@/components/FullDialog.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import FilesView from '@/components/rel/FilesView.vue';
 import FilesReadOnlyView from '@/components/rel/FilesReadOnlyView.vue';
 import EvaluationsForm from '@/components/stages/EvaluationsForm.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';

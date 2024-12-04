@@ -145,11 +145,14 @@
           <remarks-view :api-endpoint="obj.place.rel_remarks" :visibility-options="['student']" />
         </q-tab-panel>
         <q-tab-panel name="documents">
-          <files-view :api-endpoint="obj.place.rel_files" :visibility-options="['place', 'student']">
-            <template #custom-fields="scope">
-              {{ scope.formData }}
-            </template>
-          </files-view>
+          <files-view
+            :api-endpoint="obj.place.rel_files"
+            :type-options="[
+              { value: null, label: 'Andere', visibility: [] },
+              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
+            ]"
+            :visibility-options="['place', 'student']"
+          />
         </q-tab-panel>
         <q-tab-panel name="emails">
           <div class="row q-col-gutter-lg q-mb-none">

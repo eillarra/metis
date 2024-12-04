@@ -1,10 +1,37 @@
 import json
 
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
-from ...permissions import IsSharedRelManager
 from ...serializers.rel.files import FileSerializer
 from .base import RelModelViewSet
+
+
+class FilePermission(BasePermission):
+    """Permissions for related files."""
+
+    def has_permission(self, request, view):
+        """Check if the user has permission to access the view."""
+        if not bool(request.user and request.user.is_authenticated):
+            return False
+
+        rel_object = view.get_content_object()
+
+        if type(rel_object).__name__ == "Internship":
+            return (
+                rel_object.place.can_be_managed_by(request.user)
+                or rel_object.student.user == request.user
+                or rel_object.mentors.filter(user=request.user).exists()
+            )
+
+        return rel_object.can_be_managed_by(request.user)
+
+    def has_object_permission(self, request, view, obj):
+        """Check if the user has permission to manipulate the Timesheet object."""
+        if request.method in SAFE_METHODS:
+            return True
+
+        return obj.content_object.can_be_managed_by(request.user)
 
 
 class FileViewSet(RelModelViewSet):
@@ -12,7 +39,7 @@ class FileViewSet(RelModelViewSet):
 
     pagination_class = None
     parser_classes = [MultiPartParser]
-    permission_classes = (IsSharedRelManager,)
+    permission_classes = [FilePermission]
     serializer_class = FileSerializer
 
     def get_queryset(self):
