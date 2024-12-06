@@ -34,4 +34,10 @@ urlpatterns = [
         views.InternshipMediaFileSecretView.as_view(),
         name="internship_media_file_secret",
     ),
+    # legacy files
+    path(
+        "stages/<slug:education_code>/files/p/<int:period_id>/project_place_information.<slug:file_type>",
+        views.StudentAreaProjectPlacesPdfView.as_view(),
+        name="student_area_report",
+    ),
 ]

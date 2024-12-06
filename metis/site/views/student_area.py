@@ -20,7 +20,8 @@ from metis.api.serializers import (
     QuestioningTinySerializer,
     TextEntrySerializer,
 )
-from metis.models import Education, Internship, Project
+from metis.models import Education, Internship, Project, Questioning
+from metis.services.file_generator.pdf import PdfDocument
 
 from .inertia import InertiaView
 
@@ -188,3 +189,26 @@ class StudentProposeInternshipPlaceView(StudentAreaFirewallMixin, InertiaView):
         return {
             "education": EducationTinySerializer(self.get_education()).data,
         }
+
+
+# TODO: refactor thsi view with a more generic solution, integrated with documents
+
+
+class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin):
+    """View to generate a PDF with the project places."""
+
+    def get_object(self, queryset=None) -> Questioning:
+        """Get the questioning object."""
+        if not hasattr(self, "object"):
+            self.object = get_object_or_404(
+                Questioning, period_id=self.kwargs.get("period_id"), type="project_place_information"
+            )
+            if self.object.project.education != self.get_education():
+                raise PermissionDenied
+        return self.object
+
+    def get(self, request, *args, **kwargs):
+        """Generate the PDF."""
+        context = {"questioning": self.get_object()}
+        pdf = PdfDocument(request, "pdfs/questioning.html", context)
+        return pdf.response
