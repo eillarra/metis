@@ -71,7 +71,7 @@
         <template #footer>
           <div class="row q-mt-lg q-mx-lg q-mb-sm text-dark">
             <div class="col-12 col-md">
-              <div v-if="locationsConstraints.length">
+              <div v-if="locationsConstraints && locationsConstraints.length">
                 <strong>{{ $t('questionings.constraints.tops_locations') }}</strong>
                 <p v-for="constraint in locationsConstraints" class="q-pa-none">
                   - {{ constraint.location_codes.map((code) => locationsMap[code]?.name).join(',') }}:
@@ -204,7 +204,7 @@ const options = computed(() => {
     const locationDisabled = props.skipPlaceIds?.includes(option.place_id);
     const selected = tops.value.includes(option.value);
 
-    const locationsLimitReached = locationsConstraints.some((constraint) => {
+    const locationsLimitReached = locationsConstraints?.some((constraint) => {
       const placeInTypes = constraint.location_codes.includes(placeLocationMap.value[option.place_id].code);
       if (!placeInTypes) {
         return false;
@@ -214,7 +214,7 @@ const options = computed(() => {
           projectPlace.Place?.Location?.code && constraint.location_codes.includes(projectPlace.Place?.Location?.code),
       ).length;
       return count >= constraint.limit;
-    });
+    }) || false;
 
     return {
       ...option,
@@ -293,6 +293,8 @@ function save(): void {
 }
 
 function updateMutables(res: TopsFormResponse | undefined): void {
+  mutableTriage.value = false;
+
   if (definition.triage_question) {
     mutableTriage.value = res?.data.tops === null ? true : false;
   }
