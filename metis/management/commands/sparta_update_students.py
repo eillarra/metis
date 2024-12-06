@@ -33,6 +33,7 @@ class Command(BaseCommand):
         project_id = {
             "2023": 11,
             "2024": 8,
+            "2025": 14,
         }[str(year)]
 
         for student in Student.objects.filter(project_id=project_id).select_related("user"):

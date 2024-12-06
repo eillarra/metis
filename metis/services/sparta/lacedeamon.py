@@ -18,6 +18,7 @@ class Lacedeamon:
         ("geneeskunde", 2022): 12,
         ("geneeskunde", 2023): 14,
         ("geneeskunde", 2024): 16,
+        ("geneeskunde", 2025): 20,
         ("revaki", 2022): 11,
         ("revaki", 2023): 13,
         ("revaki", 2024): 15,
