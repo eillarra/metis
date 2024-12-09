@@ -22,7 +22,7 @@ class EmailTemplate(BaseModel):
         "metis.Education", related_name="email_templates", on_delete=models.PROTECT, null=True, blank=True
     )
     code = models.CharField(max_length=64)
-    subject = models.CharField(max_length=255)
+    subject = models.TextField()
     body = models.TextField()
     add_office_in_bcc = models.BooleanField(default=False)
     language = models.CharField(max_length=2, default="nl")
@@ -63,7 +63,7 @@ class EmailLog(TagsMixin, models.Model):
     to = models.JSONField(default=list)
     bcc = models.JSONField(default=list)
     reply_to = models.JSONField(default=list)
-    subject = models.CharField(max_length=255)
+    subject = models.TextField()
     body = models.TextField()
     sent_at = models.DateTimeField(null=True, blank=True)
 
