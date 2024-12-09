@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.redirects.models import Redirect
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -77,6 +79,8 @@ class InternshipPdfSecretView(InternshipPdfBaseView):
 
     def dispatch(self, request, *args, **kwargs):  # noqa: D102
         if self.get_object().secret != kwargs.get("secret"):
+            if Redirect.objects.filter(old_path=request.path).exists():  # manage legacy sha1 links
+                return HttpResponsePermanentRedirect(Redirect.objects.get(old_path=request.path).new_path)
             messages.error(request, "You don't have access to this document.")
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
