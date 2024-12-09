@@ -43,3 +43,7 @@ class Lacedeamon:
     def get_student_by_email(self, email: str) -> SpartaStudent | None:
         """Return a student by email."""
         return SpartaStudent.objects.filter(email=email).first()
+
+    def get_student_by_number(self, number: str) -> SpartaStudent | None:
+        """Return a student by number."""
+        return SpartaStudent.objects.filter(number=number).first()

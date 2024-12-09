@@ -1,9 +1,12 @@
 from allauth.account.models import EmailAddress
+from django.contrib.contenttypes.models import ContentType
 from django.utils.crypto import get_random_string
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
+from phonenumbers import PhoneNumberFormat, format_number, parse
 
 from metis.models import Internship, Student, User
+from metis.models.rel import Address, PhoneNumber
 from metis.services.sparta import Lacedeamon
 
 
@@ -116,3 +119,54 @@ def sync_huisartsen_internships_with_sparta() -> None:
                     "is_approved": False,
                 },
             )
+
+
+@db_periodic_task(crontab(hour="*/2", minute="10"))
+def sync_huisartsen_students_with_sparta() -> None:
+    """Sync huisartsen students with Sparta."""
+    metis_bot = User.objects.get(username="metis")
+    user_type = ContentType.objects.get_for_model(User)
+
+    education_code = "geneeskunde"
+    years_projects = {
+        2024: 8,
+        2025: 14,
+    }
+
+    for year, project_id in years_projects.items():
+        deamon = Lacedeamon(education_code, year)
+
+        for student in Student.objects.filter(project_id=project_id):
+            sparta_student = deamon.get_student_by_number(student.number)
+
+            if sparta_student:
+                student.oasis_data = {
+                    "uuid": sparta_student.oasis_uuid,
+                    "image_filename": sparta_student.image_filename,
+                }
+                student.updated_by = metis_bot  # type: ignore
+                student.save()
+
+                country_code = None
+
+                if sparta_student.address_street:
+                    country_code = "NL" if sparta_student.address_country == "2" else "BE"
+                    Address.objects.get_or_create(
+                        object_id=student.user.id,
+                        content_type=user_type,
+                        address=sparta_student.address_street,
+                        city=sparta_student.address_city,
+                        postcode=sparta_student.address_postcode,
+                        country=country_code,
+                    )
+
+                if sparta_student.mobile:
+                    n = parse(sparta_student.mobile, country_code)
+                    number = format_number(n, PhoneNumberFormat.INTERNATIONAL)
+
+                    PhoneNumber.objects.get_or_create(
+                        object_id=student.user.id,
+                        content_type=user_type,
+                        type=PhoneNumber.MOBILE,
+                        number=number,
+                    )
