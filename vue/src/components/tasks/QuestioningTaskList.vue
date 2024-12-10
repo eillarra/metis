@@ -4,8 +4,13 @@
     <template v-for="questioning in questionings">
       <questioning-tops-task-item
         v-if="questioning.type == 'student_tops'"
-        v-model="formDataResponses"
+        v-model="props.responses"
         :student="student"
+        :questioning="questioning"
+      />
+      <questioning-info-sheet
+        v-else-if="questioning.type == 'student_information'"
+        :responses="props.responses"
         :questioning="questioning"
       />
     </template>
@@ -17,20 +22,12 @@ import { onMounted, ref } from 'vue';
 
 import { api } from '@/axios';
 
+import QuestioningInfoSheet from './QuestioningInfoSheet.vue';
 import QuestioningTopsTaskItem from './QuestioningTopsTaskItem.vue';
 
 const props = defineProps<{
   student: Student;
   questionings: Questioning[];
+  responses: CustomFormResponse[];
 }>();
-
-const dataLoaded = ref<boolean>(false);
-const formDataResponses = ref<CustomFormResponse[]>([]);
-
-onMounted(() => {
-  api.get(props.student.rel_form_responses).then((res) => {
-    formDataResponses.value = res.data;
-    dataLoaded.value = true;
-  });
-});
 </script>

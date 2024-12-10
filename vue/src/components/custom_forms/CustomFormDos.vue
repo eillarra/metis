@@ -311,6 +311,11 @@ const visibleFieldsets = computed<Fieldset[]>(() => {
 
 const updateDataField = () => {
   processing.value = true;
+
+  if (!mutable.value) {
+    mutable.value = {};
+  }
+
   (props.formDefinition as CustomFormDefinition).fieldsets.forEach((fieldset) => {
     if (!fieldsetIsVisible(fieldset)) {
       fieldset.fields.forEach((field) => {

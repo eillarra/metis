@@ -55,6 +55,17 @@ class PlacesConfig(BaseModel):
     )
 
 
+class StudentsConfig(BaseModel):
+    """Extra configuration for students."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    form: CustomForm | None = Field(
+        default=None,
+        description="A custom form to add extra fields to students",
+    )
+
+
 class TimesheetsConfig(BaseModel):
     """Extra configuration for timesheets."""
 
@@ -113,6 +124,10 @@ class EducationConfig(BaseModel):
     places: PlacesConfig = Field(
         default_factory=PlacesConfig,
         description="Extra configuration for places",
+    )
+    students: StudentsConfig = Field(
+        default_factory=StudentsConfig,
+        description="Extra configuration for students",
     )
     timesheets: TimesheetsConfig = Field(
         default_factory=TimesheetsConfig,

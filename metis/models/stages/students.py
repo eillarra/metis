@@ -4,12 +4,13 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
 from ..base import BaseModel, TagsMixin
-from ..rel.forms import FormResponsesMixin
+from ..rel.forms import FormResponsesMixin, InfoSheetsMixin
 from ..rel.remarks import RemarksMixin, append_remarks_tags
 from ..rel.texts import TextEntry
 
 
 if TYPE_CHECKING:
+    from ..educations import Education
     from .programs import ProgramInternship
 
 
@@ -29,7 +30,7 @@ def get_student_tags(obj: "Student", *, type: str = "all") -> list[str]:
     return list(set(tags))
 
 
-class Student(FormResponsesMixin, RemarksMixin, TagsMixin, BaseModel):
+class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, BaseModel):
     """A Student is a User that is linked to a Project."""
 
     user = models.ForeignKey("metis.User", related_name="student_set", on_delete=models.PROTECT)
@@ -83,3 +84,8 @@ class Student(FormResponsesMixin, RemarksMixin, TagsMixin, BaseModel):
     def photo_url(self) -> str | None:
         """URL to the student's photo."""
         return self.user.photo_url
+
+    @property
+    def education(self) -> "Education":
+        """Education of the ProjectPlace (shortcut)."""
+        return self.project.education

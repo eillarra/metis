@@ -1,19 +1,20 @@
-import { computed, ref } from 'vue';
+import { computed, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { cloneDeep } from 'lodash-es';
 
 import { api } from '@/axios.ts';
 
 export const useStore = defineStore('studentArea', () => {
-  const education = ref<EducationTiny | undefined>(undefined);
-  const internships = ref<Internship[]>([]);
-  const signatures = ref<Signature[] | undefined>(undefined);
-  const students = ref<Student[]>([]);
-  const projects = ref<Project[]>([]);
-  const project = ref<Project | undefined>(undefined);
-  const projectDocumentTypes = ref<ProjectDocumentType[]>([]);
-  const projectTexts = ref<TextEntry[]>([]);
-  const questionings = ref<Questioning[]>([]);
+  const education = shallowRef<EducationTiny | undefined>(undefined);
+  const internships = shallowRef<Internship[]>([]);
+  const signatures = shallowRef<Signature[] | undefined>(undefined);
+  const students = shallowRef<Student[]>([]);
+  const projects = shallowRef<Project[]>([]);
+  const project = shallowRef<Project | undefined>(undefined);
+  const projectDocumentTypes = shallowRef<ProjectDocumentType[]>([]);
+  const projectTexts = shallowRef<TextEntry[]>([]);
+  const questionings = shallowRef<Questioning[]>([]);
+  const formResponses = shallowRef<CustomFormResponse[]>([]);
 
   const activeQuestionings = computed<Questioning[]>(() => {
     const validTypes: string[] = ['student_information', 'student_tops'];
@@ -38,7 +39,18 @@ export const useStore = defineStore('studentArea', () => {
   });
 
   async function init() {
+    await fetchFormResponses();
     await fetchSignatures();
+  }
+
+  async function fetchFormResponses() {
+    if (!student.value) return;
+
+    formResponses.value = [];
+
+    await api.get(student.value?.rel_form_responses).then((res) => {
+      formResponses.value = res.data;
+    });
   }
 
   async function fetchSignatures() {
@@ -98,6 +110,7 @@ export const useStore = defineStore('studentArea', () => {
   return {
     init,
     setData,
+    fetchFormResponses,
     fetchSignatures,
     updateObj,
     education,
@@ -112,5 +125,6 @@ export const useStore = defineStore('studentArea', () => {
     textsToSign,
     activeQuestionings,
     allSigned,
+    formResponses,
   };
 });

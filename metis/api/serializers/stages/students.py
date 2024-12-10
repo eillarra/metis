@@ -4,7 +4,7 @@ from metis.models import Student, User
 
 from ..base import BaseModelSerializer, NestedHyperlinkField
 from ..rel.addresses import AddressesMixin
-from ..rel.forms import FormResponsesMixin
+from ..rel.forms import FormResponsesMixin, InfoSheetMixin
 from ..rel.remarks import RemarksMixin
 from ..users import UserLastLoginSerializer
 
@@ -15,7 +15,7 @@ project_lookup_fields = {
 }
 
 
-class StudentSerializer(FormResponsesMixin, RemarksMixin, BaseModelSerializer):
+class StudentSerializer(FormResponsesMixin, InfoSheetMixin, RemarksMixin, BaseModelSerializer):
     """Student serializer."""
 
     self = NestedHyperlinkField("v1:project-student-detail", nested_lookup=project_lookup_fields)

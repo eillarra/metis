@@ -5,8 +5,9 @@ from metis.models.stages import Student
 from metis.models.users import User
 
 from .rel.addresses import AddressesMixin
-from .rel.forms import FormResponsesMixin
-from .stages import ProgramBlockSerializer, ProjectTinySerializer
+from .rel.forms import FormResponsesMixin, InfoSheetMixin
+from .stages import NestedHyperlinkField, ProgramBlockSerializer, ProjectTinySerializer
+from .stages.students import project_lookup_fields
 
 
 class AuthUserSerializer(AddressesMixin, serializers.ModelSerializer):
@@ -20,8 +21,10 @@ class AuthUserSerializer(AddressesMixin, serializers.ModelSerializer):
         read_only_fields = ("is_staff", "is_superuser", "is_active", "date_joined", "last_login")
 
 
-class AuthStudentSerializer(FormResponsesMixin, serializers.ModelSerializer):
+class AuthStudentSerializer(FormResponsesMixin, InfoSheetMixin, serializers.ModelSerializer):
     """Student serializer, used by the student itself, via Inertia."""
+
+    self = NestedHyperlinkField("v1:project-student-detail", nested_lookup=project_lookup_fields)
 
     project = serializers.PrimaryKeyRelatedField(read_only=True)
     Project = ProjectTinySerializer(read_only=True, source="project")

@@ -13,7 +13,12 @@
   </div>
   <no-tasks v-else-if="!activeQuestionings.length" />
   <div v-else>
-    <questioning-task-list v-if="student && activeQuestionings" :student="student" :questionings="activeQuestionings" />
+    <questioning-task-list
+      v-if="student && activeQuestionings"
+      :student="student"
+      :questionings="activeQuestionings"
+      :responses="formResponses"
+    />
   </div>
 </template>
 
@@ -28,5 +33,5 @@ import SignatureTaskList from '../../components/SignatureTaskList.vue';
 
 const store = useStore();
 
-const { education, project, student, allSigned, activeQuestionings } = storeToRefs(store);
+const { education, project, student, allSigned, activeQuestionings, formResponses } = storeToRefs(store);
 </script>

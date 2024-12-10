@@ -34,6 +34,12 @@ const routes: RouteRecordRaw[] = [
         strict: true,
         component: () => import('./pages/tasks/TasksPage.vue'),
       },
+      {
+        path: 'infofiche/',
+        name: 'infoSheet',
+        strict: true,
+        component: () => import('./pages/InfoSheetPage.vue'),
+      },
     ],
   },
 ];

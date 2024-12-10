@@ -204,17 +204,19 @@ const options = computed(() => {
     const locationDisabled = props.skipPlaceIds?.includes(option.place_id);
     const selected = tops.value.includes(option.value);
 
-    const locationsLimitReached = locationsConstraints?.some((constraint) => {
-      const placeInTypes = constraint.location_codes.includes(placeLocationMap.value[option.place_id].code);
-      if (!placeInTypes) {
-        return false;
-      }
-      const count = selectedProjectPlaces.value.filter(
-        (projectPlace) =>
-          projectPlace.Place?.Location?.code && constraint.location_codes.includes(projectPlace.Place?.Location?.code),
-      ).length;
-      return count >= constraint.limit;
-    }) || false;
+    const locationsLimitReached =
+      locationsConstraints?.some((constraint) => {
+        const placeInTypes = constraint.location_codes.includes(placeLocationMap.value[option.place_id].code);
+        if (!placeInTypes) {
+          return false;
+        }
+        const count = selectedProjectPlaces.value.filter(
+          (projectPlace) =>
+            projectPlace.Place?.Location?.code &&
+            constraint.location_codes.includes(projectPlace.Place?.Location?.code),
+        ).length;
+        return count >= constraint.limit;
+      }) || false;
 
     return {
       ...option,

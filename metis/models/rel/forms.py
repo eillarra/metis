@@ -98,7 +98,7 @@ def post_save_info_sheet(sender, instance, created, **kwargs):
     if instance.content_type.model not in ["place", "student"]:
         return
 
-    from metis.models import Place, ProjectPlace, Questioning
+    from metis.models import Place, ProjectPlace, Questioning, Student
 
     if instance.content_type.model == "place":
         place = Place.objects.get(id=instance.object_id)
@@ -124,4 +124,22 @@ def post_save_info_sheet(sender, instance, created, **kwargs):
             )
 
     elif instance.content_type.model == "student":
-        raise NotImplementedError("Student info sheet not implemented.")
+        student = Student.objects.get(id=instance.object_id)
+
+        questionings = Questioning.objects.filter(
+            type=Questioning.STUDENT_INFORMATION,
+            project__education=student.education,
+            start_at__lte=timezone.now(),
+            end_at__gte=timezone.now(),
+        )
+
+        for questioning in questionings:
+            if not questioning.get_target_group().filter(id=student.pk).exists():
+                continue
+
+            FormResponse.objects.update_or_create(
+                content_type=ContentType.objects.get_for_model(student),
+                object_id=student.pk,
+                questioning=questioning,
+                defaults={"data": instance.data, "updated_by_id": instance.updated_by.id},
+            )

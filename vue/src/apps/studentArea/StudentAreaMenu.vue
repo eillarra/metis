@@ -29,6 +29,12 @@
           </q-item-section>
           <q-item-section>{{ $t('user_menu.contact_details') }}</q-item-section>
         </q-item>
+        <q-item clickable :to="{ name: 'infoSheet' }" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconInfoSheet" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('info_sheet') }}</q-item-section>
+        </q-item>
       </q-list>
     </div>
   </q-scroll-area>
@@ -39,7 +45,7 @@ import { storeToRefs } from 'pinia';
 
 import { useStore } from './store';
 
-import { iconAccount, iconCalendar, iconFiles, iconTasks } from '@/icons';
+import { iconAccount, iconCalendar, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
 const { allSigned } = storeToRefs(useStore());
 </script>

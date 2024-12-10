@@ -1,6 +1,12 @@
-from metis.models import Student
+from http import HTTPStatus as status
 
-from ...permissions import IsEducationOfficeMember
+from django.contrib.contenttypes.models import ContentType
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from metis.models import InfoSheet, Student
+
+from ...permissions import IsEducationOfficeMember, IsStudent
 from ...serializers import StudentSerializer
 from .projects import ProjectNestedModelViewSet
 
@@ -14,3 +20,16 @@ class StudentViewSet(ProjectNestedModelViewSet):
     pagination_class = None
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = StudentSerializer
+
+    @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember | IsStudent])
+    def info_sheet(self, request, *args, **kwargs):
+        """Update the info sheet for the place."""
+        InfoSheet.objects.update_or_create(
+            content_type=ContentType.objects.get_for_model(Student),
+            object_id=self.get_object().id,
+            defaults={
+                "data": request.data.get("data"),
+                "updated_by": request.user,
+            },
+        )
+        return Response(StudentSerializer(self.get_object(), context={"request": request}).data, status=status.OK)

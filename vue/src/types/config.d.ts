@@ -22,6 +22,10 @@ interface PlacesConfig {
   text_types: PlaceTextEntryType[];
 }
 
+interface StudentsConfig {
+  form: CustomFormDefinition | null;
+}
+
 interface TimesheetsConfig {
   code: string;
   title: Translation;
@@ -39,5 +43,6 @@ interface EducationConfig {
   student_update_dates: boolean;
 
   places: PlacesConfig;
+  students: StudentsConfig;
   timesheets: TimesheetsConfig;
 }
