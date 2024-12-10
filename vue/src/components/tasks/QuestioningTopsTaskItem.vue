@@ -99,6 +99,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { usePage } from '@inertiajs/vue3';
 
 import { api } from '@/axios';
 import { notify } from '@/notify';
@@ -116,9 +117,9 @@ const props = defineProps<{
   student: Student;
   questioning: Questioning;
   skipDisciplineIds?: number[];
-  skipPlaceIds?: number[];
 }>();
 
+const page = usePage();
 const { t } = useI18n();
 
 const projectPlaces = ref<ProjectPlace[]>([]);
@@ -129,6 +130,7 @@ const response = ref<TopsFormResponse | undefined>(
 );
 const definition: TopsFormDefinition = props.questioning.form_definition as TopsFormDefinition;
 const requireMotivation: boolean = definition.require_motivation || false;
+const skipPlaceIds = computed<number[]>(() => page.props.skip_place_ids as number[] || []);
 
 const mutableTriage = ref<boolean | null>(null);
 const mutableTops = ref<ProjectPlaceOption[]>([]);
@@ -201,7 +203,7 @@ const options = computed(() => {
     const disciplineDisabled = // TODO: make abstract
       (d.length == 2 && d[0] == 1 && d[1] == 1 && option.caption == 'Klinisch') ||
       (d.length == 2 && d[0] == 2 && d[1] == 2 && option.caption == 'Prothetisch');
-    const locationDisabled = props.skipPlaceIds?.includes(option.place_id);
+    const locationDisabled = skipPlaceIds.value.includes(option.place_id);
     const selected = tops.value.includes(option.value);
 
     const locationsLimitReached =

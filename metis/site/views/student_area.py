@@ -145,17 +145,18 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         # --------------
 
         try:
-            place_ids = list(
-                Internship.objects.filter(student__in=self.student_set).values_list(
-                    "project_place__place_id", flat=True
+            if self.get_education().code != "geneeskunde":
+                place_ids = list(
+                    Internship.objects.filter(student__in=self.student_set).values_list(
+                        "project_place__place_id", flat=True
+                    )
                 )
-            )
-            discipline_ids = list(
-                Internship.objects.filter(student__in=self.student_set).values_list("discipline_id", flat=True)
-            )
+                discipline_ids = list(
+                    Internship.objects.filter(student__in=self.student_set).values_list("discipline_id", flat=True)
+                )
         except Exception:
-            place_ids = None
-            discipline_ids = None
+            place_ids = []
+            discipline_ids = []
 
         temp_props = {
             "academic_year": project.academic_year,
@@ -163,6 +164,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             "required_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,
             "place_ids": place_ids,
             "discipline_ids": discipline_ids,
+            "skip_place_ids": place_ids,  # remove `place_ids` sometime
         }
         # --------------
         # --------------

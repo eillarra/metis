@@ -18,10 +18,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-
-import { api } from '@/axios';
-
 import QuestioningInfoSheet from './QuestioningInfoSheet.vue';
 import QuestioningTopsTaskItem from './QuestioningTopsTaskItem.vue';
 
