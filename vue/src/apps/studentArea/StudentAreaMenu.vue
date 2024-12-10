@@ -29,7 +29,7 @@
           </q-item-section>
           <q-item-section>{{ $t('user_menu.contact_details') }}</q-item-section>
         </q-item>
-        <q-item clickable :to="{ name: 'infoSheet' }" active-class="bg-ugent text-white">
+        <q-item v-if="showInfoSheet" clickable :to="{ name: 'infoSheet' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
             <q-icon :name="iconInfoSheet" size="xs"></q-icon>
           </q-item-section>
@@ -41,11 +41,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { useStore } from './store';
 
 import { iconAccount, iconCalendar, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
-const { allSigned } = storeToRefs(useStore());
+const { education, allSigned } = storeToRefs(useStore());
+
+const showInfoSheet = computed<boolean>(() => Boolean(education.value?.configuration.students.form));
 </script>
