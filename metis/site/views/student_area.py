@@ -145,6 +145,9 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         # --------------
 
         try:
+            place_ids = []
+            discipline_ids = []
+
             if self.get_education().code != "geneeskunde":
                 place_ids = list(
                     Internship.objects.filter(student__in=self.student_set).values_list(
