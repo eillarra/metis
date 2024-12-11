@@ -1,7 +1,7 @@
 <template>
   <full-dialog :icon="iconInternship" :title="internshipName">
     <template #menu>
-      <q-list v-if="!obj.is_approved" :dense="$q.screen.gt.sm" class="q-mt-xs">
+      <q-list :dense="$q.screen.gt.sm" class="q-mt-xs">
         <q-item-label header>{{ $t('internship') }}</q-item-label>
         <q-item clickable @click="tab = 'info'" :active="tab == 'info'" active-class="bg-ugent text-white">
           <q-item-section avatar>
@@ -9,16 +9,13 @@
           </q-item-section>
           <q-item-section>Info</q-item-section>
         </q-item>
-      </q-list>
-      <q-list v-else :dense="$q.screen.gt.sm" class="q-mt-xs">
-        <q-item-label header>{{ $t('internship') }}</q-item-label>
-        <q-item clickable @click="tab = 'info'" :active="tab == 'info'" active-class="bg-ugent text-white">
-          <q-item-section avatar>
-            <q-icon :name="iconInfo" size="xs"></q-icon>
-          </q-item-section>
-          <q-item-section>Info</q-item-section>
-        </q-item>
-        <q-item clickable @click="tab = 'timesheets'" :active="tab == 'timesheets'" active-class="bg-ugent text-white">
+        <q-item
+          clickable
+          :disable="!obj.is_approved"
+          @click="tab = 'timesheets'"
+          :active="tab == 'timesheets'"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
@@ -27,6 +24,7 @@
         </q-item>
         <q-item
           clickable
+          :disable="!obj.is_approved"
           @click="tab = 'evaluations'"
           :active="tab == 'evaluations'"
           active-class="bg-ugent text-white"
@@ -45,6 +43,7 @@
         <q-item-label header>{{ $t('form.update') }}</q-item-label>
         <q-item
           clickable
+          :disable="!obj.is_approved"
           @click="tab = 'timesheetsForm'"
           :active="tab == 'timesheetsForm'"
           active-class="bg-ugent text-white"
@@ -55,7 +54,13 @@
           <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
-        <q-item clickable @click="tab = 'absences'" :active="tab == 'absences'" active-class="bg-ugent text-white">
+        <q-item
+          clickable
+          :disable="!obj.is_approved"
+          @click="tab = 'absences'"
+          :active="tab == 'absences'"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
             <q-icon :name="iconAbsenceAdd" size="xs"></q-icon>
           </q-item-section>
@@ -64,6 +69,7 @@
         <q-item
           v-if="obj.EvaluationForm?.has_self_evaluations"
           clickable
+          :disable="!obj.is_approved"
           @click="tab = 'evaluationsForm'"
           :active="tab == 'evaluationsForm'"
           active-class="bg-ugent text-white"

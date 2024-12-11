@@ -130,7 +130,7 @@ const response = ref<TopsFormResponse | undefined>(
 );
 const definition: TopsFormDefinition = props.questioning.form_definition as TopsFormDefinition;
 const requireMotivation: boolean = definition.require_motivation || false;
-const skipPlaceIds = computed<number[]>(() => page.props.skip_place_ids as number[] || []);
+const skipPlaceIds = computed<number[]>(() => (page.props.skip_place_ids as number[]) || []);
 
 const mutableTriage = ref<boolean | null>(null);
 const mutableTops = ref<ProjectPlaceOption[]>([]);
