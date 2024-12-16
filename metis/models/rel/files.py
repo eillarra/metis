@@ -1,3 +1,5 @@
+import base64
+import os
 from typing import TYPE_CHECKING
 
 from boto3.exceptions import Boto3Error
@@ -25,8 +27,11 @@ def append_files_tags(obj, *, tags: list[str]) -> list[str]:
 
 
 def get_upload_path(instance, filename) -> str:
-    """Return the path to upload a file."""
-    return f"private/{instance.content_type_id}/{instance.object_id}/{filename}".lower()
+    """Return the path to upload a file with a base64 encoded random string at the end of the filename."""
+    unique_id = base64.b64encode(os.urandom(32)).decode("utf-8")[:8]
+    name, ext = os.path.splitext(filename)
+    new_filename = f"{name}_{unique_id}{ext}"
+    return f"private/{instance.content_type_id}/{instance.object_id}/{new_filename}".lower()
 
 
 class File(TagsMixin, models.Model):
