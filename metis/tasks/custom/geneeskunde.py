@@ -11,15 +11,16 @@ from metis.services.sparta import Lacedeamon
 
 
 SPARTA_PROJECTS = {
-    "2023": (11, 8, 5, 32),
-    "2024": (8, 8, 5, 32),
+    "2023": (11, 8, 5),
+    "2024": (8, 8, 5),
+    "2025": (14, 8, 5),
 }
 
 
 def sync_students(
     education_code: str, year: int, qs_filters: dict, project_id: int, block_id: int, track_id: int
 ) -> dict:
-    """Sync students with Sparta.
+    """Sync seniorstage students with Sparta.
 
     :param education_code: The education code of the students to sync.
     :param year: The year of the students to sync.
@@ -65,60 +66,62 @@ def sync_students(
 def sync_huisartsen_internships_with_sparta() -> None:
     """Sync huisartsen internships with Sparta."""
     education_code = "geneeskunde"
-    year = 2024
-    project_id, block_id, track_id, period_id = SPARTA_PROJECTS[str(year)]
 
-    metis_bot = User.objects.get(username="metis")
-    student_map = sync_students(
-        education_code, year, {"internships__discipline__name__icontains": "stichelen"}, project_id, block_id, track_id
-    )
+    for year in [2024, 2025]:
+        project_id, block_id, track_id = SPARTA_PROJECTS[str(year)]
 
-    qs = (
-        Lacedeamon(education_code, year)
-        .get_internships()
-        .filter(is_active=True, discipline__name__icontains="stichelen")
-    )
+        metis_bot = User.objects.get(username="metis")
+        student_map = sync_students(
+            education_code,
+            year,
+            {"internships__discipline__code": "SPEC_HUISARTS"},
+            project_id,
+            block_id,
+            track_id,
+        )
 
-    for internship in qs:
-        if internship.student_id not in student_map:
-            print(f"Student {internship.student_id} not found...")
+        qs = Lacedeamon(education_code, year).get_internships().filter(is_active=True, discipline__code="SPEC_HUISARTS")
 
-        try:
-            obj = Internship.objects.get(
-                project_id=project_id,
-                student_id=student_map[internship.student_id],
-                status__in=[Internship.PREPLANNING, Internship.CONCEPT, Internship.DEFINITIVE],
-            )
+        for internship in qs:
+            if internship.student_id not in student_map:  # type: ignore
+                print(f"Student {internship.student_id} not found...")  # type: ignore
 
-            if obj.start_date.day != internship.start_date.day or obj.end_date.day != internship.end_date.day:
-                print(
-                    f"Updating internship {obj} from {obj.start_date.day} to {internship.start_date.day}"
-                    f" and from {obj.end_date.day} to {internship.end_date.day}"
+            try:
+                obj = Internship.objects.get(
+                    project_id=project_id,
+                    student_id=student_map[internship.student_id],  # type: ignore
+                    status__in=[Internship.PREPLANNING, Internship.CONCEPT, Internship.DEFINITIVE],
                 )
-                obj.start_date = internship.start_date
-                obj.end_date = internship.end_date
-                obj.save()
 
-        except Internship.MultipleObjectsReturned:
-            print(f"Multiple internships found for SPARTA id {internship}...")
+                if obj.start_date.day != internship.start_date.day or obj.end_date.day != internship.end_date.day:
+                    print(
+                        f"Updating internship {obj} from {obj.start_date.day} to {internship.start_date.day}"
+                        f" and from {obj.end_date.day} to {internship.end_date.day}"
+                    )
+                    obj.start_date = internship.start_date
+                    obj.end_date = internship.end_date
+                    obj.save()
 
-        except Internship.DoesNotExist:
-            print(f"Internship does not exist on Metis... SPARTA id {internship.id}; creating...")
+            except Internship.MultipleObjectsReturned:
+                print(f"Multiple internships found for SPARTA id {internship}...")
 
-            Internship.objects.get_or_create(
-                project_id=project_id,
-                track_id=track_id,
-                student_id=student_map[internship.student_id],
-                start_date=internship.start_date,
-                end_date=internship.end_date,
-                status=Internship.PREPLANNING,
-                discipline_id=5,
-                defaults={
-                    "created_by": metis_bot,
-                    "updated_by": metis_bot,
-                    "is_approved": False,
-                },
-            )
+            except Internship.DoesNotExist:
+                print(f"Internship does not exist on Metis... SPARTA id {internship.id}; creating...")
+
+                Internship.objects.get_or_create(
+                    project_id=project_id,
+                    track_id=track_id,
+                    student_id=student_map[internship.student_id],  # type: ignore
+                    start_date=internship.start_date,
+                    end_date=internship.end_date,
+                    status=Internship.PREPLANNING,
+                    discipline_id=5,
+                    defaults={
+                        "created_by": metis_bot,
+                        "updated_by": metis_bot,
+                        "is_approved": False,
+                    },
+                )
 
 
 @db_periodic_task(crontab(hour="*/2", minute="10"))
