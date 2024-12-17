@@ -51,6 +51,11 @@ class Notify {
       msg = errors.join('<br>') || '';
     }
 
+    // 413 Payload Too Large
+    if (res.status == 413) {
+      msg = 'The file you are trying to upload is too large. Limit is 32MB.';
+    }
+
     // 500 Internal Server Error
     if (res.status == 500) {
       msg = res.data.detail || '';
