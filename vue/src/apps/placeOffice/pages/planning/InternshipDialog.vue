@@ -191,7 +191,7 @@ const textToSign = computed<string>(() => {
     return `Als u na het kennismakingsgesprek met de student besloten heeft om de student te ontvangen voor stage dit academiejaar (periode april – juni) vragen we om u akkoord te verklaren met de stage door hieronder 'Gelezen en goedgekeurd' aan te vinken.`;
   }
 
-  return `Stageplaats ${obj.value.Place?.name} is bereid om student ${obj.value.Student?.User?.name} van de UGent (studentennummer ${obj.value.Student?.number}) te begeleiden tijdens de stage ${education.value?.short_name} van ${obj.value.start_date} tot ${obj.value.start_date}.`;
+  return `Stageplaats ${obj.value.Place?.name} is bereid om student ${obj.value.Student?.User?.name} van de UGent (studentennummer ${obj.value.Student?.number}) te begeleiden tijdens de stage ${education.value?.short_name} van ${obj.value.start_date} tot ${obj.value.end_date}.`;
 });
 
 function updateObj(obj: Internship) {
