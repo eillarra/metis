@@ -383,7 +383,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     @property
     def is_active(self) -> bool:
         """A boolean indicating whether the internship is active or not."""
-        return self.start_date <= timezone.now().date() <= self.end_date
+        return self.start_date <= timezone.localtime().date() <= self.end_date
 
     @property
     def block_name(self) -> str:

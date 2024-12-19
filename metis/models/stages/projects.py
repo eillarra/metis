@@ -111,7 +111,11 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
 
     @property
     def is_open(self) -> bool:
-        return self.is_active and self.periods.exists() and (self.start_date <= timezone.now().date() <= self.end_date)
+        return (
+            self.is_active
+            and self.periods.exists()
+            and (self.start_date <= timezone.localtime().date() <= self.end_date)
+        )
 
     @property
     def project_places(self) -> models.QuerySet["ProjectPlace"]:
@@ -176,7 +180,7 @@ class Period(BaseModel):
     @property
     def is_open(self) -> bool:
         # TODO: do we need an is_active flag?
-        return self.start_date <= timezone.now().date() <= self.end_date
+        return self.start_date <= timezone.localtime().date() <= self.end_date
 
     def accepts_cases(self, *, extension_days: int = 4) -> bool:
         """De casus wordt 'automatisch' gekoppeld aan een stage. De uiterste indiendatum kan per project ingesteld
@@ -184,7 +188,7 @@ class Period(BaseModel):
         beoordeling stages), typisch is deze uiterste datum relatief tov einddatum van de stage van de student.
         (De einddatum van de stage van een student valt mogelijks niet samen met een blokgrens.)
         """
-        return self.is_open or (self.end_date + timezone.timedelta(days=extension_days) < timezone.now().date())
+        return self.is_open or (self.end_date + timezone.timedelta(days=extension_days) < timezone.localtime().date())
 
     @property
     def project_places(self) -> models.QuerySet["ProjectPlace"]:

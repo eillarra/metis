@@ -18,7 +18,7 @@ class QuestioningManager(models.Manager):
 
     def filter_active(self) -> models.QuerySet["Questioning"]:
         """Filter the active questionings."""
-        return self.filter(start_at__lte=timezone.now(), end_at__gte=timezone.now())
+        return self.filter(start_at__lte=timezone.localtime(), end_at__gte=timezone.localtime())
 
 
 class Questioning(RemarksMixin, BaseModel):
@@ -109,7 +109,7 @@ class Questioning(RemarksMixin, BaseModel):
     @property
     def is_active(self) -> bool:
         """A boolean indicating whether this questioning is active."""
-        return self.start_at <= timezone.now() <= self.end_at
+        return self.start_at <= timezone.localtime() <= self.end_at
 
     @property
     def random_seed(self) -> int | None:

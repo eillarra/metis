@@ -12,7 +12,7 @@ from metis.utils.dates import remind_deadline
 @db_periodic_task(crontab(hour="8", minute="0"))
 def schedule_evaluation_emails() -> None:
     """Check which evaluations need to happen and schedule the emails to mentors."""
-    now = timezone.now()
+    now = timezone.localtime()
     active_internships = Internship.objects.filter(
         status=Internship.DEFINITIVE, start_date__lte=now, end_date__gte=now
     ).prefetch_related("project__education")

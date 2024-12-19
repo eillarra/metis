@@ -27,7 +27,7 @@ class Program(BaseModel):
 
     @property
     def is_valid(self):
-        today = timezone.now().date()
+        today = timezone.localtime().date()
         return self.valid_from <= today and (not self.valid_until or self.valid_until >= today)
 
 

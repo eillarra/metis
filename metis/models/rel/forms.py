@@ -106,8 +106,8 @@ def post_save_info_sheet(sender, instance, created, **kwargs):
         questionings = Questioning.objects.filter(
             type=Questioning.PROJECT_PLACE_INFORMATION,
             project__education=place.education,
-            start_at__lte=timezone.now(),
-            end_at__gte=timezone.now(),
+            start_at__lte=timezone.localtime(),
+            end_at__gte=timezone.localtime(),
         )
 
         for questioning in questionings:
@@ -129,8 +129,8 @@ def post_save_info_sheet(sender, instance, created, **kwargs):
         questionings = Questioning.objects.filter(
             type=Questioning.STUDENT_INFORMATION,
             project__education=student.education,
-            start_at__lte=timezone.now(),
-            end_at__gte=timezone.now(),
+            start_at__lte=timezone.localtime(),
+            end_at__gte=timezone.localtime(),
         )
 
         for questioning in questionings:
