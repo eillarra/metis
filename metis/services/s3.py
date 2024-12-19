@@ -2,17 +2,21 @@ import os
 
 import boto3
 import requests
+from django.conf import settings
 from storages.backends.s3 import S3Storage as BaseS3Storage
 
 
 class S3Storage(BaseS3Storage):
     """Custom S3 storage backend."""
 
-    def url(self, name, parameters=None, expire=None, http_method=None):
+    def url(self, name, parameters=None, expire=None, http_method=None) -> str:
         """Return the URL of the object stored in S3."""
-        url = super().url(name, parameters, expire, http_method)
-        bucket_url = f'{os.environ.get("S3_ENDPOINT_URL")}/{os.environ.get("S3_BUCKET_NAME")}/'
-        return url.replace(bucket_url, "/media/")
+        try:
+            url = super().url(name, parameters, expire, http_method)
+            bucket_url = f'{os.environ.get("S3_ENDPOINT_URL")}/{os.environ.get("S3_BUCKET_NAME")}/'
+            return url.replace(bucket_url, "/media/")
+        except Exception:
+            return "#"
 
 
 def get_s3_client():
@@ -27,6 +31,9 @@ def get_s3_client():
 
 def delete_s3_object(object_key: str) -> None:
     """Delete an object from S3."""
+    if settings.ENV != "production":
+        return
+
     get_s3_client().delete_object(
         Bucket=os.environ.get("S3_BUCKET_NAME"),
         Key=object_key,
