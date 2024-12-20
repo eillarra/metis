@@ -121,7 +121,9 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         if internships.exists():
             questioning_target_groups.append("students_with_internship")
 
-        questionings = project.questionings.filter(target_group__in=questioning_target_groups)  # type: ignore
+        questionings = project.questionings.filter(  # type: ignore
+            target_group__in=questioning_target_groups, period__program_internship__block=student.block
+        )
 
         # props
 
