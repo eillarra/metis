@@ -57,6 +57,10 @@ def sync_students(
             },
         )
 
+        if student.number and (s.number == "00000000" and s.number != student.number):
+            s.number = student.number
+            s.save()
+
         student_map[student.id] = s.pk
 
     return student_map
