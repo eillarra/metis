@@ -43,7 +43,14 @@ def sync_students(
             },
         )
 
-        EmailAddress.objects.get_or_create(user=user, email=email, verified=True, primary=True)
+        EmailAddress.objects.get_or_create(
+            user=user,
+            email=email,
+            defaults={
+                "verified": True,
+                "primary": True,
+            },
+        )
 
         s, _ = Student.objects.get_or_create(
             user=user,
@@ -66,7 +73,7 @@ def sync_students(
     return student_map
 
 
-@db_periodic_task(crontab(hour="*/2", minute="0"))
+@db_periodic_task(crontab(hour="*/2", minute="10"))
 def sync_huisartsen_internships_with_sparta() -> None:
     """Sync huisartsen internships with Sparta."""
     education_code = "geneeskunde"
@@ -128,19 +135,16 @@ def sync_huisartsen_internships_with_sparta() -> None:
                 )
 
 
-@db_periodic_task(crontab(hour="*/2", minute="10"))
+@db_periodic_task(crontab(hour="*/2", minute="0"))
 def sync_huisartsen_students_with_sparta() -> None:
     """Sync huisartsen students with Sparta."""
     metis_bot = User.objects.get(username="metis")
     user_type = ContentType.objects.get_for_model(User)
 
     education_code = "geneeskunde"
-    years_projects = {
-        2024: 8,
-        2025: 14,
-    }
 
-    for year, project_id in years_projects.items():
+    for year in [2024, 2025]:
+        project_id, _, _ = SPARTA_PROJECTS[str(year)]
         deamon = Lacedeamon(education_code, year)
 
         for student in Student.objects.filter(project_id=project_id):
