@@ -139,7 +139,7 @@ class GraphAPI:
             return False, "-", False
 
         token = self._get_token()
-        res = self.session.post(
+        response = self.session.post(
             "https://graph.microsoft.com/v1.0/invitations",
             headers={"Authorization": f"{token.token_type} {token.access_token}"},
             json={
@@ -150,15 +150,17 @@ class GraphAPI:
         )
 
         try:
-            res.raise_for_status()
+            response.raise_for_status()
         except requests.HTTPError as exc:
-            # check for group email error
-            error = res.json().get("error", {})
-            if error.get("code") == "BadRequest" and "Group email address" in error.get("message"):
+            error = response.json().get("error", {})
+            if error.get("code") == "BadRequest" and (
+                "group email address" in (error_msg := error.get("message", "").lower())
+                or "neither accepted nor pending" in error_msg
+            ):
                 raise ValueError(error.get("message")) from exc
             raise exc
 
-        return True, res.json()["invitedUser"]["id"], True
+        return True, response.json()["invitedUser"]["id"], True
 
     @classmethod
     def user_invitation_expired(cls, user: "User") -> bool:
