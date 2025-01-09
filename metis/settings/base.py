@@ -184,14 +184,19 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
+# https://docs.allauth.org/en/latest/account/configuration.html
+
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_AUTHENTICATION_METHOD = "username_email"
+ACCOUNT_PRESERVE_USERNAME_CASING = False
 
-# Social accounts
+# https://docs.allauth.org/en/latest/socialaccount/configuration.html
 
+SOCIALACCOUNT_QUERY_EMAIL = True
 SOCIALACCOUNT_PROVIDERS = {
     "ugent": {
+        "EMAIL_AUTHENTICATION": True,
         "TENANT": os.environ.get("UGENT_TENANT_ID", "organizations"),
     },
 }
