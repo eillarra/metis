@@ -11,9 +11,8 @@ from metis.services.sparta import Lacedeamon
 
 
 SPARTA_PROJECTS = {
-    "2023": (11, 8, 5),
-    "2024": (8, 8, 5),
-    "2025": (14, 8, 5),
+    "2024": (8, 8, 5, 33),
+    "2025": (14, 8, 5, 49),
 }
 
 
@@ -79,7 +78,7 @@ def sync_huisartsen_internships_with_sparta() -> None:
     education_code = "geneeskunde"
 
     for year in [2024, 2025]:
-        project_id, block_id, track_id = SPARTA_PROJECTS[str(year)]
+        project_id, block_id, track_id, period_id = SPARTA_PROJECTS[str(year)]
 
         metis_bot = User.objects.get(username="metis")
         student_map = sync_students(
@@ -100,6 +99,7 @@ def sync_huisartsen_internships_with_sparta() -> None:
             try:
                 obj = Internship.objects.get(
                     project_id=project_id,
+                    period_id=period_id,
                     student_id=student_map[internship.student_id],  # type: ignore
                     status__in=[Internship.PREPLANNING, Internship.CONCEPT, Internship.DEFINITIVE],
                 )
@@ -122,6 +122,7 @@ def sync_huisartsen_internships_with_sparta() -> None:
                 Internship.objects.get_or_create(
                     project_id=project_id,
                     track_id=track_id,
+                    period_id=period_id,
                     student_id=student_map[internship.student_id],  # type: ignore
                     start_date=internship.start_date,
                     end_date=internship.end_date,
@@ -144,7 +145,7 @@ def sync_huisartsen_students_with_sparta() -> None:
     education_code = "geneeskunde"
 
     for year in [2024, 2025]:
-        project_id, _, _ = SPARTA_PROJECTS[str(year)]
+        project_id, _, _, _ = SPARTA_PROJECTS[str(year)]
         deamon = Lacedeamon(education_code, year)
 
         for student in Student.objects.filter(project_id=project_id):
