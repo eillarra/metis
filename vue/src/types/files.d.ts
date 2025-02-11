@@ -22,7 +22,7 @@ interface AutoFile {
   description: string;
   tags: Tags;
   // -----
-  type: string | undefined;
+  type?: string;
 }
 
 interface ProjectDocumentType {

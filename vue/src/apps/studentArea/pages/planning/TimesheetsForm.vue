@@ -67,10 +67,10 @@
             :options="(hr, min) => limitTimeOptions(hr, min, obj.start_time_pm)"
           />
         </div>
-        <div v-if="education?.configuration.timesheets.form" class="q-mt-xl">
+        <div v-if="internshipTimesheetForm" class="q-mt-xl">
           <custom-form-dos
             v-model="obj.data"
-            :form-definition="education.configuration.timesheets.form"
+            :form-definition="internshipTimesheetForm"
             class="q-mt-md"
           />
         </div>
@@ -123,6 +123,14 @@ const props = defineProps<{
 
 const { education } = storeToRefs(useStore());
 const { t } = useI18n();
+
+const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
+  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
+    return timesheet.discipline_id == props.internship.discipline || timesheet.discipline_id === null;
+  }) || null;
+
+  return timesheet?.form || null;
+});
 
 const timesheets = ref<Timesheet[]>([]);
 const date = ref<string | null>(null);

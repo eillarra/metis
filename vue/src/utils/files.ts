@@ -6,7 +6,7 @@ function get_internship_auto_files(education?: EducationTiny, internship?: Inter
   }
 
   const { locale } = useI18n();
-  const files = [];
+  const files: AutoFile[] = [];
 
   files.push({
     url: `/files/i/${internship.uuid}_logboek.pdf`,
@@ -14,9 +14,11 @@ function get_internship_auto_files(education?: EducationTiny, internship?: Inter
     tags: [`_visible:student`],
   });
 
-  if (education.configuration.timesheets.template) {
-    const timesheets_config = education.configuration.timesheets;
+  const timesheets_config: TimesheetsConfig | null = education.configuration.timesheets.find((timesheet) => {
+    return timesheet.discipline_id == internship.discipline || timesheet.discipline_id === null;
+  }) || null;
 
+  if (timesheets_config && timesheets_config.template) {
     if (role && (role == '__all__' || timesheets_config.visible.includes(role))) {
       files.push({
         url: `/files/i/${internship.uuid}_${timesheets_config.code}.pdf`,

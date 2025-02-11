@@ -32,6 +32,7 @@ interface TimesheetsConfig {
   template: string | null;
   visible: string[];
   form: CustomFormDefinition | null;
+  discipline_id: number | null;
 }
 
 interface EducationConfig {
@@ -44,5 +45,5 @@ interface EducationConfig {
 
   places: PlacesConfig;
   students: StudentsConfig;
-  timesheets: TimesheetsConfig;
+  timesheets: TimesheetsConfig[];
 }

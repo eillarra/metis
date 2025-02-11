@@ -88,6 +88,10 @@ class TimesheetsConfig(BaseModel):
         default=["office"],
         description="The roles that can see the extra downloadable document: student, place, office",
     )
+    discipline_id: int | None = Field(
+        default=None,
+        description="The discipline ID to use for the timesheets form (if None, it will be used for all disciplines)",
+    )
 
 
 class EducationConfig(BaseModel):
@@ -129,9 +133,9 @@ class EducationConfig(BaseModel):
         default_factory=StudentsConfig,
         description="Extra configuration for students",
     )
-    timesheets: TimesheetsConfig = Field(
-        default_factory=TimesheetsConfig,
-        description="Extra configuration for timesheets form",
+    timesheets: list[TimesheetsConfig] = Field(
+        default_factory=list,
+        description="Extra configuration for timesheets",
     )
 
     place_contact_is_staff: bool = Field(  # TODO: this should be replaced by another solution
@@ -155,8 +159,8 @@ class ProjectConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
 
-    timesheets: TimesheetsConfig = Field(
-        default_factory=TimesheetsConfig,
+    timesheets: list[TimesheetsConfig] = Field(
+        default_factory=list,
         description="Extra configuration for timesheets form",
     )
 

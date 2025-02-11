@@ -31,7 +31,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="internshipTimesheetForm">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -117,7 +117,7 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration.timesheets.form ? $t('logbook') : undefined"
+            :custom-title="internshipTimesheetForm ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="evaluations">
@@ -228,6 +228,13 @@ const projectName = computed<string>(() => (project.value ? project.value.name :
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name || ''} (${obj.value.Discipline?.name})`,
 );
+const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
+  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
+    return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
+  }) || null;
+
+  return timesheet?.form || null;
+});
 const hasStarted = computed<boolean>(() => {
   if (!obj.value.start_date) return false;
   return new Date(obj.value.start_date) <= new Date();

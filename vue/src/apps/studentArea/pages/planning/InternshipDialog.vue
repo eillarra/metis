@@ -19,7 +19,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheet" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="internshipTimesheetForm">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -51,7 +51,7 @@
           <q-item-section avatar>
             <q-icon :name="iconTimesheetAdd" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</q-item-section>
+          <q-item-section v-if="internshipTimesheetForm">{{ $t('logbook') }}</q-item-section>
           <q-item-section v-else>{{ $t('timesheet', 9) }}</q-item-section>
         </q-item>
         <q-item
@@ -171,7 +171,7 @@
         <q-tab-panel name="timesheets">
           <timesheets-view
             :internship="obj"
-            :custom-title="education?.configuration.timesheets.form ? $t('logbook') : undefined"
+            :custom-title="internshipTimesheetForm ? $t('logbook') : undefined"
           />
         </q-tab-panel>
         <q-tab-panel name="absences">
@@ -197,7 +197,7 @@
         <q-tab-panel name="timesheetsForm">
           <div class="row q-col-gutter-sm q-mb-lg">
             <h4 class="col-12 col-md-3 q-mt-none q-mb-none">
-              <span v-if="education?.configuration.timesheets.form">{{ $t('logbook') }}</span>
+              <span v-if="internshipTimesheetForm">{{ $t('logbook') }}</span>
               <span v-else>{{ $t('form.timesheet.title') }}</span>
             </h4>
           </div>
@@ -274,6 +274,13 @@ const tab = ref<string>('info');
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name} (${obj.value.Discipline?.name})`,
 );
+const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
+  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
+    return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
+  }) || null;
+
+  return timesheet?.form || null;
+});
 
 const autoFiles = computed<AutoFile[]>(() => {
   return get_internship_auto_files(education.value as EducationTiny, obj.value, 'student');
