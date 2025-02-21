@@ -36,6 +36,7 @@ export default {
   admin: 'Admin | Admins',
   allocation: 'Allocation | Allocations',
   availability: 'Availability',
+  break: 'Break | Breaks',
   contact: 'Contact | Contacts',
   contact_only: 'Only a contact',
   discipline: 'Discipline | Disciplines',

@@ -35,6 +35,7 @@ export default {
   admin: 'Beheerder | Beheerders',
   allocation: 'Toewijzing | Toewijzingen',
   availability: 'Beschikbaarheid',
+  break: 'Pauze | Pauzes',
   contact: 'Contact | Contacten',
   contact_only: 'Enkel een contactpersoon',
   discipline: 'Discipline | Disciplines',

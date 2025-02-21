@@ -53,9 +53,12 @@ const props = defineProps<{
 // --
 const page = usePage();
 const formDefinition = computed<CustomFormDefinition | null>(() => {
-  const timesheet = (page.props.education as Education).configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == (props.obj.internship_discipline_id || null) || timesheet.discipline_id === null;
-  }) || null;
+  const timesheet =
+    (page.props.education as Education).configuration.timesheets.find((timesheet) => {
+      return (
+        timesheet.discipline_id == (props.obj.internship_discipline_id || null) || timesheet.discipline_id === null
+      );
+    }) || null;
 
   return timesheet?.form || null;
 });

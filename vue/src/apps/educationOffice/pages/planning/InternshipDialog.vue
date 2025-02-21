@@ -117,6 +117,11 @@
                   <date-select v-model="obj.end_date" :label="$t('field.end_date')" clearable class="col-12 col-md" />
                 </div>
               </div>
+              <breaks-list
+                v-model="obj.breaks"
+                :internship-start-date="obj.start_date"
+                :internship-end-date="obj.end_date"
+              />
             </div>
             <div class="col-12 col-md">
               <place-box :place="obj.Place as Place"></place-box>
@@ -130,10 +135,7 @@
           <supervisors-view editable :obj="obj" @update:obj="(obj: Internship) => updateObj(obj)" />
         </q-tab-panel>
         <q-tab-panel name="timesheets">
-          <timesheets-view
-            :internship="obj"
-            :custom-title="internshipTimesheetForm ? $t('logbook') : undefined"
-          />
+          <timesheets-view :internship="obj" :custom-title="internshipTimesheetForm ? $t('logbook') : undefined" />
         </q-tab-panel>
         <q-tab-panel name="evaluations">
           <evaluations-view :internship="obj" show-points />
@@ -210,6 +212,7 @@ import RemarksView from '@/components/rel/RemarksView.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
+import BreaksList from '../../components/BreaksList.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
 import SupervisorsView from '../../components/SupervisorsView.vue';
 import InternshipActions from './InternshipActions.vue';
@@ -246,9 +249,10 @@ const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name || ''} (${obj.value.Discipline?.name})`,
 );
 const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
-  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
-  }) || null;
+  const timesheet =
+    education.value?.configuration.timesheets.find((timesheet) => {
+      return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
+    }) || null;
 
   return timesheet?.form || null;
 });

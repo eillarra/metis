@@ -14,9 +14,10 @@ function get_internship_auto_files(education?: EducationTiny, internship?: Inter
     tags: [`_visible:student`],
   });
 
-  const timesheets_config: TimesheetsConfig | null = education.configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == internship.discipline || timesheet.discipline_id === null;
-  }) || null;
+  const timesheets_config: TimesheetsConfig | null =
+    education.configuration.timesheets.find((timesheet) => {
+      return timesheet.discipline_id == internship.discipline || timesheet.discipline_id === null;
+    }) || null;
 
   if (timesheets_config && timesheets_config.template) {
     if (role && (role == '__all__' || timesheets_config.visible.includes(role))) {

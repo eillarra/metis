@@ -169,10 +169,7 @@
           <evaluations-form :internship="obj" as-self-evaluation />
         </q-tab-panel>
         <q-tab-panel name="timesheets">
-          <timesheets-view
-            :internship="obj"
-            :custom-title="internshipTimesheetForm ? $t('logbook') : undefined"
-          />
+          <timesheets-view :internship="obj" :custom-title="internshipTimesheetForm ? $t('logbook') : undefined" />
         </q-tab-panel>
         <q-tab-panel name="absences">
           <files-view
@@ -275,9 +272,10 @@ const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name} (${obj.value.Discipline?.name})`,
 );
 const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
-  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
-  }) || null;
+  const timesheet =
+    education.value?.configuration.timesheets.find((timesheet) => {
+      return timesheet.discipline_id == obj.value.discipline || timesheet.discipline_id === null;
+    }) || null;
 
   return timesheet?.form || null;
 });

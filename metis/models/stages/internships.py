@@ -12,6 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from pydantic import BaseModel as PydanticBaseModel
+from pydantic import ConfigDict, RootModel, field_validator, model_validator
+from pydantic import ValidationError as PydanticValidationError
 
 from metis.utils.dates import minutes_to_hm, sum_times
 
@@ -29,6 +32,37 @@ if TYPE_CHECKING:
     from .programs import Program
 
 
+class InternshipBreak(PydanticBaseModel):
+    """A break in an internship."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    start_date: date
+    end_date: date
+
+    @field_validator("start_date", "end_date")
+    def validate_date(cls, value: date | str) -> date:
+        """If we get a string, convert it to a date."""
+        if isinstance(value, str):
+            return datetime.strptime(value, "%Y-%m-%d").date()
+        return value
+
+    @model_validator(mode="after")
+    def check_dates(self) -> "InternshipBreak":  # noqa: D102
+        if self.start_date > self.end_date:
+            raise ValueError("The start date should be before the end date.")
+        return self
+
+
+class InternshipBreaks(RootModel):
+    """A list of breaks in an internship."""
+
+    root: list[InternshipBreak]
+
+    def __iter__(self):
+        return iter(self.root)
+
+
 class EvaluationPeriod(NamedTuple):
     """A named tuple for an evaluation period."""
 
@@ -44,6 +78,13 @@ class EvaluationPeriod(NamedTuple):
     def number(self) -> int:
         """Get the number of the evaluation period."""
         return self.intermediate
+
+
+class InternshipDatePeriod(NamedTuple):
+    """A named tuple for an internship time period."""
+
+    start_date: date
+    end_date: date
 
 
 def get_cached_evaluation_form(
@@ -79,76 +120,233 @@ def get_cached_evaluation_form(
     return evaluation_form
 
 
-def get_evaluation_periods(start_date: date, end_date: date, intermediates: int = 0) -> list[EvaluationPeriod]:
-    """Get the evaluation periods based on the start and end date of the internship and a number of intermediates.
+def get_actual_internship_periods(
+    start_date: date, end_date: date, breaks: list[InternshipBreak]
+) -> list[InternshipDatePeriod]:
+    """Get the actual internship periods based on the start and end date and breaks.
 
-    If there are no intermediates, only a final evaluation is returned.
-    Evaluation periods are calculated as follows:
-    - first evaluation: starts at the start of the internship, ends a day before next one (if exists) starts
-    - intermediate evaluations: start a day after the previous one ends, ends a day before next one starts
-    - final evaluation: starts a day after the last intermediate ends, ends a month after the end of the internship
+    If we know start and end dates, and we have breaks, we return a list of date periods.
+    E.g. if we start on 2023-01-01 and end on 2023-06-30, with a break from 2023-03-01 to 2023-03-15,
+    we return two date periods:
+    - from 2023-01-01 to 2023-02-28
+    - from 2023-03-16 to 2023-06-30
 
     :param start_date: The start date of the internship.
     :param end_date: The end date of the internship.
+    :param breaks: A list of breaks in the internship.
+    :returns: A list of InternshipDatePeriod tuples with the start and end date of the internship periods.
+    """
+    if isinstance(start_date, datetime):
+        start_date = start_date.date()
+    if isinstance(end_date, datetime):
+        end_date = end_date.date()
+
+    if not breaks:
+        return [InternshipDatePeriod(start_date=start_date, end_date=end_date)]
+
+    try:
+        validated_breaks_model = InternshipBreaks.model_validate(breaks)
+        breaks_list = sorted(validated_breaks_model.root, key=lambda b: b.start_date)
+    except (TypeError, PydanticValidationError) as exc:
+        raise ValidationError("Breaks should be a list of objects with start_date and end_date.") from exc
+
+    periods = []
+    current_period_start_date = start_date
+
+    for break_item in breaks_list:
+        if break_item.start_date > current_period_start_date:
+            segment_end_date = break_item.start_date - timedelta(days=1)
+            if segment_end_date >= current_period_start_date:
+                periods.append(InternshipDatePeriod(start_date=current_period_start_date, end_date=segment_end_date))
+        current_period_start_date = max(current_period_start_date, break_item.end_date + timedelta(days=1))
+
+    if current_period_start_date <= end_date:
+        periods.append(InternshipDatePeriod(start_date=current_period_start_date, end_date=end_date))
+
+    return periods
+
+
+def get_evaluation_periods(
+    start_date: date, end_date: date, intermediates: int = 0, breaks: list[InternshipBreak] | None = None
+) -> list[EvaluationPeriod]:
+    """Get the evaluation periods based on the start and end date of the internship and a number of intermediates.
+
+    Smart logic:
+    1. Skip first 7 days (acclimatization)
+    2. Get all workable days (excluding breaks)
+    3. If multiple actual periods exist, distribute evaluations proportionally
+    4. Calculate official deadlines
+    5. Create evaluation periods around deadlines (+/- 4 days)
+
+    :param start_date: The nominal start date of the internship.
+    :param end_date: The nominal end date of the internship.
     :param intermediates: The number of intermediate evaluations.
+    :param breaks: A list of breaks in the internship.
     :returns: A list of EvaluationPeriod tuples with the start and end date of the evaluation periods.
     """
-    full_duration = (end_date - start_date).days
-    evaluation_periods = []
-    grace_period = 14 if full_duration > 60 and intermediates < 2 else 7
+    grace_period_days = 4
+    raw_breaks = breaks or []
 
-    # for each evaluation, get the start and end date
-    if intermediates > 0:
-        evaluation_block = (end_date - start_date).days // (intermediates + 1)
-        evaluation_deadlines = [start_date + timedelta(days=(evaluation_block * i)) for i in range(intermediates + 1)]
-        evaluation_dates = [
-            start_date + timedelta(days=(evaluation_block * i) + grace_period) for i in range(intermediates + 1)
-        ]
+    # Get actual internship periods (excluding breaks)
+    actual_periods = get_actual_internship_periods(start_date, end_date, raw_breaks)
+    if not actual_periods:
+        return []
 
-        for i in range(intermediates):
-            start_at = timezone.make_aware(
-                datetime.combine(evaluation_deadlines[i], time(6, 0)),
-                timezone.get_current_timezone(),
-            )
-            end_at = timezone.make_aware(
-                datetime.combine(evaluation_dates[i + 1] - timedelta(days=1), time(23, 59)),
-                timezone.get_current_timezone(),
-            )
+    # Get workable days (skip first 7 days for acclimatization)
+    first_workable_day = actual_periods[0].start_date + timedelta(days=7)
+    workable_days = _get_workable_days(actual_periods, first_workable_day)
 
-            evaluation_periods.append(
-                EvaluationPeriod(
-                    intermediate=i + 1,
-                    start_at=start_at,
-                    end_at=end_at,
-                    official_deadline=evaluation_deadlines[i + 1],
-                )
-            )
+    if not workable_days:
+        return []
 
-    # add the final evaluation
-    final_start = (
-        evaluation_periods[-1][2] + timedelta(days=1)
-        if intermediates > 0
-        else start_date + timedelta(days=grace_period)
-    )
-    final_end = end_date + timedelta(days=grace_period)
+    total_evaluations = intermediates + 1  # intermediates + final
 
-    final_at = timezone.make_aware(
-        datetime.combine(final_start, time(6, 0)),
-        timezone.get_current_timezone(),
-    )
-    end_at = timezone.make_aware(
-        datetime.combine(final_end, time(23, 59)),
-        timezone.get_current_timezone(),
-    )
-
-    evaluation_periods.append(
-        EvaluationPeriod(
-            intermediate=0,
-            start_at=final_at,
-            end_at=end_at,
-            official_deadline=end_date,
+    # If multiple periods with significant breaks, distribute evaluations proportionally
+    if len(actual_periods) > 1:
+        return _distribute_evaluations_across_periods(
+            actual_periods, workable_days, first_workable_day, intermediates, grace_period_days
         )
+
+    # Single period logic (original simple approach)
+    block_size = len(workable_days) // total_evaluations
+
+    if block_size == 0:
+        # Not enough days for multiple evaluations, just return final
+        deadline = workable_days[-1]
+        period_start = deadline - timedelta(days=grace_period_days)
+        period_end = deadline + timedelta(days=grace_period_days)
+        return [_create_evaluation_period(0, period_start, period_end, deadline)]
+
+    evaluation_periods = []
+
+    # Create intermediate evaluations
+    for i in range(intermediates):
+        deadline_idx = (i + 1) * block_size - 1
+        deadline = workable_days[min(deadline_idx, len(workable_days) - 1)]
+
+        # All intermediates: deadline ± 4 days
+        period_start = deadline - timedelta(days=grace_period_days)
+        period_end = deadline + timedelta(days=grace_period_days)
+
+        evaluation_periods.append(_create_evaluation_period(i + 1, period_start, period_end, deadline))
+
+    # Create final evaluation
+    final_deadline = workable_days[-1]
+    final_start = final_deadline - timedelta(days=grace_period_days)
+    final_end = final_deadline + timedelta(days=grace_period_days)
+    evaluation_periods.append(_create_evaluation_period(0, final_start, final_end, final_deadline))
+
+    return evaluation_periods
+
+
+def _get_workable_days(actual_periods: list[InternshipDatePeriod], first_workable_day: date) -> list[date]:
+    """Get all workable days after acclimatization period."""
+    workable_days = []
+    for period in actual_periods:
+        current_day = period.start_date
+        while current_day <= period.end_date:
+            if current_day >= first_workable_day:
+                workable_days.append(current_day)
+            current_day += timedelta(days=1)
+    return workable_days
+
+
+def _create_evaluation_period(intermediate: int, start_date: date, end_date: date, deadline: date) -> EvaluationPeriod:
+    """Create an EvaluationPeriod with timezone-aware datetimes."""
+    start_at = timezone.make_aware(datetime.combine(start_date, time(6, 0)), timezone.get_current_timezone())
+    end_at = timezone.make_aware(datetime.combine(end_date, time(23, 59)), timezone.get_current_timezone())
+    return EvaluationPeriod(
+        intermediate=intermediate,
+        start_at=start_at,
+        end_at=end_at,
+        official_deadline=deadline,
     )
+
+
+def _distribute_evaluations_across_periods(
+    actual_periods: list[InternshipDatePeriod],
+    workable_days: list[date],
+    first_workable_day: date,
+    intermediates: int,
+    grace_period_days: int,
+) -> list[EvaluationPeriod]:
+    """Distribute evaluations proportionally across multiple internship periods."""
+    # Calculate workable days for each period
+    period_workable_days = []
+    total_workable_days = len(workable_days)
+
+    for period in actual_periods:
+        period_days = []
+        current_day = max(period.start_date, first_workable_day)
+        while current_day <= period.end_date:
+            if current_day in workable_days:
+                period_days.append(current_day)
+            current_day += timedelta(days=1)
+        period_workable_days.append(period_days)
+
+    # Calculate how many evaluations each period should get (proportionally)
+    total_evaluations = intermediates + 1  # intermediates + final
+    period_evaluations = []
+
+    for i, period_days in enumerate(period_workable_days):
+        if not period_days:
+            period_evaluations.append(0)
+            continue
+
+        # Calculate proportion of total workable days in this period
+        proportion = len(period_days) / total_workable_days
+
+        # Allocate evaluations proportionally
+        if i == len(period_workable_days) - 1:  # Last period gets remaining evaluations
+            remaining = total_evaluations - sum(period_evaluations)
+            period_evaluations.append(max(1, remaining))  # At least final evaluation
+        else:
+            allocated = max(0, round(proportion * total_evaluations))
+            period_evaluations.append(allocated)
+
+    # Ensure we have at least the final evaluation
+    if sum(period_evaluations) == 0:
+        period_evaluations[-1] = 1
+
+    # Generate evaluation periods for each period
+    evaluation_periods = []
+    intermediate_counter = 1
+
+    for period_idx, (period_days, num_evals) in enumerate(zip(period_workable_days, period_evaluations, strict=True)):
+        if num_evals == 0 or not period_days:
+            continue
+
+        is_last_period = period_idx == len(period_workable_days) - 1
+
+        if num_evals == 1 and is_last_period:
+            # Only final evaluation in this period
+            deadline = period_days[-1]
+            period_start = deadline - timedelta(days=grace_period_days)
+            period_end = deadline + timedelta(days=grace_period_days)
+            evaluation_periods.append(_create_evaluation_period(0, period_start, period_end, deadline))
+        else:
+            # Distribute evaluations within this period
+            block_size = len(period_days) // num_evals
+
+            for i in range(num_evals):
+                deadline_idx = (i + 1) * block_size - 1
+                if i == num_evals - 1:  # Last evaluation in period
+                    deadline_idx = len(period_days) - 1
+
+                deadline = period_days[min(deadline_idx, len(period_days) - 1)]
+                period_start = deadline - timedelta(days=grace_period_days)
+                period_end = deadline + timedelta(days=grace_period_days)
+
+                # Determine if this is intermediate or final
+                if is_last_period and i == num_evals - 1:
+                    # Final evaluation
+                    evaluation_periods.append(_create_evaluation_period(0, period_start, period_end, deadline))
+                else:
+                    # Intermediate evaluation
+                    evaluation_periods.append(
+                        _create_evaluation_period(intermediate_counter, period_start, period_end, deadline)
+                    )
+                    intermediate_counter += 1
 
     return evaluation_periods
 
@@ -213,7 +411,7 @@ def get_remaining_discipline_constraints(obj: "Internship") -> list[dict]:
     # check internship contraints
 
     if obj.track:
-        for constraint in obj.track.constraints.all():
+        for constraint in obj.track.constraints.all():  # type: ignore
             constraint_discipline_ids = list(constraint.disciplines.values_list("id", flat=True))
             remaining_min_count = constraint.min_count
             remaining_max_count = constraint.max_count or math.inf
@@ -235,6 +433,30 @@ def get_remaining_discipline_constraints(obj: "Internship") -> list[dict]:
             remaining_constraints.append(remaining_constraint)
 
     return remaining_constraints
+
+
+def validate_breaks(obj: "Internship") -> None:
+    """Validate the breaks for an internship.
+
+    This function checks whether the breaks are valid for the given internship.
+    Raises a ValidationError if the breaks are invalid.
+
+    :param obj: An instance of the Internship class.
+    :raises ValidationError: If the breaks are invalid
+    """
+    try:
+        breaks = InternshipBreaks.model_validate(obj.breaks)
+    except (TypeError, PydanticValidationError) as exc:
+        raise ValidationError("Breaks should be a list of objects with start_date and end_date.") from exc
+
+    start_date = (
+        obj.start_date if isinstance(obj.start_date, date) else datetime.strptime(obj.start_date, "%Y-%m-%d").date()
+    )
+    end_date = obj.end_date if isinstance(obj.end_date, date) else datetime.strptime(obj.end_date, "%Y-%m-%d").date()
+
+    for break_ in breaks:
+        if break_.start_date < start_date or break_.end_date > end_date:
+            raise ValidationError("Breaks should be within the start and end date of the internship.")
 
 
 def validate_discipline_choice(obj: "Internship") -> None:
@@ -294,6 +516,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     )
     start_date = models.DateField()
     end_date = models.DateField()
+    breaks = models.JSONField(default=list)
     is_approved = models.BooleanField(default=False)
 
     discipline = models.ForeignKey("metis.Discipline", related_name="internships", null=True, on_delete=models.SET_NULL)
@@ -333,7 +556,9 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         if not self.project_place and self.status != self.PREPLANNING:
             raise ValidationError("A place is required if the internship is not in preplanning status.")
 
+        validate_breaks(self)
         validate_discipline_choice(self)
+
         return super().clean()
 
     def save(self, *args, **kwargs) -> None:
@@ -379,8 +604,8 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     def can_be_viewed_by(self, user) -> bool:
         """Check if the user can view this internship."""
         return (
-            self.student.user == user
-            or self.mentors.filter(user=user).exists()
+            self.student.user == user  # type: ignore
+            or self.mentors.filter(user=user).exists()  # type: ignore
             or (self.place.can_be_managed_by(user) if self.place else False)
         )
 
@@ -388,6 +613,11 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     def is_active(self) -> bool:
         """A boolean indicating whether the internship is active or not."""
         return self.start_date <= timezone.localtime().date() <= self.end_date
+
+    @property
+    def actual_dates(self) -> list[InternshipDatePeriod]:
+        """Get the actual date periods of the internship, taking into account breaks."""
+        return get_actual_internship_periods(self.start_date, self.end_date, self.breaks)
 
     @property
     def block_name(self) -> str:
@@ -458,10 +688,10 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
 
         :returns: A QuerySet of Discipline objects.
         """
-        program_disciplines = self.period.program_internship.get_available_disciplines()
-
-        if program_disciplines.count() > 0:
-            return program_disciplines
+        if self.period and self.period.program_internship:
+            program_disciplines = self.period.program_internship.get_available_disciplines()
+            if program_disciplines.exists():
+                return program_disciplines
 
         return self.track.get_available_disciplines() if self.track else Discipline.objects.none()
 
@@ -494,7 +724,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     def get_evaluation_periods(self, evaluation_form: "EvaluationForm") -> list[EvaluationPeriod]:
         """Get the evaluation periods for the internship."""
         return get_evaluation_periods(
-            self.start_date, self.end_date, evaluation_form.definition["intermediate_evaluations"]
+            self.start_date, self.end_date, evaluation_form.definition["intermediate_evaluations"], self.breaks
         )
 
     def get_total_minutes(self, *, approved_only: bool = False) -> int:

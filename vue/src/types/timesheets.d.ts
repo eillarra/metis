@@ -8,6 +8,6 @@ interface Timesheet extends ApiObject {
   is_approved: boolean;
   data: CustomFormData;
   // -----
-  internship_discipline_id?: number;  // we have this to use it on pup-up
+  internship_discipline_id?: number; // we have this to use it on pup-up
   __reapprove?: boolean;
 }

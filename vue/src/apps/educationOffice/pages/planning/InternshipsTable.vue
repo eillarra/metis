@@ -139,6 +139,12 @@ const allColumns = [
     autoWidth: true,
   },
   {
+    name: 'has_breaks',
+    field: 'has_breaks',
+    label: t('break', 9),
+    align: 'center',
+  },
+  {
     name: 'has_mentors',
     field: 'has_mentors',
     label: t('mentor', 9),
@@ -194,6 +200,7 @@ const rows = computed(() => {
       start_date: obj.start_date,
       end_date: obj.end_date,
       has_mentors: obj.mentors.filter((mentor: Mentor) => mentor.user.last_login).length > 0,
+      has_breaks: obj.breaks.length > 0,
       is_approved: obj.is_approved,
     };
   });

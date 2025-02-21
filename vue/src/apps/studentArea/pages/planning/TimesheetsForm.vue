@@ -68,11 +68,7 @@
           />
         </div>
         <div v-if="internshipTimesheetForm" class="q-mt-xl">
-          <custom-form-dos
-            v-model="obj.data"
-            :form-definition="internshipTimesheetForm"
-            class="q-mt-md"
-          />
+          <custom-form-dos v-model="obj.data" :form-definition="internshipTimesheetForm" class="q-mt-md" />
         </div>
         <q-btn
           unelevated
@@ -125,9 +121,10 @@ const { education } = storeToRefs(useStore());
 const { t } = useI18n();
 
 const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
-  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == props.internship.discipline || timesheet.discipline_id === null;
-  }) || null;
+  const timesheet =
+    education.value?.configuration.timesheets.find((timesheet) => {
+      return timesheet.discipline_id == props.internship.discipline || timesheet.discipline_id === null;
+    }) || null;
 
   return timesheet?.form || null;
 });

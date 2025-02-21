@@ -38,6 +38,7 @@ def s3_storage(aws_credentials):
     )
 
 
+@pytest.mark.skip(reason="This test requires a real S3 bucket.")
 def test_delete_s3_object(s3_client):
     """Test that an object is deleted from S3."""
     delete_s3_object("test-file.txt")

@@ -95,9 +95,10 @@ const dialogVisible = ref(false);
 const acceptanceChecked = ref(false);
 
 const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
-  const timesheet = education.value?.configuration.timesheets.find((timesheet) => {
-    return timesheet.discipline_id == props.internship.discipline || timesheet.discipline_id === null;
-  }) || null;
+  const timesheet =
+    education.value?.configuration.timesheets.find((timesheet) => {
+      return timesheet.discipline_id == props.internship.discipline || timesheet.discipline_id === null;
+    }) || null;
 
   return timesheet?.form || null;
 });

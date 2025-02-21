@@ -1,14 +1,18 @@
-import datetime
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from pydantic import BaseModel as PydanticBaseModel
+from pydantic import ConfigDict, RootModel, field_validator, model_validator
+from pydantic import ValidationError as PydanticValidationError
 
 from metis.services.configurator import ProjectConfig, validate_project_configuration
 
 from ..base import BaseModel
 from ..rel import FilesMixin, TextEntriesMixin
+from ..rel.files import FilesMixin
 
 
 if TYPE_CHECKING:
@@ -18,7 +22,64 @@ if TYPE_CHECKING:
     from .students import Student
 
 
+class PeriodBreak(PydanticBaseModel):
+    """A break in an internship period."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    start_date: date
+    end_date: date
+
+    @field_validator("start_date", "end_date")
+    def validate_date(cls, value: date | str) -> date:
+        """If we get a string, convert it to a date."""
+        if isinstance(value, str):
+            return datetime.strptime(value, "%Y-%m-%d").date()
+        return value
+
+    @model_validator(mode="after")
+    def check_dates(self) -> "PeriodBreak":  # noqa: D102
+        if self.start_date > self.end_date:
+            raise ValueError("The start date should be before the end date.")
+        return self
+
+
+class PeriodBreaks(RootModel):
+    """A list of breaks in an internship."""
+
+    root: list[PeriodBreak]
+
+    def __iter__(self):
+        return iter(self.root)
+
+
+def validate_breaks(obj: "Period") -> None:
+    """Validate the breaks for a Period.
+
+    This function checks whether the breaks are valid for the given period.
+    Raises a ValidationError if the breaks are invalid.
+
+    :param obj: An instance of the Internship class.
+    :raises ValidationError: If the breaks are invalid
+    """
+    try:
+        breaks = PeriodBreaks.model_validate(obj.breaks)
+    except (TypeError, PydanticValidationError) as exc:
+        raise ValidationError("Breaks should be a list of objects with start_date and end_date.") from exc
+
+    start_date = (
+        obj.start_date if isinstance(obj.start_date, date) else datetime.strptime(obj.start_date, "%Y-%m-%d").date()
+    )
+    end_date = obj.end_date if isinstance(obj.end_date, date) else datetime.strptime(obj.end_date, "%Y-%m-%d").date()
+
+    for break_ in breaks:
+        if break_.start_date < start_date or break_.end_date > end_date:
+            raise ValidationError("Breaks should be within the start and end date of the internship.")
+
+
 class ProjectManager(models.Manager):
+    """Custom manager for the Project model."""
+
     def get_queryset(self, *, prefetch_related: bool = False):
         if prefetch_related:
             return (
@@ -98,15 +159,15 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
             return self.name
 
     @property
-    def start_date(self) -> datetime.date:
+    def start_date(self) -> date:
         return self.periods.first().start_date
 
     @property
-    def end_date(self) -> datetime.date:
+    def end_date(self) -> date:
         return self.periods.last().end_date
 
     @property
-    def duration(self) -> datetime.timedelta:
+    def duration(self) -> timedelta:
         return self.end_at - self.start_at
 
     @property
@@ -155,6 +216,7 @@ class Period(BaseModel):
     name = models.CharField(max_length=240)
     start_date = models.DateField()
     end_date = models.DateField()
+    breaks = models.JSONField(default=list)
 
     class Meta:
         db_table = "metis_project_periods"
@@ -166,6 +228,8 @@ class Period(BaseModel):
             raise ValidationError("Start date must be before end date.")
         if self.program_internship.block.program != self.project.program:
             raise ValidationError("Choose a program internship from the project program")
+
+        validate_breaks(self)
 
         return super().clean()
 

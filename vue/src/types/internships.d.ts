@@ -1,3 +1,9 @@
+interface InternshipBreak {
+  start_date: string;
+  end_date: string;
+  id?: number; // Optional ID for existing breaks
+}
+
 interface Internship extends ApiObject {
   self: ApiEndpoint;
   rel_absences: ApiEndpoint;
@@ -20,6 +26,7 @@ interface Internship extends ApiObject {
   updated_at: string;
   updated_by: UserTiny | null;
   tags: Tags;
+  breaks: InternshipBreak[];
   // -----
   evaluation_periods?: [number, string, string, string][];
   // -----
