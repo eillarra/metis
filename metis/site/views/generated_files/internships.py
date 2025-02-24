@@ -51,7 +51,11 @@ class InternshipPdfBaseView(View):
         """Get a response with an PDF file for the internship."""
         timesheets_config = self.get_custom_timesheets_config()
 
-        if timesheets_config["template"] and timesheets_config["code"] == self.kwargs.get("template_code"):
+        if (
+            timesheets_config
+            and timesheets_config["template"]
+            and timesheets_config["code"] == self.kwargs.get("template_code")
+        ):
             # TODO: use timesheets_config.get("visible", [])) to check access more granularly
             context = {
                 **process_extra_context(self.get_object(), timesheets_config),
