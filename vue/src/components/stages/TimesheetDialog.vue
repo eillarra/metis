@@ -46,14 +46,18 @@ import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 
 import { iconTimesheet } from '@/icons';
 
-defineProps<{
+const props = defineProps<{
   obj: Timesheet;
 }>();
 
 // --
 const page = usePage();
-const formDefinition = computed<CustomFormDefinition | null>(
-  () => (page.props.education as Education).configuration.timesheets.form || null,
-);
+const formDefinition = computed<CustomFormDefinition | null>(() => {
+  const timesheet = (page.props.education as Education).configuration.timesheets.find((timesheet) => {
+    return timesheet.discipline_id == (props.obj.internship_discipline_id || null) || timesheet.discipline_id === null;
+  }) || null;
+
+  return timesheet?.form || null;
+});
 // --
 </script>

@@ -235,7 +235,10 @@ function reset() {
 
 function fetchTimesheets() {
   api.get(props.internship.rel_timesheets).then((response) => {
-    timesheets.value = response.data as Timesheet[];
+    timesheets.value = response.data.map((obj) => ({
+      ...obj,
+      internship_discipline_id: props.internship.discipline,
+    })) as Timesheet[];
   });
 }
 
