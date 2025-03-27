@@ -82,6 +82,7 @@ class EvaluationForm(BaseModel):
     with_global_score: bool = True
     with_global_remarks: bool = True
     final_score_strategy: FinalScoreStrategy = FinalScoreStrategy.AVERAGE_ITEMS
+    final_score_normalization: int = 100
 
     @field_validator("scores")
     def validate_scores(cls, v):

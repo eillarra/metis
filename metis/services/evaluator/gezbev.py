@@ -6,11 +6,14 @@ class GezbevEvaluator(Evaluator):
     """Evaluator for Gezbev."""
 
     education_code = "gezbev"
-    default_scale = 45
+    default_score_normalization = 45
 
-    def get_scale(self) -> int:
+    def get_score(self) -> int:
         """Return the scale for the evaluation form."""
-        return self.default_scale
+        if not self.evaluation_form:
+            return self.default_score_normalization
+
+        return self.evaluation_form.definition["final_score_normalization"]
 
     def evaluate(self) -> float | None:
         """Evaluate the model on the given data.
@@ -50,7 +53,7 @@ class GezbevEvaluator(Evaluator):
                         max_points += max_score
                         points += p
 
-            return round((points / max_points) * self.get_scale(), 2)
+            return round((points / max_points) * self.get_score(), 2)
 
         # FinalScoreStrategy.AVERAGE_SECTIONS_FIRST
 
@@ -73,7 +76,7 @@ class GezbevEvaluator(Evaluator):
 
                 section_scores[section["code"]] = round((section_points / section_max_points) * 20, 2)
 
-            return round((sum(section_scores.values()) / (len(section_scores) * 20)) * self.get_scale(), 2)
+            return round((sum(section_scores.values()) / (len(section_scores) * 20)) * self.get_score(), 2)
 
         # default to None if the strategy is not implemented
 
