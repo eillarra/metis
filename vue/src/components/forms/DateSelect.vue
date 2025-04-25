@@ -7,11 +7,19 @@
     class="cursor-pointer"
     :disable="disable"
     :readonly="readonly"
+    :clearable="false"
   >
     <template #control>
       <span>{{ text }}</span>
     </template>
     <template #append v-if="!readonly">
+      <q-icon
+        v-if="clearable && mutable"
+        @click.stop.prevent="mutable = null"
+        :name="iconClear"
+        class="q-mx-xs"
+        color="grey"
+      />
       <q-icon
         ref="calendarBtn"
         :name="calendarType == 'time' ? iconTime : iconCalendarRange"
@@ -31,7 +39,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 
-import { iconCalendarRange, iconTime } from '@/icons';
+import { iconCalendarRange, iconClear, iconTime } from '@/icons';
 
 const emit = defineEmits(['update:modelValue']);
 
@@ -42,6 +50,7 @@ const props = defineProps<{
   options?: (hr: number, min: number | null, sec: number | null) => boolean | null | undefined;
   disable?: boolean;
   readonly?: boolean;
+  clearable?: boolean;
 }>();
 
 const calendarBtn = ref<HTMLElement | null>(null);

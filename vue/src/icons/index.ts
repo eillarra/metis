@@ -8,6 +8,7 @@ import {
   symSharpBackspace,
   symSharpCalendarMonth,
   symSharpCall,
+  symSharpCancel,
   symSharpChatBubble,
   symSharpCheck,
   symSharpChecklist,
@@ -87,6 +88,7 @@ export const iconCheck = symSharpCheck;
 export const iconCheckDouble = symSharpDoneOutline;
 export const iconCheckbox =
   'm424-312 282-282-56-56-226 226-114-114-56 56 170 170ZM120-120v-720h720v720H120Z|0 -960 960 960';
+export const iconClear = symSharpCancel;
 export const iconClose = symSharpClose;
 export const iconColumns = symSharpSplitscreenLeft;
 export const iconCopy = symSharpContentCopy;
