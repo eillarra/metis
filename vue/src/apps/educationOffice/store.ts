@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import { cloneDeep } from 'lodash-es';
 
 import { api } from '@/axios.ts';
+import { storage } from '@/storage';
 import { tags_to_dict } from '@/utils/tags.ts';
 
 export const useStore = defineStore('educationOffice', () => {
@@ -345,7 +346,9 @@ export const useStore = defineStore('educationOffice', () => {
     education.value = djangoEducation;
     programs.value = djangoPrograms;
     projects.value = djangoProjects.sort((a, b) => b.name.localeCompare(a.name));
-    selectedProjectId.value = djangoProjects[0]?.id || null;
+
+    const selectedProjectStorageKey = `metis.${education.value.code}.selectedProjectId`;
+    selectedProjectId.value = storage.get(selectedProjectStorageKey) || djangoProjects[0]?.id || null;
   }
 
   function updateCollection(type: string, action: string, obj: ApiObject) {
@@ -407,6 +410,10 @@ export const useStore = defineStore('educationOffice', () => {
 
   watch(selectedProjectId, (val, oldVal) => {
     if (val && val !== oldVal) {
+      if (education.value) {
+        const selectedProjectStorageKey = `metis.${education.value?.code}.selectedProjectId`;
+        storage.set(selectedProjectStorageKey, val);
+      }
       init();
     }
   });
