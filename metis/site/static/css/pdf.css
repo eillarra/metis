@@ -261,8 +261,25 @@ table .border-right {
   border-right: 1px solid #ddd;
 }
 
-table td.dense {
+table td.dense,
+table td.cm-1 {
   width: 1cm;
+}
+
+table td.cm-2 {
+  width: 2cm;
+}
+
+table td.cm-3 {
+  width: 3cm;
+}
+
+table td.cm-4 {
+  width: 4cm;
+}
+
+table td.cm-4-5 {
+  width: 4.5cm;
 }
 
 table svg.icon {

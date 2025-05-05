@@ -45,6 +45,7 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
     rows = []
     effective_hours_spent = 0
     detailed_hours = 0
+    ignored_activities = 0
 
     for timesheet in internship.timesheets.all():  # type: ignore
         effective_hours_spent += time_to_minutes(timesheet.duration)
@@ -52,7 +53,13 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
         if timesheet.data:
             for entry in timesheet.data.get("dagboek", []):
                 start_time, end_time = entry.get("beginuur"), entry.get("einduur")
-                if start_time and end_time:
+
+                if not start_time or not end_time:
+                    # If either start_time or end_time is missing, skip this entry
+                    ignored_activities += 1
+                    continue
+
+                try:
                     time_spent = get_time_difference(start_time, end_time)
                     stoornis = entry.get("stoornis", "-")  # "-" for missing stoornis
                     dt = entry.get("dt")
@@ -61,6 +68,10 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
                     combination = f"{dt}_{kv}_{oz}" if dt and kv and oz else "missing_combination"
                     rows.append({"stoornis": stoornis, "combination": combination, "time_spent": time_spent})
                     detailed_hours += time_spent
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid times in timesheet: id={timesheet.id} start_time={start_time}, end_time={end_time}"
+                    ) from exc
 
     # Add missing combinations to the rows
     if detailed_hours < effective_hours_spent:
@@ -114,4 +125,5 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
         "column_keys": column_keys + ["total", "percentage"],
         "footer_totals": footer_totals,
         "footer_percentages": footer_percentages,
+        "ignored_activities": ignored_activities,
     }

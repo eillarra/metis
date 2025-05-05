@@ -38,7 +38,7 @@
     <tbody>
       {% for row in stageoverzicht %}
         <tr>
-          <td class="border-right">
+          <td class="border-right cm-4-5 q-pr-sm">
             {% if row.stoornis == '-' %}
               -
             {% else %}
@@ -95,6 +95,11 @@
   <div class="spacer"></div>
   <div class="spacer"></div>
   <p class="text-smallest">K = Kinderen, V = Volwassenen, O = Observatie, Z = Zelfstandig</p>
+  {% if ignored_activities > 0 %}
+    <p class="text-smallest">
+      <strong>Let op:</strong> er zijn {{ ignored_activities }} activiteiten die niet in het stageoverzicht zijn opgenomen, omdat de tijd niet correct is ingevuld.
+    </p>
+  {% endif %}
 {% endblock %}
 
 {% block footer %}
