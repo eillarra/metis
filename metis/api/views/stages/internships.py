@@ -5,7 +5,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from metis.models import Education, Internship, Mentor, Project, Signature, User
+from metis.models import Education, Internship, Mentor, Project, Signature, Supervisor, User
 from metis.services.mailer.internships import (
     schedule_internship_approve_email,
     schedule_internship_approved_email,
@@ -13,7 +13,7 @@ from metis.services.mailer.internships import (
 )
 
 from ...permissions import IsEducationOfficeMember
-from ...serializers import InternshipSerializer, MentorTinySerializer
+from ...serializers import InternshipSerializer, MentorTinySerializer, SupervisorTinySerializer
 from ..base import BaseModelViewSet
 from .projects import ProjectNestedModelViewSet
 
@@ -29,7 +29,9 @@ class CanManageInternshipPlace(IsAuthenticated):
 class InternshipViewSet(ProjectNestedModelViewSet):
     """API endpoint for managing internships."""
 
-    queryset = Internship.objects.prefetch_related("project__education", "mentors__user", "updated_by")
+    queryset = Internship.objects.prefetch_related(
+        "project__education", "mentors__user", "supervisors__user", "updated_by"
+    )
     pagination_class = None
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = InternshipSerializer
@@ -42,7 +44,7 @@ class InternshipViewSet(ProjectNestedModelViewSet):
 
         return user_id
 
-    @action(detail=True, methods=["post"], permission_classes=(CanManageInternshipPlace,))
+    @action(detail=True, methods=["post"], permission_classes=[CanManageInternshipPlace])
     def add_mentor(self, request, *args, **kwargs):
         """Add mentor to internship."""
         user_id = self._check_user_id(request)
@@ -50,7 +52,7 @@ class InternshipViewSet(ProjectNestedModelViewSet):
         serializer = MentorTinySerializer(mentor)
         return Response(serializer.data, status=status.CREATED, headers=self.get_success_headers(serializer.data))
 
-    @action(detail=True, methods=["post"], permission_classes=(CanManageInternshipPlace,))
+    @action(detail=True, methods=["post"], permission_classes=[CanManageInternshipPlace])
     def remove_mentor(self, request, *args, **kwargs):
         """Remove mentor from internship."""
         user_id = self._check_user_id(request)
@@ -58,7 +60,23 @@ class InternshipViewSet(ProjectNestedModelViewSet):
         mentor.delete()
         return Response(status=status.NO_CONTENT)
 
-    @action(detail=True, methods=["post"], permission_classes=(CanManageInternshipPlace,))
+    @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember])
+    def add_supervisor(self, request, *args, **kwargs):
+        """Add supervisor to internship."""
+        user_id = self._check_user_id(request)
+        supervisor = Supervisor.objects.create(internship=self.get_object(), user_id=user_id, created_by=request.user)
+        serializer = SupervisorTinySerializer(supervisor)
+        return Response(serializer.data, status=status.CREATED, headers=self.get_success_headers(serializer.data))
+
+    @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember])
+    def remove_supervisor(self, request, *args, **kwargs):
+        """Remove supervisor from internship."""
+        user_id = self._check_user_id(request)
+        supervisor = Supervisor.objects.get(internship=self.get_object(), user_id=user_id)
+        supervisor.delete()
+        return Response(status=status.NO_CONTENT)
+
+    @action(detail=True, methods=["post"], permission_classes=[CanManageInternshipPlace])
     def approve(self, request, *args, **kwargs):
         """Approve internship."""
         internship = self.get_object()
@@ -72,7 +90,7 @@ class InternshipViewSet(ProjectNestedModelViewSet):
 
         return Response(status=status.NO_CONTENT)
 
-    @action(detail=True, methods=["post"], permission_classes=(IsEducationOfficeMember,))
+    @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember])
     def send_email(self, request, *args, **kwargs):
         """Send template email to internship."""
         internship = self.get_object()

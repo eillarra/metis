@@ -6,6 +6,7 @@ import {
   symSharpAssignment,
   symSharpAttachFile,
   symSharpBackspace,
+  symSharpBadge,
   symSharpCalendarMonth,
   symSharpCall,
   symSharpCancel,
@@ -171,6 +172,7 @@ export const iconResponses = symSharpInventory;
 export const iconResponsesPending = symSharpPendingActions;
 export const iconStudent = symSharpPerson;
 export const iconStudents = symSharpGroup;
+export const iconSupervisor = symSharpBadge;
 export const iconTasks = symSharpDomainVerification;
 export const iconTimesheet = symSharpSchedule;
 export const iconTops = symSharpFormatListNumbered;

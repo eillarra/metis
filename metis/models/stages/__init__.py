@@ -8,6 +8,7 @@ from .internships import *
 from .programs import *
 from .projects import *
 from .project_places import *
+from .project_supervisors import *
 from .questionings import *
 from .students import *
 from .timesheets import *

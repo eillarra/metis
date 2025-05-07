@@ -11,6 +11,7 @@ interface Project extends ProjectTiny {
   rel_places: ApiEndpoint;
   rel_questionings: ApiEndpoint;
   rel_students: ApiEndpoint;
+  rel_supervisors: ApiEndpoint;
   rel_texts: ApiEndpoint;
   education: number;
   periods: Period[];
@@ -30,4 +31,11 @@ interface Period extends ApiObject {
   updated_by: UserTiny;
   // -----
   ProgramInternship?: ProgramInternship;
+}
+
+interface ProjectSupervisor extends ApiObject {
+  rel_remarks: ApiEndpoint;
+  user: UserLastLogin;
+  updated_at: string;
+  updated_by: UserTiny | null;
 }

@@ -45,6 +45,7 @@ class ProjectSerializer(FilesMixin, TextEntriesMixin, BaseModelSerializer):
     rel_places = NestedHyperlinkField("v1:project-place-list", nested_lookup=project_lookup_fields)
     rel_questionings = NestedHyperlinkField("v1:project-questioning-list", nested_lookup=project_lookup_fields)
     rel_students = NestedHyperlinkField("v1:project-student-users", nested_lookup=education_lookup_fields)
+    rel_supervisors = NestedHyperlinkField("v1:project-supervisor-list", nested_lookup=project_lookup_fields)
     education = serializers.PrimaryKeyRelatedField(read_only=True)
     full_name = serializers.CharField(read_only=True)
     periods = PeriodSerializer(many=True, read_only=True)

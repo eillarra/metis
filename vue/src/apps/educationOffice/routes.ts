@@ -70,6 +70,12 @@ const routes: RouteRecordRaw[] = [
         strict: true,
         component: () => import('./pages/students/StudentsPage.vue'),
       },
+      {
+        path: 'supervisors/',
+        name: 'supervisors',
+        strict: true,
+        component: () => import('./pages/supervisors/SupervisorsPage.vue'),
+      },
     ],
   },
 ];

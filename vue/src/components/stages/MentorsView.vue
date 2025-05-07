@@ -23,7 +23,9 @@
             <div class="text-body2">
               <div v-if="contact.is_admin">- {{ $t('admin') }}</div>
               <div v-if="contact.is_mentor">- {{ $t('mentor') }}</div>
-              <div>- {{ $t('field.last_login') }}: {{ contact.lastLogin }}</div>
+              <div v-if="contact.user.last_login">
+                - {{ $t('field.last_login') }}: {{ formatDate(contact.user.last_login) }}
+              </div>
             </div>
           </q-card-section>
           <q-separator />
@@ -68,12 +70,7 @@ const processing = ref<boolean>(false);
 
 const availableContacts = computed<Contact[]>(() => {
   if (!obj.value.Place) return [];
-  return obj.value.Place.contacts
-    .filter((c) => c.is_mentor && !obj.value.mentors.find((m) => m.user.id === c.user.id))
-    .map((obj: Contact) => ({
-      ...obj,
-      lastLogin: obj.user.last_login ? formatDate(obj.user.last_login) : '-',
-    }));
+  return obj.value.Place.contacts.filter((c) => c.is_mentor && !obj.value.mentors.find((m) => m.user.id === c.user.id));
 });
 
 const columns = [

@@ -1,3 +1,5 @@
+import { create } from 'domain';
+
 export default {
   ugent: 'Universiteit Gent',
   ge: 'Faculteit Geneeskunde en Gezondheidswetenschappen',
@@ -89,6 +91,7 @@ export default {
   signature: 'Handtekening | Handtekeningen',
   staff: 'Secretariaat | Secretariaten',
   student: 'Student | Studenten',
+  supervisor: 'Begeleider | Begeleiders',
   task: 'Taak | Taken',
   my_signature: 'Mijn handtekening | Mijn handtekeningen',
   my_tasks: 'Mijn taken',
@@ -328,6 +331,24 @@ export default {
       saved: 'Student informatie opgeslagen',
       make_not_active: 'Niet actief maken',
       make_active: 'Actief maken',
+    },
+    supervisor: {
+      create: {
+        new: 'Nieuwe begeleider aanmaken',
+        add_existing: 'Bestaande begeleider toevoegen',
+        search:
+          'Kies de begeleider uit de lijst. Als er geen account gevonden wordt, kan je een nieuwe aanmaken met haar/zijn UGent e-mailadres ("overslaan").',
+        create_no_welcome:
+          'De volgende informatie zal gebruikt worden om een account aan te maken. Er zal geen welkomstmail verstuurd worden.',
+        success: 'Begeleider aangemaakt',
+      },
+      delete: 'Begeleider verwijderen',
+      confirm_delete: 'Ben je zeker dat je deze begeleider ({name}) wil verwijderen?',
+      deleted: 'Begeleider verwijderd',
+      save: 'Begeleider opslaan',
+      saved: 'Begeleider informatie opgeslagen',
+      no_more_users:
+        'Er zijn geen gebruikers meer die als begeleider voor deze stage kunnen worden toegewezen. Probeer een nieuwe begeleider op projectniveau toe te voegen.',
     },
     text_entry: {
       available_texts: 'Beschikbare teksten',

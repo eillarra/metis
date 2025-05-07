@@ -15,6 +15,7 @@ export const useStore = defineStore('educationOffice', () => {
   const _projectPlaces = ref<ProjectPlace[]>([]);
   const questionings = ref<Questioning[]>([]);
   const students = ref<StudentUser[]>([]);
+  const supervisors = ref<ProjectSupervisor[]>([]);
 
   const selectedProjectId = ref<number | null>(null);
 
@@ -246,6 +247,7 @@ export const useStore = defineStore('educationOffice', () => {
     await fetchStudents();
     await fetchProjectPlaces();
     await fetchInternships();
+    await fetchSupervisors();
     await fetchEmails();
   }
 
@@ -342,6 +344,23 @@ export const useStore = defineStore('educationOffice', () => {
     });
   }
 
+  async function fetchSupervisors() {
+    supervisors.value = [];
+    if (!project.value) {
+      return;
+    }
+    await api.get(project.value.rel_supervisors).then((res) => {
+      supervisors.value = res.data.map((obj: ProjectSupervisor) => ({
+        ...obj,
+        // -----
+        User: {
+          ...obj.user,
+          student_set: [], // just make the object smaller
+        } as UserLastLogin,
+      }));
+    });
+  }
+
   function setData(djangoEducation: Education, djangoPrograms: Program[], djangoProjects: Project[]) {
     education.value = djangoEducation;
     programs.value = djangoPrograms;
@@ -374,6 +393,13 @@ export const useStore = defineStore('educationOffice', () => {
           return;
         }
         collection = students.value as StudentUser[];
+        break;
+      case 'supervisor':
+        if (action == 'insert') {
+          fetchSupervisors();
+          return;
+        }
+        collection = supervisors.value as ProjectSupervisor[];
         break;
       default:
         break;
@@ -422,6 +448,7 @@ export const useStore = defineStore('educationOffice', () => {
     init,
     fetchEmails,
     fetchQuestionings,
+    fetchSupervisors,
     setData,
     createObj,
     updateObj,
@@ -441,6 +468,7 @@ export const useStore = defineStore('educationOffice', () => {
     questionings,
     selectedProjectId,
     students,
+    supervisors,
     blockMap,
     disciplineMap,
     projectMap,

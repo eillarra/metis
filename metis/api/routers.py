@@ -47,6 +47,7 @@ class Router(NestedRouterMixin, DefaultRouter):
         # /educations/{parent_lookup_education_id}/projects/{parent_lookup_project_id}/places/
         # /educations/{parent_lookup_education_id}/projects/{parent_lookup_project_id}/questionings/
         # /educations/{parent_lookup_education_id}/projects/{parent_lookup_project_id}/students/
+        # /educations/{parent_lookup_education_id}/projects/{parent_lookup_project_id}/supervisors/
 
         education_routes = self.register("educations", views.EducationViewSet, basename="education")
         education_place_routes = education_routes.register(
@@ -83,6 +84,12 @@ class Router(NestedRouterMixin, DefaultRouter):
             "students",
             views.StudentViewSet,
             basename="project-student",
+            parents_query_lookups=["education_id", "project_id"],
+        )
+        project_routes.register(
+            "supervisors",
+            views.ProjectSupervisorViewSet,
+            basename="project-supervisor",
             parents_query_lookups=["education_id", "project_id"],
         )
 

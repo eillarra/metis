@@ -21,12 +21,6 @@
           </q-item-section>
           <q-item-section>{{ $t('place', 9) }}</q-item-section>
         </q-item>
-        <q-item clickable :to="{ name: 'placeContacts' }" active-class="bg-ugent text-white">
-          <q-item-section avatar>
-            <q-icon :name="iconContacts" size="xs"></q-icon>
-          </q-item-section>
-          <q-item-section>{{ $t('contact', 9) }}</q-item-section>
-        </q-item>
         <q-item clickable :to="{ name: 'questionings' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
             <q-icon :name="iconQuestioning" size="xs"></q-icon>
@@ -38,6 +32,19 @@
             <q-icon :name="iconFiles" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('document', 9) }}</q-item-section>
+        </q-item>
+        <q-item-label header>{{ $t('contact', 9) }}</q-item-label>
+        <q-item clickable :to="{ name: 'placeContacts' }" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconContacts" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('contact', 9) }}</q-item-section>
+        </q-item>
+        <q-item clickable :to="{ name: 'supervisors' }" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconSupervisor" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>UGent {{ $t('supervisor', 9).toLocaleLowerCase() }}</q-item-section>
         </q-item>
         <q-item-label header>Logs</q-item-label>
         <q-item clickable :to="{ name: 'emails' }" active-class="bg-ugent text-white">
@@ -75,5 +82,6 @@ import {
   iconQuestioning,
   iconSettings,
   iconStudents,
+  iconSupervisor,
 } from '@/icons';
 </script>

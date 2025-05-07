@@ -10,6 +10,7 @@ interface Internship extends ApiObject {
   track: number | null;
   period: number | null;
   mentors: Mentor[];
+  supervisors: Supervisor[];
   discipline: number | null;
   start_date: string;
   end_date: string;
@@ -34,6 +35,10 @@ interface Internship extends ApiObject {
 }
 
 interface Mentor extends ApiObject {
+  user: UserLastLogin;
+}
+
+interface Supervisor extends ApiObject {
   user: UserLastLogin;
 }
 

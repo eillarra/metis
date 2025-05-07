@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from metis.models.stages.internships import Internship, Mentor
+from metis.models.stages.internships import Internship, Mentor, Supervisor
 
 from ..base import BaseModelSerializer, NestedHyperlinkField
 from ..disciplines import DisciplineSerializer
@@ -28,8 +28,18 @@ class MentorTinySerializer(BaseModelSerializer):
 
     user = UserLastLoginSerializer(read_only=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Mentor
+        fields = ("id", "user")
+
+
+class SupervisorTinySerializer(BaseModelSerializer):
+    """Tiny supervisor serializer."""
+
+    user = UserLastLoginSerializer(read_only=True)
+
+    class Meta:  # noqa: D106
+        model = Supervisor
         fields = ("id", "user")
 
 
@@ -48,8 +58,9 @@ class InternshipSerializer(FilesMixin, RemarksMixin, BaseModelSerializer):
     project = serializers.PrimaryKeyRelatedField(read_only=True)
     start_date = serializers.DateField()
     end_date = serializers.DateField()
-    mentors = MentorTinySerializer(many=True, read_only=True)
     evaluation_periods = serializers.JSONField(read_only=True)
+    mentors = MentorTinySerializer(many=True, read_only=True)
+    supervisors = SupervisorTinySerializer(many=True, read_only=True)
 
     class Meta:  # noqa: D106
         model = Internship

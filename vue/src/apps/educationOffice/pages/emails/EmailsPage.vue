@@ -15,4 +15,6 @@ import EmailsView from '@/components/emails/EmailsView.vue';
 const store = useStore();
 
 const { emails } = storeToRefs(store);
+
+store.fetchEmails();
 </script>

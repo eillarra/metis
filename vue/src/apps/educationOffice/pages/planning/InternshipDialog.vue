@@ -11,18 +11,6 @@
         </q-item>
         <q-item
           clickable
-          :disable="!obj.Place"
-          @click="tab = 'mentors'"
-          :active="tab == 'mentors'"
-          active-class="bg-ugent text-white"
-        >
-          <q-item-section avatar>
-            <q-icon :name="iconMentors" size="xs"></q-icon>
-          </q-item-section>
-          <q-item-section>{{ $t('mentor', 9) }}</q-item-section>
-        </q-item>
-        <q-item
-          clickable
           :disable="!hasStarted"
           @click="tab = 'timesheets'"
           :active="tab == 'timesheets'"
@@ -51,6 +39,30 @@
             <q-icon :name="iconFiles" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('document', 9) }}</q-item-section>
+        </q-item>
+        <q-item-label header>{{ $t('contact', 9) }}</q-item-label>
+        <q-item
+          clickable
+          :disable="!obj.Place"
+          @click="tab = 'mentors'"
+          :active="tab == 'mentors'"
+          active-class="bg-ugent text-white"
+        >
+          <q-item-section avatar>
+            <q-icon :name="iconMentors" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('mentor', 9) }}</q-item-section>
+        </q-item>
+        <q-item
+          clickable
+          @click="tab = 'supervisors'"
+          :active="tab == 'supervisors'"
+          active-class="bg-ugent text-white"
+        >
+          <q-item-section avatar>
+            <q-icon :name="iconSupervisor" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('supervisor', 9) }}</q-item-section>
         </q-item>
         <q-item-label header>{{ $t('other') }}</q-item-label>
         <q-item clickable @click="tab = 'actions'" :active="tab == 'actions'" active-class="bg-ugent text-white">
@@ -113,6 +125,9 @@
         </q-tab-panel>
         <q-tab-panel name="mentors">
           <mentors-view editable :obj="obj" @update:obj="(obj: Internship) => updateObj(obj)" />
+        </q-tab-panel>
+        <q-tab-panel name="supervisors">
+          <supervisors-view editable :obj="obj" @update:obj="(obj: Internship) => updateObj(obj)" />
         </q-tab-panel>
         <q-tab-panel name="timesheets">
           <timesheets-view
@@ -196,6 +211,7 @@ import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
+import SupervisorsView from '../../components/SupervisorsView.vue';
 import InternshipActions from './InternshipActions.vue';
 
 import {
@@ -209,6 +225,7 @@ import {
   iconInternship,
   iconMentors,
   iconProgram,
+  iconSupervisor,
   iconTimesheet,
 } from '@/icons';
 

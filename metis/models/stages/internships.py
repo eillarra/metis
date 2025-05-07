@@ -532,7 +532,7 @@ class Mentor(BaseModel):
 
     class Meta:  # noqa: D106
         db_table = "metis_internship_mentors"
-        unique_together = ("internship", "user")
+        unique_together = ["internship", "user"]
 
     def clean(self) -> None:
         """TODO: check if there are issues when a contact is removed after the internship has been created.
@@ -541,3 +541,15 @@ class Mentor(BaseModel):
         if not self.internship.place.contacts.filter(user_id=self.user_id, is_mentor=True).exists():  # type: ignore
             raise ValidationError("The chosen user is not a valid mentor for the chosen place.")
         return super().clean()
+
+
+class Supervisor(BaseModel):
+    """An supervisor is the university contact for an internship."""
+
+    internship = models.ForeignKey("metis.Internship", related_name="supervisors", on_delete=models.CASCADE)
+    user = models.ForeignKey("metis.User", related_name="supervisions", on_delete=models.PROTECT)
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:  # noqa: D106
+        db_table = "metis_internship_supervisors"
+        unique_together = ["internship", "user"]

@@ -90,6 +90,7 @@ export default {
   signature: 'Signature | Signatures',
   staff: 'Staff | Staff',
   student: 'Student | Students',
+  supervisor: 'Supervisor | Supervisors',
   task: 'Task | Tasks',
   my_signature: 'My signature | My signatures',
   my_tasks: 'My tasks',
@@ -328,6 +329,24 @@ export default {
       saved: 'Student information saved',
       make_not_active: 'Make not active',
       make_active: 'Make active',
+    },
+    supervisor: {
+      create: {
+        new: 'Create a new supervisor',
+        add_existing: 'Add existing user account',
+        search:
+          'Choose the supervisor from the list. If no account is found, you can create a new one below using her/his UGent email ("skip").',
+        create_no_welcome:
+          'The following information will be used to create a new account. No welcome email will be sent automatically.',
+        success: 'Supervisor created',
+      },
+      delete: 'Delete supervisor',
+      confirm_delete: 'Are you sure you want to delete this supervisor ({name})?',
+      deleted: 'Supervisor deleted',
+      save: 'Save supervisor',
+      saved: 'Supervisor information saved',
+      no_more_users:
+        'There are no more users that can be assigned as a supervisor for this internship. Try adding a new supervisor at project level.',
     },
     text_entry: {
       available_texts: 'Available texts',
