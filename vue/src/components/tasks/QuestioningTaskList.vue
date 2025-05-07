@@ -13,12 +13,19 @@
         :responses="props.responses"
         :questioning="questioning"
       />
+      <questioning-task-item
+        v-else
+        v-model="props.responses"
+        :student="student"
+        :questioning="questioning"
+      />
     </template>
   </q-list>
 </template>
 
 <script setup lang="ts">
 import QuestioningInfoSheet from './QuestioningInfoSheet.vue';
+import QuestioningTaskItem from './QuestioningTaskItem.vue';
 import QuestioningTopsTaskItem from './QuestioningTopsTaskItem.vue';
 
 const props = defineProps<{

@@ -27,17 +27,19 @@ class Questioning(RemarksMixin, BaseModel):
     The questioning can be assigned to the whole project or to a Period (and thus to a specific Block).
     """
 
+    CUSTOM_FORM = "custom_form"
     PROJECT_PLACE_AVAILABILITY = "project_place_availability"
     PROJECT_PLACE_INFORMATION = "project_place_information"
     STUDENT_INFORMATION = "student_information"
     STUDENT_TOPS = "student_tops"
     TYPE_CHOICES = (
+        (CUSTOM_FORM, "Custom form"),
         (PROJECT_PLACE_AVAILABILITY, "ProjectPlace availability"),
         (PROJECT_PLACE_INFORMATION, "ProjectPlace information"),
         (STUDENT_INFORMATION, "Student information"),
         (STUDENT_TOPS, "Student preferences"),
     )
-    TYPES_WITH_FORM = (PROJECT_PLACE_INFORMATION, STUDENT_INFORMATION)
+    TYPES_WITH_FORM = (CUSTOM_FORM, PROJECT_PLACE_INFORMATION, STUDENT_INFORMATION)
 
     # TODO: combine type with target_group
     TARGET_GROUP_CHOICES = (
@@ -140,7 +142,7 @@ class Questioning(RemarksMixin, BaseModel):
         if self.target_is_project_places():
             queryset = get_project_places_for_questioning(self).distinct()
 
-        if self.target_group in {"students", "students_with_internship"}:
+        if self.target_is_students():
             queryset = get_students_for_questioning(self).distinct()
 
         if self.target_group in {"project_places_with_internship", "students_with_internship"}:
@@ -160,14 +162,13 @@ class Questioning(RemarksMixin, BaseModel):
         """Return whether the target group is project places."""
         return self.target_group in {"project_places", "project_places_with_internship"}
 
+    def target_is_students(self) -> bool:
+        """Return whether the target group is students."""
+        return self.target_group in {"students", "students_with_internship"}
+
 
 def get_project_places_for_questioning(questioning: Questioning) -> models.QuerySet["ProjectPlace"]:
     """Return the places that should be notified for a given questioning."""
-    valid_types = {Questioning.PROJECT_PLACE_AVAILABILITY, Questioning.PROJECT_PLACE_INFORMATION}
-
-    if questioning.type not in valid_types:
-        raise ValueError(f"Invalid type: {questioning.type}")
-
     if questioning.period:
         return questioning.period.project_places
 
@@ -176,11 +177,6 @@ def get_project_places_for_questioning(questioning: Questioning) -> models.Query
 
 def get_students_for_questioning(questioning: Questioning) -> models.QuerySet["Student"]:
     """Return the students that should be notified for a given questioning."""
-    valid_types = {Questioning.STUDENT_INFORMATION, Questioning.STUDENT_TOPS}
-
-    if questioning.type not in valid_types:
-        raise ValueError(f"Invalid type: {questioning.type}")
-
     if questioning.period:
         return questioning.period.students
 

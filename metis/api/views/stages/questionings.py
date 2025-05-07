@@ -30,7 +30,10 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
         """Get the options for this questioning."""
         questioning = self.get_object()
 
-        if questioning.type == Questioning.STUDENT_TOPS:
+        if questioning.type == Questioning.CUSTOM_FORM:
+            return Response([])
+
+        elif questioning.type == Questioning.STUDENT_TOPS:
             project_places_with_availability = (
                 questioning.project.place_set.filter(
                     availability_set__period_id=questioning.period.id, availability_set__min__gt=0
@@ -42,6 +45,7 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
             serializer = ProjectPlaceTargetGroupSerializer(
                 project_places_with_availability, many=True, context={"request": request}
             )
+
         else:
             raise NotImplementedError
 

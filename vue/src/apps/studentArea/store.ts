@@ -17,7 +17,7 @@ export const useStore = defineStore('studentArea', () => {
   const formResponses = shallowRef<CustomFormResponse[]>([]);
 
   const activeQuestionings = computed<Questioning[]>(() => {
-    const validTypes: string[] = ['student_information', 'student_tops'];
+    const validTypes: string[] = ['custom_form', 'student_information', 'student_tops'];
     return questionings.value.filter((q) => q.is_active && validTypes.includes(q.type)) ?? [];
   });
 
