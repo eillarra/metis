@@ -6,7 +6,7 @@ from metis.api import views
 
 
 class DummyViewSet(ViewSet):
-    pass
+    """Dummy viewset to register nested routes."""
 
 
 class Router(NestedRouterMixin, DefaultRouter):
@@ -16,6 +16,10 @@ class Router(NestedRouterMixin, DefaultRouter):
         super().__init__()
 
         self.schema_title = f"Metis API {version}"
+
+        # /email_templates/
+
+        self.register("email_templates", views.EmailTemplateViewSet, basename="email-template")
 
         # /users/
 
@@ -40,6 +44,7 @@ class Router(NestedRouterMixin, DefaultRouter):
         rel_routes.register("remarks", views.RemarkViewSet, basename="remark", parents_query_lookups=rel_routes_pql)
 
         # /educations/
+        # /educations/{parent_lookup_education_id}/email_templates/
         # /educations/{parent_lookup_education_id}/places/
         # /educations/{parent_lookup_education_id}/places/{parent_lookup_place_id}/contacts/
         # /educations/{parent_lookup_education_id}/projects/
@@ -50,6 +55,14 @@ class Router(NestedRouterMixin, DefaultRouter):
         # /educations/{parent_lookup_education_id}/projects/{parent_lookup_project_id}/supervisors/
 
         education_routes = self.register("educations", views.EducationViewSet, basename="education")
+
+        education_routes.register(
+            "email_templates",
+            views.EducationEmailTemplateViewSet,
+            basename="education-email-template",
+            parents_query_lookups=["education_id"],
+        )
+
         education_place_routes = education_routes.register(
             "places", views.PlaceViewSet, basename="education-place", parents_query_lookups=["education_id"]
         )
@@ -59,6 +72,7 @@ class Router(NestedRouterMixin, DefaultRouter):
             basename="education-place-contact",
             parents_query_lookups=["education_id", "place_id"],
         )
+
         project_routes = education_routes.register(
             "projects", views.ProjectViewSet, basename="project", parents_query_lookups=["education_id"]
         )

@@ -2,10 +2,11 @@ import arrow
 import pytest
 from rest_framework.test import APIClient
 
-from metis.models import Education, Place, Project, ProjectPlace, User
+from metis.models import Education, EmailTemplate, Place, Project, ProjectPlace, User
 from metis.utils.factories import (
     ContactFactory,
     EducationFactory,
+    EmailTemplateFactory,
     EvaluationFormFactory,
     InternshipFactory,
     PeriodFactory,
@@ -132,3 +133,9 @@ def t_random_office_member(db) -> User:
 def t_contact(t_place) -> User:
     """Return a sample Contact instance."""
     return t_place.contacts.first()
+
+
+@pytest.fixture()
+def t_email_template(db) -> EmailTemplate:
+    """Return a sample EmailTemplate instance."""
+    return EmailTemplateFactory()

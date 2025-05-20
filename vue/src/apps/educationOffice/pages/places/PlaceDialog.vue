@@ -211,6 +211,7 @@ import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import PlaceContacts from './PlaceContacts.vue';
 import PlaceOptionSelect from '../../components/PlaceOptionSelect.vue';
+
 import {
   iconChat,
   iconChatBadge,

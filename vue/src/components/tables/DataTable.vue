@@ -114,6 +114,7 @@ $in-table-dense-field-height: 28px;
       binary-state-sort
       :selection="selection || 'none'"
       v-model:selected="selected"
+      @row-click="onRowClick"
     >
       <template #no-data>
         <no-results v-if="!loading" />
@@ -198,17 +199,20 @@ $in-table-dense-field-height: 28px;
       <template #body-cell-email="props">
         <!-- Custom email field -->
         <q-td :props="props" auto-width :class="props.row._class || ''">
-          <a :href="`mailto:${props.row.email}`" target="_blank" rel="noopener" class="inherit">{{
-            props.row.email
-          }}</a>
-          <q-icon @click="copyText(props.row.email)" :name="iconCopy" :size="iconSize" class="cursor-pointer q-ml-xs" />
+          {{ props.row.email }}
+          <q-icon
+            @click.stop="copyText(props.row.email)"
+            :name="iconCopy"
+            :size="iconSize"
+            class="cursor-pointer q-ml-xs"
+          />
         </q-td>
       </template>
       <template #body-cell-remove="props">
         <!-- Remove icon -->
         <q-td :props="props" auto-width :class="props.row._class || ''">
           <q-icon
-            @click="removeRow(props.row)"
+            @click.stop="removeRow(props.row)"
             :name="iconDelete"
             :size="iconSize"
             color="red"
@@ -408,6 +412,11 @@ function removeRow(row: object) {
 
 function selectObj(row: { _self: object }) {
   selectedObj.value = cloneDeep(row._self);
+}
+
+function onRowClick(_evt: Event, row: { _self: object }) {
+  if (!props.formComponent) return;
+  selectObj(row);
 }
 
 onMounted(() => {

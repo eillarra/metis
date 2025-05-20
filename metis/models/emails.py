@@ -3,13 +3,30 @@ from typing import TYPE_CHECKING, Optional
 from django.db import models
 
 from .base import BaseModel, TagsMixin
+from .rel import RemarksMixin, append_remarks_tags
 
 
 if TYPE_CHECKING:
     from .stages.internships import Internship
 
 
-class EmailTemplate(BaseModel):
+def get_email_template_tags(obj: "EmailTemplate", *, type: str = "all") -> list[str]:
+    """For an internship, process the tags.
+
+    :param obj: An instance of the Place class.
+    :param type: The type of tags to process.
+    :returns: A list of tags.
+    """
+    tags = obj.tags
+
+    # remarks
+    if type in {"all", "remarks"}:
+        tags = append_remarks_tags(obj, tags=tags)
+
+    return list(set(tags))
+
+
+class EmailTemplate(RemarksMixin, TagsMixin, BaseModel):
     """Email template model.
 
     Email templates are used to send emails to students, contacts, mentors, etc.
@@ -22,18 +39,26 @@ class EmailTemplate(BaseModel):
         "metis.Education", related_name="email_templates", on_delete=models.PROTECT, null=True, blank=True
     )
     code = models.CharField(max_length=64)
+    description = models.CharField(max_length=255, default="")
     subject = models.TextField()
     body = models.TextField()
     add_office_in_bcc = models.BooleanField(default=False)
     language = models.CharField(max_length=2, default="nl")
+    position = models.PositiveSmallIntegerField(default=0)
 
     class Meta:  # noqa: D106
         db_table = "metis_email_template"
-        ordering = ["education", "code"]
+        ordering = ["education", "position", "code"]
         unique_together = ("education", "code", "language")
 
     def __str__(self) -> str:
         return f"{self.education} - {self.code}"
+
+    @classmethod
+    def update_tags(cls, email_template: "EmailTemplate", *, type: str = "all") -> None:
+        """Update tags for a place, without calling clean() on the model."""
+        tags = get_email_template_tags(email_template, type=type)
+        cls.objects.filter(id=email_template.id).update(tags=tags)  # type: ignore
 
     def can_be_managed_by(self, user) -> bool:
         return self.education.can_be_managed_by(user) if self.education else False

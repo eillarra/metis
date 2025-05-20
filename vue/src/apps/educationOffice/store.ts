@@ -8,6 +8,7 @@ import { tags_to_dict } from '@/utils/tags.ts';
 
 export const useStore = defineStore('educationOffice', () => {
   const education = ref<Education | null>(null);
+  const emailTemplates = ref<EmailTemplate[]>([]);
   const emails = ref<Email[]>([]);
   const programs = ref<Program[]>([]);
   const projects = ref<Project[]>([]);
@@ -251,6 +252,20 @@ export const useStore = defineStore('educationOffice', () => {
     await fetchEmails();
   }
 
+  async function fetchEmailTemplates() {
+    if (!education.value) {
+      return;
+    }
+
+    await api.get(education.value.rel_email_templates).then((res) => {
+      emailTemplates.value = res.data.map((obj: EmailTemplate) => ({
+        ...obj,
+        // -----
+        _tags_dict: tags_to_dict(obj.tags),
+      }));
+    });
+  }
+
   async function fetchEmails() {
     emails.value = [];
 
@@ -378,6 +393,9 @@ export const useStore = defineStore('educationOffice', () => {
         collection = _projectPlaces.value.find((row) => row.place.id === (obj as Contact).place)?.place
           .contacts as Contact[];
         break;
+      case 'emailTemplate':
+        collection = emailTemplates.value as EmailTemplate[];
+        break;
       case 'projectInternship':
         collection = projectInternships.value as Internship[];
         break;
@@ -446,6 +464,7 @@ export const useStore = defineStore('educationOffice', () => {
 
   return {
     init,
+    fetchEmailTemplates,
     fetchEmails,
     fetchQuestionings,
     fetchSupervisors,
@@ -455,6 +474,7 @@ export const useStore = defineStore('educationOffice', () => {
     deleteObj,
     education,
     contacts,
+    emailTemplates,
     emails,
     internships,
     places,

@@ -146,7 +146,7 @@ function save() {
       obj.value.updated_at = res.data.updated_at;
       obj.value.updated_by = res.data.updated_by;
       store.updateObj('contact', obj.value);
-      notify.success('Contact info saved');
+      notify.success(t('form.contact.saved'));
     });
 }
 

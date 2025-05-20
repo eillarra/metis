@@ -11,6 +11,7 @@ interface EducationTiny extends ApiObject {
 
 interface Education extends EducationTiny {
   self: ApiEndpoint;
+  rel_email_templates: ApiEndpoint;
   rel_places: ApiEndpoint;
   rel_programs: ApiEndpoint;
   rel_projects: ApiEndpoint;

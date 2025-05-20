@@ -1,5 +1,3 @@
-import { create } from 'domain';
-
 export default {
   ugent: 'Universiteit Gent',
   ge: 'Faculteit Geneeskunde en Gezondheidswetenschappen',
@@ -46,7 +44,7 @@ export default {
     pdf: 'Als PDF downloaden',
   },
   draft: 'Concept | Concepten',
-  email_template: 'E-mail template | E-mail templates',
+  email_template: 'E-mail sjabloon | E-mail sjablonen',
   evaluation: 'Evaluatie | Evaluaties',
   evaluation_intermediate: 'Tussentijdse evaluatie | Tussentijdse evaluaties',
   evaluation_final: 'Eindevaluatie | Eindevaluaties',
@@ -213,6 +211,10 @@ export default {
         confirm_change_primary: 'Ben je zeker dat je {email} het primaire emailadres wil maken voor {name}?',
         changed_primary: 'Primaire emailadres gewijzigd',
       },
+    },
+    email_template: {
+      save: 'E-mail sjabloon opslaan',
+      saved: 'E-mail sjabloon opgeslagen',
     },
     evaluation: {
       create: {

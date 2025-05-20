@@ -46,12 +46,12 @@
           </q-item-section>
           <q-item-section>UGent {{ $t('supervisor', 9).toLocaleLowerCase() }}</q-item-section>
         </q-item>
-        <q-item-label header>Logs</q-item-label>
-        <q-item clickable :to="{ name: 'emails' }" active-class="bg-ugent text-white">
+        <q-item-label header>{{ $t('field.email', 9) }}</q-item-label>
+        <q-item clickable :to="{ name: 'email_templates' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconEmails" size="xs"></q-icon>
+            <q-icon :name="iconEmailSettings" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section>{{ $t('field.email', 9) }}</q-item-section>
+          <q-item-section>{{ $t('email_template', 9) }}</q-item-section>
         </q-item>
         <q-item-label header>{{ $t('settings') }}</q-item-label>
         <q-item clickable :to="{ name: 'project' }" active-class="bg-ugent text-white">
@@ -66,6 +66,13 @@
           </q-item-section>
           <q-item-section>{{ $t('program', 9) }}</q-item-section>
         </q-item>
+        <q-item-label header>Logs</q-item-label>
+        <q-item clickable :to="{ name: 'emails' }" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconEmails" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('field.email', 9) }}</q-item-section>
+        </q-item>
       </q-list>
     </div>
   </q-scroll-area>
@@ -76,6 +83,7 @@ import {
   iconCalendar,
   iconContacts,
   iconEmails,
+  iconEmailSettings,
   iconFiles,
   iconPlace,
   iconProgram,

@@ -213,6 +213,10 @@ export default {
         changed_primary: 'Primary email address changed',
       },
     },
+    email_template: {
+      save: 'Save email template',
+      saved: 'Email template saved',
+    },
     evaluation: {
       create: {
         new: 'Create a new evaluation',

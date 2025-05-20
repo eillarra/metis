@@ -23,6 +23,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('./pages/documents/DocumentsPage.vue'),
       },
       {
+        path: 'email-templates/',
+        name: 'email_templates',
+        strict: true,
+        component: () => import('./pages/email_templates/EmailTemplatesPage.vue'),
+      },
+      {
         path: 'emails/',
         name: 'emails',
         strict: true,

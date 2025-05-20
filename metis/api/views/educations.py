@@ -76,3 +76,8 @@ class EducationNestedModelViewSet(BaseModelViewSet):
             Model(education=self.get_education(), **serializer.validated_data).clean()
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
+
+    @method_decorator(never_cache)
+    def retrieve(self, request, *args, **kwargs):
+        """Return the education."""
+        return super().retrieve(request, *args, **kwargs)
