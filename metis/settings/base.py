@@ -186,9 +186,9 @@ AUTHENTICATION_BACKENDS = [
 
 # https://docs.allauth.org/en/latest/account/configuration.html
 
-ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
-ACCOUNT_AUTHENTICATION_METHOD = "username_email"
+ACCOUNT_LOGIN_METHODS = {"username", "email"}
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
 ACCOUNT_PRESERVE_USERNAME_CASING = False
 
 # https://docs.allauth.org/en/latest/socialaccount/configuration.html

@@ -12,5 +12,9 @@ class QuestioningFactory(factory.django.DjangoModelFactory):
         model = Questioning
 
     project = factory.SubFactory(ProjectFactory)
-    start_at = factory.Faker("date_between", start_date="-2days", end_date="-1days")
-    end_at = factory.Faker("date_between", start_date="+3days", end_date="+7days")
+    start_at = factory.Faker(
+        "date_time_between", start_date="-2days", end_date="-1days", tzinfo=factory.Faker("pytimezone")
+    )
+    end_at = factory.Faker(
+        "date_time_between", start_date="+3days", end_date="+7days", tzinfo=factory.Faker("pytimezone")
+    )

@@ -9,7 +9,7 @@ package-mode = false
 [tool.poetry.dependencies]
 python = "~3.12.0"
 cryptography = "*"
-django = {extras = ["bcrypt"], version = "*"}
+django = {version = "*", extras = ["bcrypt"]}
 djangorestframework = "*"
 django-allauth = "*"
 django-compressor = "*"
@@ -18,7 +18,7 @@ django-countries = "*"
 django-ical = "*"
 django-libsass = "*"
 django-modeltranslation = "*"
-django-storages = {extras = ["s3"], version = "*"}
+django-storages = {version = "*", extras = ["s3"]}
 django-vite = "*"
 drf-extensions = "*"
 drf-writable-nested = "*"
@@ -40,7 +40,7 @@ pyyaml = "*"
 redis = "*"
 requests = "*"
 scipy = "*"
-sentry-sdk = {extras = ["django"], version = "*"}
+sentry-sdk = {version = "*", extras = ["django"]}
 tzdata = "*"
 uritemplate = "*"
 weasyprint = "*"
@@ -51,7 +51,7 @@ xlsxwriter = "*"
 arrow = "*"
 django-debug-toolbar = "*"
 factory-boy = "*"
-moto = {extras = ["s3"], version = "*"}
+moto = {version = "*", extras = ["s3"]}
 pytest = "*"
 pytest-cov = "*"
 pytest-django = "*"

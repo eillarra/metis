@@ -8,6 +8,7 @@ class UserFactory(factory.django.DjangoModelFactory):
 
     class Meta:  # noqa: D106
         model = "metis.User"
+        skip_postgeneration_save = True
 
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
@@ -23,6 +24,7 @@ class UserFactory(factory.django.DjangoModelFactory):
         if not create:
             return
 
+        obj.save()  # type: ignore
         EmailAddress.objects.create(user=obj, email=obj.email, primary=True, verified=True)
 
 

@@ -57,7 +57,6 @@ def test_mapbox_geocode_success():
     responses.add(
         responses.GET,
         "https://api.mapbox.com/geocoding/v5/mapbox.places/Rue%20de%20la%20Loi%2016,%20Brussels.json",
-        match_querystring=False,
         json={"features": [{"place_name": "Rue de la Loi 16, 1000 Brussels, Belgium"}]},
         status=200,
     )
@@ -75,7 +74,6 @@ def test_mapbox_geocode_no_results():
     responses.add(
         responses.GET,
         "https://api.mapbox.com/geocoding/v5/mapbox.places/NonexistentAddress123.json",
-        match_querystring=False,
         json={"features": []},
         status=200,
     )
@@ -92,7 +90,6 @@ def test_mapbox_geocode_api_error():
     responses.add(
         responses.GET,
         "https://api.mapbox.com/geocoding/v5/mapbox.places/Test%20Address.json",
-        match_querystring=False,
         status=500,
     )
 

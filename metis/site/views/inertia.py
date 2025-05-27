@@ -2,7 +2,9 @@ import os
 
 from django.conf import settings
 from django.middleware.csrf import get_token as get_csrf_token
+from django.utils.decorators import method_decorator
 from django.utils.text import slugify
+from django.views.decorators.cache import never_cache
 from django.views.generic import View
 from inertia import render
 
@@ -39,16 +41,25 @@ def render_inertia(request, vue_entry_point: str, *, props: dict | None = None, 
 
 
 class InertiaView(View):
+    """Base class for Inertia views.
+
+    It provides a way to render Vue components with Inertia and pass props to them.
+    """
+
     page_title: str | None = None
     vue_entry_point: str | None = None
 
     def get_page_title(self, request, *args, **kwargs) -> str | None:
+        """Get the page title for the Inertia view."""
         return self.page_title
 
     def get_props(self, request, *args, **kwargs):
+        """Get the props to pass to the Vue component."""
         return {}
 
+    @method_decorator(never_cache)
     def get(self, request, *args, **kwargs):
+        """Handle GET requests for the Inertia view."""
         if self.vue_entry_point is None:
             raise NotImplementedError("`vue_entry_point` must be set")
 

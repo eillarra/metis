@@ -1,6 +1,5 @@
 import datetime
 import os
-from datetime import timedelta
 from typing import TYPE_CHECKING, NamedTuple
 
 import requests
@@ -169,7 +168,7 @@ class GraphAPI:
         :param user: The user to check.
         :returns: A boolean indicating whether the user's invitation might have expired.
         """
-        expired_at = timezone.now() - timedelta(days=cls.pending_invitation_expiration)
+        expired_at = timezone.now() - datetime.timedelta(days=cls.pending_invitation_expiration)
         return not user.last_login and user.date_joined < expired_at
 
     @classmethod
@@ -179,7 +178,7 @@ class GraphAPI:
         :param user: The user to check.
         :returns: A boolean indicating whether the user's account might be inactive.
         """
-        expired_at = timezone.now() - timedelta(days=cls.inactive_account_expiration)
+        expired_at = timezone.now() - datetime.timedelta(days=cls.inactive_account_expiration)
         return bool(user.last_login) and user.last_login < expired_at
 
 
