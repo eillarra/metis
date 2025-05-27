@@ -226,6 +226,7 @@ table tfoot {
 
 table tfoot td {
   padding: .25cm 0;
+  font-size: inherit;
 }
 
 table th {
@@ -240,6 +241,11 @@ table td:first-child {
 table th:last-child,
 table td:last-child {
   padding-right: .15cm;
+}
+
+table th.q-pl-sm,
+table td.q-pl-sm {
+  padding-left: .2cm;
 }
 
 table th.q-pr-sm,
@@ -276,10 +282,6 @@ table td.cm-3 {
 
 table td.cm-4 {
   width: 4cm;
-}
-
-table td.cm-4-5 {
-  width: 4.5cm;
 }
 
 table svg.icon {

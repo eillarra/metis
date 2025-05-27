@@ -12,33 +12,37 @@
     <thead>
       <tr>
         <th rowspan="3" class="border-right">Activiteiten</th>
-        <th colspan="4" class="text-center border-right">Diagnostiek</th>
-        <th colspan="4" class="text-center border-right">Therapie</th>
+        <th colspan="6" class="text-center border-right">Diagnostiek</th>
+        <th colspan="6" class="text-center border-right">Therapie</th>
         <th rowspan="3" class="text-center">-</th>
         <th rowspan="3" class="text-right border-left border-right bg-grey q-pr-sm">Totaal</th>
         <th rowspan="3" class="text-right">%</th>
       </tr>
       <tr>
-        <th colspan="2" class="text-center border-top">K</th>
-        <th colspan="2" class="text-center border-top border-right">V</th>
-        <th colspan="2" class="text-center border-top">K</th>
-        <th colspan="2" class="text-center border-top border-right">V</th>
+        <th colspan="3" class="text-center border-top">K</th>
+        <th colspan="3" class="text-center border-top border-right">V</th>
+        <th colspan="3" class="text-center border-top">K</th>
+        <th colspan="3" class="text-center border-top border-right">V</th>
       </tr>
       <tr>
         <th class="text-center border-top">O</th>
         <th class="text-center border-top">Z</th>
-        <th class="text-center border-top">O</th>
-        <th class="text-center border-top border-right">Z</th>
+        <th class="text-center border-top">P</th>
         <th class="text-center border-top">O</th>
         <th class="text-center border-top">Z</th>
+        <th class="text-center border-top border-right">P</th>
         <th class="text-center border-top">O</th>
-        <th class="text-center border-top border-right">Z</th>
+        <th class="text-center border-top">Z</th>
+        <th class="text-center border-top">P</th>
+        <th class="text-center border-top">O</th>
+        <th class="text-center border-top">Z</th>
+        <th class="text-center border-top border-right">P</th>
       </tr>
     </thead>
     <tbody>
       {% for row in stageoverzicht %}
         <tr>
-          <td class="border-right cm-4-5 q-pr-sm">
+          <td class="border-right cm-4 q-pr-sm">
             {% if row.stoornis == '-' %}
               -
             {% else %}
@@ -47,11 +51,11 @@
           </td>
           {% for key in column_keys %}
             {% if key == 'total' %}
-              <td class="text-right border-left border-right bg-grey q-pr-sm">{{ row | dict_key:key }}</td>
+              <td class="text-right border-left border-right bg-grey q-pr-sm"><small>{{ row | dict_key:key }}</small></td>
             {% elif key == 'percentage' %}
               <td class="text-right"><small>{{ row | dict_key:key }}</small></td>
             {% else %}
-              <td class="text-center dense {% if forloop.counter == 5 or forloop.counter == 9 %}border-left{% endif %}">
+              <td class="text-center dense {% if forloop.counter == 7 or forloop.counter == 13 %}border-left{% endif %}">
                 <small>{{ row | dict_key:key }}</small>
               </td>
             {% endif %}
@@ -64,14 +68,14 @@
         <td class="border-right">Totaal</td>
         {% for key in column_keys %}
           {% if key == 'total' %}
-            <td class="text-right border-left border-right q-pr-sm">
-              {{ footer_totals | dict_key:key }}
+            <td class="text-right border-left border-right q-pl-sm q-pr-sm">
+              <small>{{ footer_totals | dict_key:key }}</small>
             </td>
           {% elif key == 'missing_combination' %}
-            <td class="text-center border-left">{{ footer_totals | dict_key:key }}</td>
+            <td class="text-center border-left q-pl-sm q-pr-sm"><small>{{ footer_totals | dict_key:key }}</small></td>
           {% else %}
-            <td class="text-center dense {% if forloop.counter == 5 %}border-left{% endif %}">
-              {{ footer_totals | dict_key:key }}
+            <td class="text-center dense {% if forloop.counter == 7 %}border-left{% endif %}">
+              <small>{{ footer_totals | dict_key:key }}</small>
             </td>
           {% endif %}
         {% endfor %}
@@ -84,7 +88,7 @@
           {% elif key == 'missing_combination' %}
             <td class="text-center border-left"><small>{{ footer_percentages | dict_key:key }}</small></td>
           {% else %}
-            <td class="text-center dense {% if forloop.counter == 5 %}border-left{% endif %}">
+            <td class="text-center dense {% if forloop.counter == 7 %}border-left{% endif %}">
               <small>{{ footer_percentages | dict_key:key }}</small>
             </td>
           {% endif %}
@@ -92,9 +96,7 @@
       </tr>
     </tfoot>
   </table>
-  <div class="spacer"></div>
-  <div class="spacer"></div>
-  <p class="text-smallest">K = Kinderen, V = Volwassenen, O = Observatie, Z = Zelfstandig</p>
+  <p class="text-smallest">K = Kinderen, V = Volwassenen, O = Observatie, Z = Zelfstandig, P = Participeren</p>
   {% if ignored_activities > 0 %}
     <p class="text-smallest">
       <strong>Let op:</strong> er zijn {{ ignored_activities }} activiteiten die niet in het stageoverzicht zijn opgenomen, omdat de tijd niet correct is ingevuld.
