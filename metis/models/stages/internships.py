@@ -41,6 +41,10 @@ class EvaluationPeriod(NamedTuple):
         """Check if the evaluation period is the final one."""
         return self.intermediate == 0
 
+    def number(self) -> int:
+        """Get the number of the evaluation period."""
+        return self.intermediate
+
 
 def get_cached_evaluation_form(
     project_id: int, period_id: int | None = None, discipline_id: int | None = None
