@@ -31,12 +31,13 @@ def student(t_project):  # noqa: D103
 
 
 @pytest.mark.unit
-def test_file_guard_all(file_for_all, t_office_member, place_contact, student):  # noqa: D103
+def test_file_guard_all(file_for_all, t_office_member, place_contact, student, t_supervisor_user):  # noqa: D103
     assert file_for_all.is_visible_for_target_group("place")
     assert file_for_all.is_visible_for_target_group("student")
     assert check_file_access(file_for_all, t_office_member) is True
     assert check_file_access(file_for_all, place_contact.user) is True
     assert check_file_access(file_for_all, student.user) is True
+    assert check_file_access(file_for_all, t_supervisor_user) is True
 
 
 @pytest.mark.unit

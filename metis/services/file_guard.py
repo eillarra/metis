@@ -23,7 +23,8 @@ def check_file_access(file: "models.File", user: "models.User") -> bool:
     if isinstance(file.content_object, models.Project):
         project: models.Project = file.content_object
 
-        if project.can_be_managed_by(user):
+        if project.can_be_managed_by(user) or project.supervisors.filter(user=user).exists():  # type: ignore
+            # TODO: simplify this using a can_view_related_files method on the Project model
             return True
 
         if file.is_visible_for_target_group("place"):
@@ -37,7 +38,8 @@ def check_file_access(file: "models.File", user: "models.User") -> bool:
     if isinstance(file.content_object, models.Internship):
         internship: models.Internship = file.content_object
 
-        if internship.can_be_managed_by(user):
+        if internship.can_be_managed_by(user) or internship.project.supervisors.filter(user=user).exists():
+            # TODO: simplify this using a can_view_related_files method on the Internship model
             return True
 
         if file.is_visible_for_target_group("place"):

@@ -3,7 +3,12 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import ContactFactory, InternshipFactory, MentorFactory, StudentFactory
+from metis.utils.factories import (
+    ContactFactory,
+    InternshipFactory,
+    MentorFactory,
+    StudentFactory,
+)
 
 
 @pytest.fixture
@@ -173,6 +178,23 @@ class TestForOfficeMember(TestForAuthenticated):
         )
         response = api_client.delete(url)
         assert response.status_code == status.FORBIDDEN
+
+
+class TestForProjectSupervisor(TestForAuthenticated):
+    """Tests for a project supervisor."""
+
+    expected_status_codes = {
+        "internship_list": status.OK,
+        "internship_create": status.FORBIDDEN,
+        "internship_update": status.FORBIDDEN,
+        "internship_delete": status.FORBIDDEN,
+        "internship_create_mentor": status.FORBIDDEN,
+        "internship_delete_mentor": status.FORBIDDEN,
+    }
+
+    @pytest.fixture(autouse=True)
+    def setup(self, api_client, t_supervisor_user):  # noqa: D102
+        api_client.force_authenticate(user=t_supervisor_user)
 
 
 class TestForPlaceAdmin(TestForAuthenticated):

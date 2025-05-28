@@ -606,6 +606,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         return (
             self.student.user == user  # type: ignore
             or self.mentors.filter(user=user).exists()  # type: ignore
+            or self.project.supervisors.filter(user=user).exists()  # type: ignore
             or (self.place.can_be_managed_by(user) if self.place else False)
         )
 

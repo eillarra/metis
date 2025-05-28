@@ -28,6 +28,7 @@ export default {
     no_results:
       "You don't have access to Metis yet. Did you receive an invitation email? Try clicking the invitation link again.",
     education_office: 'Internship office',
+    supervised_projects: 'Supervised projects',
     my_internships: 'My internships',
     place_office: 'Place office',
   },

@@ -22,6 +22,7 @@ class FilePermission(BasePermission):
                 rel_object.place.can_be_managed_by(request.user)
                 or rel_object.student.user == request.user
                 or rel_object.mentors.filter(user=request.user).exists()
+                or rel_object.project.supervisors.filter(user=request.user).exists()
             )
 
         return rel_object.can_be_managed_by(request.user)

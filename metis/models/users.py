@@ -23,9 +23,11 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         return f"{self.username} ({self.name})"
 
     def can_be_managed_by(self, user: "User") -> bool:
+        """Check if the user can be managed by an user instance."""
         return user.is_superuser or user == self
 
     def has_file_access(self, file: "File") -> bool:
+        """Check if the user has access to a specific file."""
         return file.is_accessible_by_user(self)
 
     @property
@@ -55,18 +57,27 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
 
     @property
     def is_contact(self) -> bool:
+        """Return True if the user is a contact person for a place."""
         return self.contact_set.exists()  # type: ignore
 
     @property
     def is_office_member(self) -> bool:
+        """Return True if the user is a member of a education office."""
         return self.education_set.exists()  # type: ignore
 
     @property
     def is_student(self) -> bool:
+        """Return True if the user is a student in any project."""
         return self.student_set.exists()  # type: ignore
+
+    @property
+    def is_supervisor(self) -> bool:
+        """Return True if the user is a supervisor in any project."""
+        return self.supervisor_set.exists()  # type: ignore
 
     @classmethod
     def bot(cls) -> "User":
+        """Shortcut to return the bot user."""
         return cls.objects.get(username="metis")
 
     @classmethod

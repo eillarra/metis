@@ -128,3 +128,18 @@ class TestForOfficeMember(TestForAuthenticated):
 
         t_project.refresh_from_db()
         assert t_project.places.count() == initial_count
+
+
+class TestForProjectSupervisor(TestForAuthenticated):
+    """Tests for a project supervisor."""
+
+    expected_status_codes = {
+        "project_place_list": status.OK,
+        "project_place_create": status.FORBIDDEN,
+        "project_place_update": status.FORBIDDEN,
+        "project_place_delete": status.FORBIDDEN,
+    }
+
+    @pytest.fixture(autouse=True)
+    def setup(self, api_client, t_supervisor_user):  # noqa: D102
+        api_client.force_authenticate(user=t_supervisor_user)

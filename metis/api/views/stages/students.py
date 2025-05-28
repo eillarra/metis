@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from metis.models import InfoSheet, Student
 
-from ...permissions import IsEducationOfficeMember, IsStudent
+from ...permissions import IsEducationOfficeMember, IsStudent, ProjectNestedPermission
 from ...serializers import StudentSerializer
 from .projects import ProjectNestedModelViewSet
 
@@ -18,7 +18,7 @@ class StudentViewSet(ProjectNestedModelViewSet):
         "block__internships", "updated_by", "user__socialaccount_set"
     )
     pagination_class = None
-    permission_classes = (IsEducationOfficeMember,)
+    permission_classes = [ProjectNestedPermission]
     serializer_class = StudentSerializer
 
     @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember | IsStudent])

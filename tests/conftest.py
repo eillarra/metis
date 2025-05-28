@@ -13,6 +13,7 @@ from metis.utils.factories import (
     PlaceFactory,
     ProjectFactory,
     ProjectPlaceFactory,
+    ProjectSupervisorFactory,
     StudentFactory,
     UserFactory,
 )
@@ -115,6 +116,13 @@ def t_office_member(t_education) -> User:
 def t_second_office_member(t_education) -> User:
     """Return a second sample User instance that is an office member for t_education."""
     return t_education.office_members.last()
+
+
+@pytest.fixture
+def t_supervisor_user(t_project):
+    """Return a User instance that is a project supervisor."""
+    supervisor = ProjectSupervisorFactory.create(project=t_project)
+    return supervisor.user
 
 
 @pytest.fixture()

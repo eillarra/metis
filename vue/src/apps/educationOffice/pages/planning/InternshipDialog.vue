@@ -100,6 +100,7 @@
               <div class="q-gutter-sm">
                 <readonly-field :label="$t('project')" :value="projectName" />
                 <readonly-field :label="$t('student')" :value="obj.Student?.User?.name || '-'" />
+                <readonly-field :label="$t('field.email')" :value="((obj.Student as Student).User as User).email" />
                 <period-select v-model="obj.period" :periods="filteredPeriods" :label="$t('period')" />
                 <discipline-select
                   v-if="education"

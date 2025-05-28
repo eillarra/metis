@@ -14,6 +14,7 @@ urlpatterns = [
         views.StudentProposeInternshipPlaceView.as_view(),
         name="student_propose_place",
     ),
+    path("supervised-projects/<int:project_id>/", views.SupervisorAreaView.as_view(), name="supervisor_area"),
     # pages
     path("", views.HomeView.as_view(), name="homepage"),
     path("dashboard/", views.DashboardView.as_view(), name="dashboard"),

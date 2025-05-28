@@ -12,7 +12,7 @@ from metis.services.mailer.internships import (
     schedule_internship_definitive_email,
 )
 
-from ...permissions import IsEducationOfficeMember
+from ...permissions import IsEducationOfficeMember, ProjectNestedPermission
 from ...serializers import InternshipSerializer, MentorTinySerializer, SupervisorTinySerializer
 from ..base import BaseModelViewSet
 from .projects import ProjectNestedModelViewSet
@@ -33,7 +33,7 @@ class InternshipViewSet(ProjectNestedModelViewSet):
         "project__education", "mentors__user", "supervisors__user", "updated_by"
     )
     pagination_class = None
-    permission_classes = (IsEducationOfficeMember,)
+    permission_classes = [ProjectNestedPermission]
     serializer_class = InternshipSerializer
 
     def _check_user_id(self, request) -> int:

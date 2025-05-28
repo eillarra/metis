@@ -4,7 +4,7 @@ from rest_framework.filters import SearchFilter
 
 from metis.models import ProjectPlace, ProjectPlaceAvailability
 
-from ...permissions import IsEducationOfficeMember
+from ...permissions import ProjectNestedPermission
 from ...serializers import ProjectPlaceAvailabilitySerializer, ProjectPlaceSerializer
 from .projects import ProjectNestedModelViewSet
 
@@ -24,7 +24,7 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
         "updated_by",
     )
     pagination_class = None
-    permission_classes = (IsEducationOfficeMember,)
+    permission_classes = [ProjectNestedPermission]
     serializer_class = ProjectPlaceSerializer
 
     filter_backends = (SearchFilter,)

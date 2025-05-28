@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from metis.models import Project, Student, User
 
-from ...permissions import IsEducationOfficeMember
+from ...permissions import IsEducationOfficeMember, ProjectNestedPermission
 from ...serializers.stages import ProjectSerializer, StudentUserSerializer
 from ...serializers.stages.students import StudentSerializer
 from ..base import BaseModelViewSet, get_validated_email
@@ -30,6 +30,13 @@ class ProjectViewSet(EducationNestedModelViewSet):
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = ProjectSerializer
 
+    def get_project(self) -> "Project":
+        """Get project object.
+
+        This is an alias for the `get_object` method, so we can use the ProjectNestedPermission.
+        """
+        return self.get_object()
+
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite student to project."""
@@ -45,7 +52,7 @@ class ProjectViewSet(EducationNestedModelViewSet):
 
         return Response(StudentSerializer(student, context={"request": request}).data, status=status.CREATED)
 
-    @action(detail=True, pagination_class=None, url_path="student-users")
+    @action(detail=True, pagination_class=None, url_path="student-users", permission_classes=[ProjectNestedPermission])
     @method_decorator(never_cache)
     def student_users(self, request, *args, **kwargs):
         """Return all student users of the project."""
