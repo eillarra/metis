@@ -45,24 +45,19 @@ def _get_email_tags(template_code: str, internship_id: int, user_id: int, place:
     return tags
 
 
-def schedule_internship_introductory_interview_email(internship: "Internship", to: str = "student") -> None:
-    """Schedule emails for an introductory interview.
+def schedule_internship_introductory_interview_email(internship: "Internship") -> None:
+    """Schedule extra emails to students for an introductory interview.
 
     :param internship: The internship to communicate about.
     :param to: "student" or "place", the recipient of the email.
     :raises ValueError: If the recipient is invalid.
     """
-    if to not in ["student", "place"]:
-        raise ValueError(f"Invalid recipient: {to}")
-
     education = internship.education
     place_language = internship.place.default_language if internship.place else "nl"
-    template_code = (
-        "internship.introductory_interview" if to == "student" else "internship.introductory_interview.to_place"
-    )
+    template_code = "internship.introductory_interview"
     template = get_template(education, template_code, language=place_language)
 
-    user = _get_recipient(internship, to)
+    user = _get_recipient(internship, "student")
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
     context = {
         "internship": internship,
@@ -93,9 +88,7 @@ def schedule_internship_approve_email(internship: "Internship") -> None:
     place_language = internship.place.default_language if internship.place else "nl"
 
     if education.configuration["require_introductory_interview"]:
-        schedule_internship_introductory_interview_email(internship, to="student")
-        schedule_internship_introductory_interview_email(internship, to="place")
-        return
+        schedule_internship_introductory_interview_email(internship)
 
     template_code = "internship.approve"
     template = get_template(education, template_code, language=place_language)

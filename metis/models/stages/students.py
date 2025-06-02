@@ -71,6 +71,11 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
         return self.block.internships.filter(block=self.block)
 
     @property
+    def email(self) -> str:
+        """Email address of the student."""
+        return self.user.email
+
+    @property
     def first_name(self) -> str:
         """First name of the student."""
         return self.user.first_name
