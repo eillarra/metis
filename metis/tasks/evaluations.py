@@ -26,7 +26,7 @@ def schedule_evaluation_emails() -> None:
 
             if not remind_deadline(
                 now,
-                datetime.fromisoformat(evaluation_period.official_deadline.isoformat()),
+                datetime.fromisoformat(evaluation_period.end_at.isoformat()),
                 remind_before=remind_before,
             ):
                 continue

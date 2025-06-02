@@ -175,8 +175,8 @@ def get_evaluation_periods(
     1. Skip first 7 days (acclimatization)
     2. Get all workable days (excluding breaks)
     3. If multiple actual periods exist, distribute evaluations proportionally
-    4. Calculate official deadlines
-    5. Create evaluation periods around deadlines (+/- 4 days)
+    4. Calculate official deadlines and adjust intermediates to Wednesdays
+    5. Create evaluation periods around deadlines (Sat before to Thu after)
 
     :param start_date: The nominal start date of the internship.
     :param end_date: The nominal end date of the internship.
@@ -184,7 +184,8 @@ def get_evaluation_periods(
     :param breaks: A list of breaks in the internship.
     :returns: A list of EvaluationPeriod tuples with the start and end date of the evaluation periods.
     """
-    grace_period_days = 4
+    grace_period_before = 2  # Monday before
+    grace_period_after = 1  # Thursday after
     raw_breaks = breaks or []
 
     # Get actual internship periods (excluding breaks)
@@ -204,7 +205,7 @@ def get_evaluation_periods(
     # If multiple periods with significant breaks, distribute evaluations proportionally
     if len(actual_periods) > 1:
         return _distribute_evaluations_across_periods(
-            actual_periods, workable_days, first_workable_day, intermediates, grace_period_days
+            actual_periods, workable_days, first_workable_day, intermediates, grace_period_before, grace_period_after
         )
 
     # Single period logic (original simple approach)
@@ -212,9 +213,9 @@ def get_evaluation_periods(
 
     if block_size == 0:
         # Not enough days for multiple evaluations, just return final
-        deadline = workable_days[-1]
-        period_start = deadline - timedelta(days=grace_period_days)
-        period_end = deadline + timedelta(days=grace_period_days)
+        deadline = workable_days[-1]  # Final evaluation uses last workable day, no Wednesday adjustment
+        period_start = deadline - timedelta(days=grace_period_before)
+        period_end = deadline + timedelta(days=grace_period_after)
         return [_create_evaluation_period(0, period_start, period_end, deadline)]
 
     evaluation_periods = []
@@ -222,45 +223,22 @@ def get_evaluation_periods(
     # Create intermediate evaluations
     for i in range(intermediates):
         deadline_idx = (i + 1) * block_size - 1
-        deadline = workable_days[min(deadline_idx, len(workable_days) - 1)]
+        raw_deadline = workable_days[min(deadline_idx, len(workable_days) - 1)]
+        deadline = _adjust_deadline_to_wednesday(raw_deadline)  # Only intermediates get Wednesday adjustment
 
-        # All intermediates: deadline ± 4 days
-        period_start = deadline - timedelta(days=grace_period_days)
-        period_end = deadline + timedelta(days=grace_period_days)
+        # All intermediates: deadline with grace periods
+        period_start = deadline - timedelta(days=grace_period_before)
+        period_end = deadline + timedelta(days=grace_period_after)
 
         evaluation_periods.append(_create_evaluation_period(i + 1, period_start, period_end, deadline))
 
     # Create final evaluation
-    final_deadline = workable_days[-1]
-    final_start = final_deadline - timedelta(days=grace_period_days)
-    final_end = final_deadline + timedelta(days=grace_period_days)
+    final_deadline = workable_days[-1]  # Final evaluation uses last workable day, no Wednesday adjustment
+    final_start = final_deadline - timedelta(days=grace_period_before)
+    final_end = final_deadline + timedelta(days=grace_period_after)
     evaluation_periods.append(_create_evaluation_period(0, final_start, final_end, final_deadline))
 
     return evaluation_periods
-
-
-def _get_workable_days(actual_periods: list[InternshipDatePeriod], first_workable_day: date) -> list[date]:
-    """Get all workable days after acclimatization period."""
-    workable_days = []
-    for period in actual_periods:
-        current_day = period.start_date
-        while current_day <= period.end_date:
-            if current_day >= first_workable_day:
-                workable_days.append(current_day)
-            current_day += timedelta(days=1)
-    return workable_days
-
-
-def _create_evaluation_period(intermediate: int, start_date: date, end_date: date, deadline: date) -> EvaluationPeriod:
-    """Create an EvaluationPeriod with timezone-aware datetimes."""
-    start_at = timezone.make_aware(datetime.combine(start_date, time(6, 0)), timezone.get_current_timezone())
-    end_at = timezone.make_aware(datetime.combine(end_date, time(23, 59)), timezone.get_current_timezone())
-    return EvaluationPeriod(
-        intermediate=intermediate,
-        start_at=start_at,
-        end_at=end_at,
-        official_deadline=deadline,
-    )
 
 
 def _distribute_evaluations_across_periods(
@@ -268,7 +246,8 @@ def _distribute_evaluations_across_periods(
     workable_days: list[date],
     first_workable_day: date,
     intermediates: int,
-    grace_period_days: int,
+    grace_period_before: int,
+    grace_period_after: int,
 ) -> list[EvaluationPeriod]:
     """Distribute evaluations proportionally across multiple internship periods."""
     # Calculate workable days for each period
@@ -320,9 +299,10 @@ def _distribute_evaluations_across_periods(
 
         if num_evals == 1 and is_last_period:
             # Only final evaluation in this period
-            deadline = period_days[-1]
-            period_start = deadline - timedelta(days=grace_period_days)
-            period_end = deadline + timedelta(days=grace_period_days)
+            raw_deadline = period_days[-1]
+            deadline = raw_deadline  # Final evaluation uses last day, no Wednesday adjustment
+            period_start = deadline - timedelta(days=grace_period_before)
+            period_end = deadline + timedelta(days=grace_period_after)
             evaluation_periods.append(_create_evaluation_period(0, period_start, period_end, deadline))
         else:
             # Distribute evaluations within this period
@@ -333,22 +313,77 @@ def _distribute_evaluations_across_periods(
                 if i == num_evals - 1:  # Last evaluation in period
                     deadline_idx = len(period_days) - 1
 
-                deadline = period_days[min(deadline_idx, len(period_days) - 1)]
-                period_start = deadline - timedelta(days=grace_period_days)
-                period_end = deadline + timedelta(days=grace_period_days)
+                raw_deadline = period_days[min(deadline_idx, len(period_days) - 1)]
 
                 # Determine if this is intermediate or final
                 if is_last_period and i == num_evals - 1:
-                    # Final evaluation
-                    evaluation_periods.append(_create_evaluation_period(0, period_start, period_end, deadline))
-                else:
-                    # Intermediate evaluation
+                    # Final evaluation - use last day, no Wednesday adjustment
+                    deadline = raw_deadline
                     evaluation_periods.append(
-                        _create_evaluation_period(intermediate_counter, period_start, period_end, deadline)
+                        _create_evaluation_period(
+                            0,
+                            deadline - timedelta(days=grace_period_before),
+                            deadline + timedelta(days=grace_period_after),
+                            deadline,
+                        )
+                    )
+                else:
+                    # Intermediate evaluation - adjust to Wednesday
+                    deadline = _adjust_deadline_to_wednesday(raw_deadline)
+                    evaluation_periods.append(
+                        _create_evaluation_period(
+                            intermediate_counter,
+                            deadline - timedelta(days=grace_period_before),
+                            deadline + timedelta(days=grace_period_after),
+                            deadline,
+                        )
                     )
                     intermediate_counter += 1
 
     return evaluation_periods
+
+
+def _adjust_deadline_to_wednesday(deadline: date) -> date:
+    """Adjust a deadline to the nearest appropriate Wednesday.
+
+    - If deadline falls on Thu-Sun (3-6), move to Wednesday before
+    - If deadline falls on Mon-Tue (0-1), move to next Wednesday
+    - If deadline is already Wednesday (2), keep it
+    """
+    weekday = deadline.weekday()  # Monday is 0, Sunday is 6
+
+    if weekday == 2:  # Already Wednesday
+        return deadline
+    elif weekday in (3, 4, 5, 6):  # Thu-Sun, move to Wednesday before
+        days_back = weekday - 2
+        return deadline - timedelta(days=days_back)
+    else:  # Mon-Tue, move to next Wednesday
+        days_forward = 2 - weekday
+        return deadline + timedelta(days=days_forward)
+
+
+def _get_workable_days(actual_periods: list[InternshipDatePeriod], first_workable_day: date) -> list[date]:
+    """Get all workable days after acclimatization period."""
+    workable_days = []
+    for period in actual_periods:
+        current_day = period.start_date
+        while current_day <= period.end_date:
+            if current_day >= first_workable_day:
+                workable_days.append(current_day)
+            current_day += timedelta(days=1)
+    return workable_days
+
+
+def _create_evaluation_period(intermediate: int, start_date: date, end_date: date, deadline: date) -> EvaluationPeriod:
+    """Create an EvaluationPeriod with timezone-aware datetimes."""
+    start_at = timezone.make_aware(datetime.combine(start_date, time(6, 0)), timezone.get_current_timezone())
+    end_at = timezone.make_aware(datetime.combine(end_date, time(23, 59)), timezone.get_current_timezone())
+    return EvaluationPeriod(
+        intermediate=intermediate,
+        start_at=start_at,
+        end_at=end_at,
+        official_deadline=deadline,
+    )
 
 
 def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
@@ -363,7 +398,7 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
     # evaluations
     if type in {"all", "evaluations"} and obj.pk and obj.evaluation_form:
         tags = [tag for tag in tags if not tag.startswith("intermediate.")]
-        evaluations = obj.evaluations.all()
+        evaluations = obj.evaluations.all()  # type: ignore
 
         for i in range(0, obj.evaluation_form.definition["intermediate_evaluations"] + 1):
             if evaluations.filter(intermediate=i, is_self_evaluation=False, is_approved=True).exists():
@@ -473,9 +508,8 @@ def validate_discipline_choice(obj: "Internship") -> None:
         or does not meet the remaining constraints for the student.
     """
     if obj.discipline not in obj.get_available_disciplines():
-        raise ValidationError(
-            f"Chosen discipline is not available for this internship: {obj.period.program_internship}"
-        )
+        extra_info = f": {obj.period.program_internship}" if obj.period else "."
+        raise ValidationError(f"Chosen discipline is not available for this internship{extra_info}")
 
     if obj.track:
         max_repeat = obj.track.constraints.first().max_repeat
@@ -533,7 +567,6 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
     def clean(self) -> None:
         """Validate the internship data.
 
-        Things to check:
         - only if status is `preplanning`, the place can be None  # TODO
         - the place is one of the places available for the project
         - the selected student is part of the selected project
@@ -549,7 +582,11 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
             raise ValidationError("The chosen period is not part of the chosen project.")
         if self.project_place and self.project_place.project_id != self.project_id:
             raise ValidationError("The chosen place is not part of the chosen project.")
-        if self.track and not self.track.program_internships.filter(id=self.period.program_internship_id).count():
+        if (
+            self.period
+            and self.track
+            and not self.track.program_internships.filter(id=self.period.program_internship_id).count()
+        ):
             raise ValidationError("The chosen program internship is not part of the chosen track.")
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError("The chosen start date is after the chosen end date.")
@@ -770,8 +807,9 @@ class Mentor(BaseModel):
         unique_together = ["internship", "user"]
 
     def clean(self) -> None:
-        """TODO: check if there are issues when a contact is removed after the internship has been created.
-        Normally we don't need to change this entry anymore, so it should be ok.
+        """Validate the mentor.
+
+        - The user must be a mentor for the place of the internship.
         """
         if not self.internship.place.contacts.filter(user_id=self.user_id, is_mentor=True).exists():  # type: ignore
             raise ValidationError("The chosen user is not a valid mentor for the chosen place.")
