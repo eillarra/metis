@@ -12,7 +12,6 @@ from metis.services.configurator import ProjectConfig, validate_project_configur
 
 from ..base import BaseModel
 from ..rel import FilesMixin, TextEntriesMixin
-from ..rel.files import FilesMixin
 
 
 if TYPE_CHECKING:

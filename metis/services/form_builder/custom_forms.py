@@ -217,7 +217,7 @@ def _validate_field(field: FormField, data: dict) -> None:
             for row in field.rows:
                 if not data[field.code][row.value] or data[field.code][row.value] not in options:
                     raise ValueError(
-                        f"Invalid value `{data[field.code][row.value]}` for field " f"`{field.code}` > `{row.value}`"
+                        f"Invalid value `{data[field.code][row.value]}` for field `{field.code}` > `{row.value}`"
                     )
 
     elif field.code in data:

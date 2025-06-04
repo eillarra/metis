@@ -123,7 +123,7 @@ def _validate_tops_locations_response(constraint: TopsLocationsConstraint, tops:
     ).count()
 
     if selected_count > constraint.limit:
-        raise ValueError(f"Locations '{" - ".join(constraint.location_codes)}' allow max {constraint.limit} selections")
+        raise ValueError(f"Locations '{' - '.join(constraint.location_codes)}' allow max {constraint.limit} selections")
 
 
 def _validate_tops_postcodes_response(constraint: TopsPostcodesConstraint, tops: list[int], project: "Project") -> None:
@@ -136,4 +136,4 @@ def _validate_tops_postcodes_response(constraint: TopsPostcodesConstraint, tops:
     ).count()
 
     if selected_count > constraint.limit:
-        raise ValueError(f"Postcodes '{" - ".join(constraint.postcodes)}' allow max {constraint.limit} selections")
+        raise ValueError(f"Postcodes '{' - '.join(constraint.postcodes)}' allow max {constraint.limit} selections")

@@ -49,7 +49,6 @@ def schedule_internship_introductory_interview_email(internship: "Internship") -
     """Schedule extra emails to students for an introductory interview.
 
     :param internship: The internship to communicate about.
-    :param to: "student" or "place", the recipient of the email.
     :raises ValueError: If the recipient is invalid.
     """
     education = internship.education
@@ -58,7 +57,7 @@ def schedule_internship_introductory_interview_email(internship: "Internship") -
     template = get_template(education, template_code, language=place_language)
 
     user = _get_recipient(internship, "student")
-    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
+    tags = _get_email_tags(template_code, internship.pk, user.pk)
     context = {
         "internship": internship,
         "user": user,

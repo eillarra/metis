@@ -6,7 +6,6 @@ from modeltranslation.translator import TranslationOptions
 from metis.services.configurator import EducationConfig, validate_education_configuration
 
 from .base import BaseModel
-from .rel import RemarksMixin
 
 
 class Faculty(BaseModel):

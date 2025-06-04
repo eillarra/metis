@@ -31,7 +31,7 @@ def custom_form_to_markdown(form_definition: dict, response: dict) -> str:
                         if option.value in responses:
                             text = option.label.nl
                             if field.other_option and option.value == field.other_option:
-                                text += f': {response[f"{field.code}__{field.other_option}"]}'
+                                text += f": {response[f'{field.code}__{field.other_option}']}"
                             md += f"  - {text}\n"
 
                 elif field.type == "option_grid":

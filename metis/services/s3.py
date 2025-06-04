@@ -13,7 +13,7 @@ class S3Storage(BaseS3Storage):
         """Return the URL of the object stored in S3."""
         try:
             url = super().url(name, parameters, expire, http_method)
-            bucket_url = f'{os.environ.get("S3_ENDPOINT_URL")}/{os.environ.get("S3_BUCKET_NAME")}/'
+            bucket_url = f"{os.environ.get('S3_ENDPOINT_URL')}/{os.environ.get('S3_BUCKET_NAME')}/"
             return url.replace(bucket_url, "/media/")
         except Exception:
             return "#"
