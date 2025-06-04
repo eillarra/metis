@@ -27,7 +27,12 @@ class EvaluationPermissions(BasePermission):
         ) or internship.mentors.filter(user=request.user).exists()
 
         if request.method in SAFE_METHODS:
-            return user_is_student or user_is_office or user_is_contact
+            return (
+                user_is_student
+                or user_is_office
+                or user_is_contact
+                or internship.project.supervisors.filter(user=request.user).exists()
+            )
 
         if request.method == "POST" and request.resolver_match.url_name == "project-internship-evaluation-approve":
             return user_is_student or user_is_contact

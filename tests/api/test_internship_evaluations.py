@@ -230,3 +230,11 @@ class TestForOfficeMember(TestForAuthenticated):
     @pytest.fixture(autouse=True)
     def setup(self, api_client, t_office_member):  # noqa: D102
         api_client.force_authenticate(user=t_office_member)
+
+
+class TestForProjectSupervisor(TestForOfficeMember):
+    """Tests for a project supervisor."""
+
+    @pytest.fixture(autouse=True)
+    def setup(self, api_client, t_supervisor_user):  # noqa: D102
+        api_client.force_authenticate(user=t_supervisor_user)

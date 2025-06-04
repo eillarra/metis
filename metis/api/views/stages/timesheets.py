@@ -24,6 +24,7 @@ class TimesheetPermissions(BasePermission):
         if request.method in SAFE_METHODS:
             return (
                 internship.place.can_be_managed_by(request.user)
+                or internship.project.supervisors.filter(user=request.user).exists()
                 or internship.student.user == request.user
                 or internship.mentors.filter(user=request.user).exists()
             )
