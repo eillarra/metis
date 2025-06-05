@@ -8,11 +8,7 @@
     @click="openForm"
   >
     <q-dialog v-if="questioning && responses" v-model="dialogVisible">
-      <custom-form
-        v-model="responses"
-        :api-endpoint="student.rel_form_responses"
-        :questioning="questioning"
-      />
+      <custom-form v-model="responses" :api-endpoint="student.rel_form_responses" :questioning="questioning" />
     </q-dialog>
   </task-item>
 </template>

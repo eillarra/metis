@@ -13,12 +13,7 @@
         :responses="props.responses"
         :questioning="questioning"
       />
-      <questioning-task-item
-        v-else
-        v-model="props.responses"
-        :student="student"
-        :questioning="questioning"
-      />
+      <questioning-task-item v-else v-model="props.responses" :student="student" :questioning="questioning" />
     </template>
   </q-list>
 </template>

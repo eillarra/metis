@@ -5,7 +5,8 @@
   line-height: 15px;
   padding: 12px 15px;
 
-  &.bg-blue {
+  &.bg-blue,
+  &.bg-primary {
     background-color: #1e64c8 !important;
   }
 
@@ -22,15 +23,16 @@
     no-caps
     :icon="icon"
     :label="label"
-    text-color="dark"
+    :color="primary ? 'primary' : color"
+    :text-color="primary ? 'white' : 'dark'"
     class="ugent__btn"
-    :class="`bg-${color}`"
   />
 </template>
 
 <script setup lang="ts">
 defineProps<{
   label: string;
+  primary?: boolean;
   color?: string;
   icon?: string;
 }>();

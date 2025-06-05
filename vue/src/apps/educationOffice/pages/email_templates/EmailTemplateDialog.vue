@@ -82,16 +82,19 @@ const obj = ref<EmailTemplate>(props.obj);
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
 
 function save() {
-  api.put(obj.value.self, {
-    ...obj.value,
-  education_id: education.value?.id,
-}).then((res) => {
-    obj.value = res.data;
-    store.updateObj('emailTemplate', obj.value);
-    notify.success(t('form.email_template.saved'));
-  }).catch((err) => {
-    notify.apiError(err);
-  });
+  api
+    .put(obj.value.self, {
+      ...obj.value,
+      education_id: education.value?.id,
+    })
+    .then((res) => {
+      obj.value = res.data;
+      store.updateObj('emailTemplate', obj.value);
+      notify.success(t('form.email_template.saved'));
+    })
+    .catch((err) => {
+      notify.apiError(err);
+    });
 }
 
 onMounted(() => {
