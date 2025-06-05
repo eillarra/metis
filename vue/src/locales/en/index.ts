@@ -1,3 +1,5 @@
+import { Certificate } from 'crypto';
+
 export default {
   ugent: 'University of Ghent',
   ge: 'Faculty of Medicine and Health Sciences',
@@ -38,6 +40,8 @@ export default {
   allocation: 'Allocation | Allocations',
   availability: 'Availability',
   break: 'Break | Breaks',
+  certificate: 'Certificate | Certificates',
+  certificate_data: 'Certificate data',
   contact: 'Contact | Contacts',
   contact_only: 'Only a contact',
   discipline: 'Discipline | Disciplines',
@@ -99,6 +103,7 @@ export default {
   template: 'Template | Templates',
   text: 'Text | Texts',
   timesheet: 'Timesheet | Timesheets',
+  timesheet_effective_hours: 'Effective hours',
   logbook: 'Logbook | Logbooks',
   track: 'Track | Tracks',
   type: 'Type | Types',
@@ -108,6 +113,7 @@ export default {
     name: 'Name | Names',
     code: 'Internal code | Internal codes',
     date: 'Date | Dates',
+    hour: 'Hour | Hours',
     start: 'Start',
     end: 'End',
     start_date: 'Start date',
@@ -186,6 +192,11 @@ export default {
       deleted: 'Address deleted',
       save: 'Save address',
       saved: 'Address information saved',
+    },
+    certificate_data: {
+      approve: 'Approve certificate data',
+      approved: 'Certificate data approved',
+      confirm_approve: 'Are you sure you want to approve this certificate data?',
     },
     contact: {
       create: {

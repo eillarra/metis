@@ -1,3 +1,12 @@
+interface Certificate extends ApiObject {
+  self: ApiEndpoint;
+  url: Url;
+  is_approved: boolean;
+  data: Record<string, string>;
+  updated_by: UserTiny;
+  updated_at: string;
+}
+
 interface InternshipBreak {
   start_date: string;
   end_date: string;
@@ -7,6 +16,7 @@ interface InternshipBreak {
 interface Internship extends ApiObject {
   self: ApiEndpoint;
   rel_absences: ApiEndpoint;
+  rel_certificates: ApiEndpoint;
   rel_evaluations: ApiEndpoint;
   rel_files: ApiEndpoint;
   rel_remarks: ApiEndpoint;
@@ -31,7 +41,7 @@ interface Internship extends ApiObject {
   evaluation_periods?: [number, string, string, string][];
   // -----
   Student?: Student;
-  Track?: Track;
+  Track?: Track | null;
   Period?: Period;
   Discipline?: Discipline;
   ProjectPlace?: ProjectPlace;

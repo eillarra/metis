@@ -17,6 +17,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('./pages/internships/InternshipsPage.vue'),
       },
       {
+        path: 'certificates/',
+        name: 'certificates',
+        strict: true,
+        component: () => import('./pages/certificates/CertificatesPage.vue'),
+      },
+      {
         path: 'documents/',
         name: 'documents',
         strict: true,

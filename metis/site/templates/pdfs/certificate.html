@@ -1,0 +1,60 @@
+{% extends 'pdf.html' %}
+
+{% load dates %}
+{% load markdown %}
+
+
+{% block content %}
+  <h3 class="title">Stageattest {{ object.internship.education }}</h3>
+  Student(e): {{ object.internship.student }}<br>
+  Studentennummer: {{ object.internship.student.number }}<br>
+  <br>
+  <strong>Overzicht van de stage-uren:</strong>
+  <table style="margin-top: 2em">
+    <thead>
+      <tr>
+        <th class="border-right q-pr-sm">Stageperiode</th>
+        <th class="border-right q-pl-sm q-pr-sm" style="padding-top: 1em; padding-bottom: 1em;">Stageplaats</th>
+        <th class="q-pl-sm">Stage-uren</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for internship in all_internships %}
+        <tr class="border-top">
+          <td class="border-right q-pr-sm">{{ internship.period.full_name }}</td>
+          <td class="border-right q-pl-sm q-pr-sm" style="padding-top: 1em; padding-bottom: 1em;">
+            <strong>{{ internship.place }}</strong><br>
+            Addressen:<br>
+            {% for address in internship.place.all_addresses %}
+              - {{ address }}<br>
+            {% empty %}
+              Geen adressen opgegeven<br>
+            {% endfor %}
+            Stagementor(en):<br>
+            {% for mentor in internship.mentors.all %}
+              - {{ mentor.user.name }} &lt;<a href="mailto:{{ mentor.user.email }}" class="inherit">{{ mentor.user.email }}</a>&gt;<br>
+            {% empty %}
+              Geen stagebegeleider(s) opgegeven.<br>
+            {% endfor %}
+          </td>
+          <td class="q-pl-sm">
+            Effectieve uren: {{ internship.approved_hm }}<br>
+            {% for item in internship.period.configuration.certificate_items %}
+              {{ item.title.nl }}: {{ internship.certificate_data.data | dict_key:item.code }}<br>
+            {% endfor %}
+            <strong>Totaal: {{ internship.certificate_hm | hm_to_text }}</strong>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="spacer"></div>
+  <div class="text-center" style="background-color: #f0f0f0; padding: 1em;">
+    <strong>Totaal aantal stage-uren:</strong><br>
+    {{ total_duration | hm_to_text }}
+  </div>
+{% endblock %}
+
+{% block footer %}
+  {{ object.uuid }}
+{% endblock %}

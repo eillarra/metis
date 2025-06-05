@@ -8,7 +8,12 @@ from pydantic import BaseModel as PydanticBaseModel
 from pydantic import ConfigDict, RootModel, field_validator, model_validator
 from pydantic import ValidationError as PydanticValidationError
 
-from metis.services.configurator import ProjectConfig, validate_project_configuration
+from metis.services.configurator import (
+    PeriodConfig,
+    ProjectConfig,
+    validate_period_configuration,
+    validate_project_configuration,
+)
 
 from ..base import BaseModel
 from ..rel import FilesMixin, TextEntriesMixin
@@ -80,6 +85,11 @@ class ProjectManager(models.Manager):
     """Custom manager for the Project model."""
 
     def get_queryset(self, *, prefetch_related: bool = False):
+        """Get the queryset for the Project model.
+
+        :param prefetch_related: If True, prefetch related objects to optimize queries.
+        :returns: A queryset of active projects.
+        """
         if prefetch_related:
             return (
                 super()
@@ -95,6 +105,12 @@ class ProjectManager(models.Manager):
         return super().get_queryset().filter(is_active=True)
 
     def filter_by_place(self, place: "Place", *, prefetch_related: bool = False):
+        """Filter projects by a specific place.
+
+        :param place: The place to filter projects by.
+        :param prefetch_related: If True, prefetch related objects to optimize queries.
+        :returns: A queryset of projects that are associated with the given place.
+        """
         return self.get_queryset(prefetch_related=prefetch_related).filter(place_set__place=place)
 
 
@@ -216,8 +232,9 @@ class Period(BaseModel):
     start_date = models.DateField()
     end_date = models.DateField()
     breaks = models.JSONField(default=list)
+    config = models.JSONField(default=dict)
 
-    class Meta:
+    class Meta:  # noqa: D106
         db_table = "metis_project_periods"
         ordering = ["project", "start_date"]
         unique_together = ["project", "program_internship"]
@@ -227,6 +244,11 @@ class Period(BaseModel):
             raise ValidationError("Start date must be before end date.")
         if self.program_internship.block.program != self.project.program:
             raise ValidationError("Choose a program internship from the project program")
+
+        try:
+            validate_period_configuration(self.config)
+        except ValueError as exc:
+            raise ValidationError({"config": [str(exc)]}) from exc
 
         validate_breaks(self)
 
@@ -242,8 +264,13 @@ class Period(BaseModel):
 
     @property
     def is_open(self) -> bool:
-        # TODO: do we need an is_active flag?
+        """Boolean indicating whether the period is currently open."""
         return self.start_date <= timezone.localtime().date() <= self.end_date
+
+    @property
+    def configuration(self) -> dict:
+        """Validated configuration with defaults."""
+        return PeriodConfig(**self.config).model_dump()
 
     def accepts_cases(self, *, extension_days: int = 4) -> bool:
         """De casus wordt 'automatisch' gekoppeld aan een stage. De uiterste indiendatum kan per project ingesteld

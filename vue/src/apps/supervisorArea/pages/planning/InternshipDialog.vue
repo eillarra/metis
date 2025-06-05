@@ -138,7 +138,7 @@ import {
   iconInfo,
   iconInternship,
   iconMentors,
-  iconProgram,
+  iconTrack,
   iconTimesheet,
 } from '@/icons';
 

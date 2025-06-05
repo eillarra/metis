@@ -29,6 +29,7 @@ interface Period extends ApiObject {
   end_date: string;
   updated_at: string;
   updated_by: UserTiny;
+  configuration: PeriodConfig;
   // -----
   ProgramInternship?: ProgramInternship;
 }

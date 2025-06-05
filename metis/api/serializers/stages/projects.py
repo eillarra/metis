@@ -20,10 +20,11 @@ class PeriodSerializer(BaseModelSerializer):
     """Period serializer."""
 
     full_name = serializers.CharField(read_only=True)
+    configuration = serializers.JSONField(read_only=True)
 
     class Meta:  # noqa: D106
         model = Period
-        exclude = ("created_at", "created_by", "project")
+        exclude = ["config", "created_at", "created_by", "project"]
 
 
 class ProjectTinySerializer(serializers.ModelSerializer):
@@ -33,7 +34,7 @@ class ProjectTinySerializer(serializers.ModelSerializer):
 
     class Meta:  # noqa: D106
         model = Project
-        fields = ("id", "name", "full_name")
+        fields = ["id", "name", "full_name"]
 
 
 class ProjectSerializer(FilesMixin, TextEntriesMixin, BaseModelSerializer):
@@ -52,7 +53,8 @@ class ProjectSerializer(FilesMixin, TextEntriesMixin, BaseModelSerializer):
     start_date = serializers.DateField(read_only=True)
     end_date = serializers.DateField(read_only=True)
     document_types = DocumentTypeSerializer(many=True, read_only=True)
+    configuration = serializers.JSONField(read_only=True)
 
     class Meta:  # noqa: D106
         model = Project
-        exclude = ("created_at", "created_by", "places")
+        exclude = ["config", "created_at", "created_by", "places"]

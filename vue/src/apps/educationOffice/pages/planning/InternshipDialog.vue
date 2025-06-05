@@ -77,11 +77,16 @@
           </q-item-section>
           <q-item-section>{{ $t('remark', 9) }}</q-item-section>
         </q-item>
-        <q-item :disabled="true" :active="tab == 'program'" active-class="bg-ugent text-white">
+        <q-item
+          clickable
+          @click="tab = 'internship_history'"
+          :active="tab == 'internship_history'"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
-            <q-icon :name="iconProgram" size="xs"></q-icon>
+            <q-icon :name="iconTrack" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section>{{ $t('program') }}</q-item-section>
+          <q-item-section>{{ $t('track') }}</q-item-section>
         </q-item>
         <q-item-label header>Logs</q-item-label>
         <q-item clickable @click="tab = 'emails'" :active="tab == 'emails'" active-class="bg-ugent text-white">
@@ -173,6 +178,14 @@
           </div>
           <emails-view :emails="emails" :tags="[`internship.id:${obj.id}`]" />
         </q-tab-panel>
+        <q-tab-panel name="internship_history">
+          <internship-history
+            v-if="obj.Student"
+            :student="obj.Student"
+            :has-certificate="hasCertificate"
+            :current-internship-id="obj.id"
+          />
+        </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.rel_remarks" />
         </q-tab-panel>
@@ -217,6 +230,7 @@ import BreaksList from '../../components/BreaksList.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
 import SupervisorsView from '../../components/SupervisorsView.vue';
 import InternshipActions from './InternshipActions.vue';
+import InternshipHistory from './InternshipHistory.vue';
 
 import {
   iconActions,
@@ -228,7 +242,7 @@ import {
   iconInfo,
   iconInternship,
   iconMentors,
-  iconProgram,
+  iconTrack,
   iconSupervisor,
   iconTimesheet,
 } from '@/icons';
@@ -267,6 +281,7 @@ const autoFiles = computed<AutoFile[]>(() => {
 });
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
+const hasCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 
 const filteredPeriods = computed(() => {
   if (!project.value) return [];

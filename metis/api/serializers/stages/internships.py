@@ -73,6 +73,18 @@ class InternshipWithStudentSerializer(InternshipSerializer):
     Student = StudentInertiaSerializer(read_only=True, source="student")
 
 
+class InternshipHistorySerializer(InternshipSerializer):
+    """Internship serializer for history view."""
+
+    rel_certificates = NestedHyperlinkField(
+        "v1:project-internship-certificate-list", nested_lookup=internship_lookup_fields
+    )
+
+    Discipline = DisciplineSerializer(read_only=True, source="discipline")
+    Period = PeriodSerializer(read_only=True, source="period")
+    Place = PlaceInertiaSerializer(read_only=True, source="place")
+
+
 class InternshipInertiaSerializer(InternshipWithStudentSerializer):
     """Internship serializer for Inertia."""
 

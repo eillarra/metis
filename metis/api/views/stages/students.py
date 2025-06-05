@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from metis.models import InfoSheet, Student
 
 from ...permissions import IsEducationOfficeMember, IsStudent, ProjectNestedPermission
-from ...serializers import StudentSerializer
+from ...serializers import InternshipHistorySerializer, StudentSerializer
 from .projects import ProjectNestedModelViewSet
 
 
@@ -33,3 +33,13 @@ class StudentViewSet(ProjectNestedModelViewSet):
             },
         )
         return Response(StudentSerializer(self.get_object(), context={"request": request}).data, status=status.OK)
+
+    @action(detail=True, methods=["get"], permission_classes=[IsEducationOfficeMember | IsStudent])
+    def internship_history(self, request, *args, **kwargs):
+        """Retrieve the internship history."""
+        return Response(
+            InternshipHistorySerializer(
+                self.get_object().internship_history(), many=True, context={"request": request}
+            ).data,
+            status=status.OK,
+        )

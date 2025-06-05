@@ -25,6 +25,8 @@ urlpatterns = [
     path("files/e/<uuid:uuid>.pdf", views.EvaluationPdfView.as_view(), name="evaluation_pdf"),
     path("files/i/<uuid:uuid>_<slug:template_code>.pdf", views.InternshipPdfView.as_view(), name="internship_pdf"),
     path("files/s/<uuid:uuid>.pdf", views.SignaturePdfView.as_view(), name="signature_pdf"),
+    # TODO: refactor names
+    path("files/~c/<uuid:uuid>.pdf", views.CertificatePdfView.as_view(), name="certificate_pdf"),
     path(
         "files/~i/<uuid:uuid>/<slug:secret>/<slug:template_code>.pdf",
         views.InternshipPdfSecretView.as_view(),

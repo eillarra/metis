@@ -62,9 +62,9 @@
         </q-item>
         <q-item clickable :to="{ name: 'programs' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
-            <q-icon :name="iconProgram" size="xs"></q-icon>
+            <q-icon :name="iconTrack" size="xs"></q-icon>
           </q-item-section>
-          <q-item-section>{{ $t('program', 9) }}</q-item-section>
+          <q-item-section>{{ $t('track', 9) }}</q-item-section>
         </q-item>
         <q-item-label header>Logs</q-item-label>
         <q-item clickable :to="{ name: 'emails' }" active-class="bg-ugent text-white">
@@ -86,7 +86,7 @@ import {
   iconEmailSettings,
   iconFiles,
   iconPlace,
-  iconProgram,
+  iconTrack,
   iconQuestioning,
   iconSettings,
   iconStudents,

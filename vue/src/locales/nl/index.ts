@@ -37,6 +37,8 @@ export default {
   allocation: 'Toewijzing | Toewijzingen',
   availability: 'Beschikbaarheid',
   break: 'Pauze | Pauzes',
+  certificate: 'Attest | Attesten',
+  certificate_data: 'Attest gegevens',
   contact: 'Contact | Contacten',
   contact_only: 'Enkel een contactpersoon',
   discipline: 'Discipline | Disciplines',
@@ -98,6 +100,7 @@ export default {
   template: 'Sjabloon | Sjablonen',
   text: 'Tekst | Teksten',
   timesheet: 'Stagedagboek | Tijdenlijst',
+  timesheet_effective_hours: 'Effectieve uren',
   logbook: 'Logboek | Logboeken',
   track: 'Traject | Trajecten',
   type: 'Type | Types',
@@ -107,6 +110,7 @@ export default {
     name: 'Naam | Namen',
     code: 'Interne code | Interne codes',
     date: 'Datum | Data',
+    hour: 'Uur | Uren',
     start: 'Start',
     end: 'Einde',
     start_date: 'Startdatum',
@@ -185,6 +189,11 @@ export default {
       deleted: 'Adres verwijderd',
       save: 'Adres opslaan',
       saved: 'Adres opgeslagen',
+    },
+    certificate_data: {
+      approve: 'Attest informatie goedkeuren',
+      approved: 'Attest informatie goedgekeurd',
+      confirm_approve: 'Ben je zeker dat je deze informatie wil goedkeuren?',
     },
     contact: {
       create: {

@@ -14,6 +14,7 @@ import {
   symSharpCheck,
   symSharpChecklist,
   symSharpClose,
+  symSharpContract,
   symSharpCreateNewFolder,
   symSharpDocsAddOn,
   symSharpDomainVerification,
@@ -157,6 +158,7 @@ export const iconUgentArrowRight = symSharpEast;
 
 export const iconAbsence = symSharpNoteStack;
 export const iconAbsenceAdd = symSharpNoteStackAdd;
+export const iconCertificate = symSharpContract;
 export const iconContact = symSharpAccountBox;
 export const iconContacts = symSharpContacts;
 export const iconEvaluation = symSharpPlaylistAddCheck;
@@ -166,7 +168,6 @@ export const iconInternship = symSharpDateRange;
 export const iconMentors = symSharpContacts;
 export const iconPlace = symSharpCorporateFare;
 export const iconPortfolio = symSharpCreateNewFolder;
-export const iconProgram = symSharpAccountTree;
 export const iconQuestioning = symSharpSelectCheckBox;
 export const iconResponses = symSharpInventory;
 export const iconResponsesPending = symSharpPendingActions;
@@ -176,6 +177,7 @@ export const iconSupervisor = symSharpBadge;
 export const iconTasks = symSharpDomainVerification;
 export const iconTimesheet = symSharpSchedule;
 export const iconTops = symSharpFormatListNumbered;
+export const iconTrack = symSharpAccountTree;
 
 export const iconEvaluationAdd = symSharpDocsAddOn;
 export const iconTimesheetAdd = symSharpMoreTime;

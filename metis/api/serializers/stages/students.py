@@ -24,7 +24,7 @@ class StudentSerializer(FormResponsesMixin, InfoSheetMixin, RemarksMixin, BaseMo
     user_id = serializers.PrimaryKeyRelatedField(source="user", queryset=User.objects.all(), write_only=True)
     photo_url = serializers.CharField(read_only=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = Student
         exclude = ("created_at", "created_by")
 
@@ -34,7 +34,7 @@ class StudentUserSerializer(AddressesMixin, serializers.ModelSerializer):
 
     student_set = StudentSerializer(many=True)
 
-    class Meta:
+    class Meta:  # noqa: D106
         model = User
         fields = ("id", "rel_addresses", "username", "name", "email", "last_login", "is_active", "student_set")
 

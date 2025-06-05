@@ -21,6 +21,15 @@
           </q-item-section>
           <q-item-section>{{ $t('document', 9) }}</q-item-section>
         </q-item>
+        <template v-if="showCertificate">
+          <q-item-label header>{{ $t('certificate', 9) }}</q-item-label>
+          <q-item clickable :to="{ name: 'certificates' }" active-class="bg-ugent text-white">
+            <q-item-section avatar>
+              <q-icon :name="iconCertificate" size="xs"></q-icon>
+            </q-item-section>
+            <q-item-section>{{ $t('certificate_data') }}</q-item-section>
+          </q-item>
+        </template>
         <q-item-label header>{{ $t('user_menu.account') }}</q-item-label>
         <!--<q-item clickable :to="{ name: 'contact_details' }" active-class="bg-ugent text-white">-->
         <q-item disable>
@@ -46,9 +55,10 @@ import { storeToRefs } from 'pinia';
 
 import { useStore } from './store';
 
-import { iconAccount, iconCalendar, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
+import { iconAccount, iconCalendar, iconCertificate, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
 const { education, allSigned } = storeToRefs(useStore());
 
 const showInfoSheet = computed<boolean>(() => Boolean(education.value?.configuration.students.form));
+const showCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 </script>

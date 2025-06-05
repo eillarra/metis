@@ -7,11 +7,11 @@ from ..base import BaseModel, TagsMixin
 from ..rel.forms import FormResponsesMixin, InfoSheetsMixin
 from ..rel.remarks import RemarksMixin, append_remarks_tags
 from ..rel.texts import TextEntry
+from .internships import Internship
 
 
 if TYPE_CHECKING:
     from ..educations import Education
-    from .programs import ProgramInternship
 
 
 def get_student_tags(obj: "Student", *, type: str = "all") -> list[str]:
@@ -66,9 +66,12 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
             content_type=text_entry_content_type, object_id__in=required_text_ids
         ).count() == len(self.project.required_texts)
 
-    def internships(self) -> list["ProgramInternship"]:
-        """TODO: does this make any sense?"""
-        return self.block.internships.filter(block=self.block)
+    def internship_history(self) -> models.QuerySet["Internship"]:
+        """Get all internships of the student in the block.
+
+        The block of the student can be used to track internships across different programs.
+        """
+        return Internship.objects.filter(student__user=self.user, student__track=self.track)
 
     @property
     def email(self) -> str:
@@ -84,6 +87,11 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
     def name(self) -> str:
         """Name of the student."""
         return self.user.name
+
+    @property
+    def q(self) -> str:
+        """Query string for the student."""
+        return "+".join([self.user.first_name, self.user.last_name]).lower()
 
     @property
     def reverse_name(self) -> str:

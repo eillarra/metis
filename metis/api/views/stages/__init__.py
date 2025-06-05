@@ -1,5 +1,6 @@
 # flake8: noqa
 
+from .certificates import *
 from .evaluations import *
 from .internships import *
 from .projects import *

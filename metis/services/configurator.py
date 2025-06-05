@@ -138,6 +138,11 @@ class EducationConfig(BaseModel):
         description="Extra configuration for timesheets",
     )
 
+    has_certificate: bool = Field(
+        default=False,
+        description="Whether the education has a certificate that can be generated for students",
+    )
+
     place_contact_is_staff: bool = Field(  # TODO: this should be replaced by another solution
         default=False,
         description="Whether staff level contacts are allowed, or just a simple contact > mentor > admin hierarchy",
@@ -165,6 +170,17 @@ class ProjectConfig(BaseModel):
     )
 
 
+class PeriodConfig(BaseModel):
+    """Configuration for a project period."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    certificate_items: list[TextEntryType] = Field(
+        default_factory=list,
+        description="Extra entries for the yearly dossier, which will require times",
+    )
+
+
 def validate_education_configuration(config: dict) -> None:
     """Validate an education configuration.
 
@@ -185,5 +201,17 @@ def validate_project_configuration(config: dict) -> None:
     """
     try:
         ProjectConfig(**config)
+    except (TypeError, ValidationError) as exc:
+        raise ValueError(exc) from exc
+
+
+def validate_period_configuration(config: dict) -> None:
+    """Validate a period configuration.
+
+    :param config: The configuration to validate.
+    :raises ValueError: If the configuration is invalid.
+    """
+    try:
+        PeriodConfig(**config)
     except (TypeError, ValidationError) as exc:
         raise ValueError(exc) from exc

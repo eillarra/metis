@@ -706,6 +706,24 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         return minutes_to_hm(self.total_minutes)
 
     @property
+    def approved_hm(self) -> str:
+        """The total amount of hours worked during the internship, excluding unapproved timesheets."""
+        approved_minutes = self.get_total_minutes(approved_only=True)
+        return minutes_to_hm(approved_minutes)
+
+    @property
+    def certificate_hm(self) -> str:
+        """The total amount of hours worked during the internship, including certificate_data items."""
+        approved_minutes = self.get_total_minutes(approved_only=True)
+
+        if not self.certificate_data or not self.certificate_data.is_approved:  # type: ignore
+            return minutes_to_hm(approved_minutes)
+
+        total_minutes = approved_minutes + sum_times([item for item in self.certificate_data.data.values()])
+
+        return minutes_to_hm(total_minutes)
+
+    @property
     def final_score(self) -> float | None:
         """The final score for the internship."""
         from metis.services.evaluator import get_evaluator
@@ -721,7 +739,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         """Check if the internship accepts cases."""
         raise NotImplementedError
 
-    def get_available_disciplines(self) -> models.QuerySet:
+    def get_available_disciplines(self) -> models.QuerySet["Discipline"]:
         """Return a set of all available disciplines included in the constraints.
 
         :returns: A QuerySet of Discipline objects.
@@ -733,7 +751,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
 
         return self.track.get_available_disciplines() if self.track else Discipline.objects.none()
 
-    def get_covered_disciplines(self) -> models.QuerySet:
+    def get_covered_disciplines(self) -> models.QuerySet["Discipline"]:
         """If a track exists, it returns a list of disciplines that have already been covered by this student.
 
         :returns: A QuerySet of Discipline objects.

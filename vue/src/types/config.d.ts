@@ -35,6 +35,10 @@ interface TimesheetsConfig {
   discipline_id: number | null;
 }
 
+interface PeriodConfig {
+  certificate_items: TextEntryType[];
+}
+
 interface EducationConfig {
   allow_different_blocks_per_user_in_project: boolean;
   automatic_internship_approval: boolean;
@@ -42,6 +46,7 @@ interface EducationConfig {
   place_contact_is_staff: boolean;
   send_welcome_email: boolean;
   student_update_dates: boolean;
+  has_certificate: boolean;
 
   places: PlacesConfig;
   students: StudentsConfig;

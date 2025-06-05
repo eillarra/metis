@@ -16,6 +16,7 @@ from metis.api.serializers import (
     EducationTinySerializer,
     FileSerializer,
     InternshipFullInertiaSerializer,
+    InternshipHistorySerializer,
     ProjectTinySerializer,
     QuestioningTinySerializer,
     TextEntrySerializer,
@@ -140,6 +141,10 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             ).data,
             "internships": InternshipFullInertiaSerializer(internships, many=True, context={"request": request}).data,
             "questionings": QuestioningTinySerializer(questionings, many=True, context={"request": request}).data,
+            # check if this can replace "internships" in the future, to provide better info
+            "internship_history": InternshipHistorySerializer(
+                student.internship_history(), many=True, context={"request": request}
+            ).data,
         }
 
         # --------------
