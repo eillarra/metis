@@ -1,5 +1,6 @@
 import base64
 import os
+import secrets
 from typing import TYPE_CHECKING
 
 from boto3.exceptions import Boto3Error
@@ -9,6 +10,7 @@ from django.db import models
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls import reverse
+from django.utils.text import slugify
 
 from metis.models.base import TagsMixin
 from metis.services.file_guard import check_file_access
@@ -27,11 +29,13 @@ def append_files_tags(obj, *, tags: list[str]) -> list[str]:
 
 
 def get_upload_path(instance, filename) -> str:
-    """Return the path to upload a file with a base64 encoded random string at the end of the filename."""
-    unique_id = base64.b64encode(os.urandom(32)).decode("utf-8")[:8]
+    """Return the path to upload a file with a URL-safe unique identifier."""
+    unique_id = base64.urlsafe_b64encode(secrets.token_bytes(6)).decode("utf-8").rstrip("=")
     name, ext = os.path.splitext(filename)
-    new_filename = f"{name}_{unique_id}{ext}"
-    return f"private/{instance.content_type_id}/{instance.object_id}/{new_filename}".lower()
+    clean_name = slugify(name)[:50]
+    clean_ext = ext.lower() if ext else ""
+    new_filename = f"{clean_name}_{unique_id}{clean_ext}"
+    return f"private/{instance.content_type_id}/{instance.object_id}/{new_filename}"
 
 
 class File(TagsMixin, models.Model):
