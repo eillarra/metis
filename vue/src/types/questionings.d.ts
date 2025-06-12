@@ -13,6 +13,7 @@ interface Questioning extends ApiObject {
   disable_automatic_emails: boolean;
   updated_at: string;
   updated_by: UserTiny;
+  target_group: 'students' | 'students_with_internship' | 'project_places' | 'project_places_with_internship';
   target_object_ids?: number[];
   stats?: {
     response_rate: number;

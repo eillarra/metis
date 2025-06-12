@@ -60,8 +60,11 @@
               {{ $t('response', 9) }} ({{ responses.length }}/{{ targetObjectsLength }})
             </h4>
           </div>
-          <responded-project-places-table v-if="props.obj.type.startsWith('project_place_')" :responses="responses" />
-          <responded-students-table v-if="props.obj.type.startsWith('student_')" :responses="responses" />
+          <responded-project-places-table
+            v-if="props.obj.target_group.startsWith('project_places')"
+            :responses="responses"
+          />
+          <responded-students-table v-if="props.obj.target_group.startsWith('students')" :responses="responses" />
         </q-tab-panel>
         <q-tab-panel name="pending">
           <div class="row q-col-gutter-sm q-mb-lg">
@@ -70,13 +73,13 @@
             </h4>
           </div>
           <pending-project-places-table
-            v-if="props.obj.type.startsWith('project_place_')"
+            v-if="props.obj.target_group.startsWith('project_places')"
             :questioning="props.obj"
             :project-places="objectsPendingResponse as ProjectPlace[]"
             :show-actions="hasEmail"
           />
           <pending-students-table
-            v-if="props.obj.type.startsWith('student_')"
+            v-if="props.obj.target_group.startsWith('students')"
             :questioning="props.obj"
             :students="objectsPendingResponse as Student[]"
             :show-actions="hasEmail"
@@ -201,10 +204,10 @@ const hasEmail = computed(() => !!obj.value.email_subject && !!obj.value.email_b
 const responseObjectIds = computed<Set<number>>(() => new Set(responses.value.map((response) => response.object_id)));
 const targetObjects = computed(() => {
   if (!props.obj) return [];
-  if (props.obj.type.startsWith('student_')) {
+  if (props.obj.target_group.startsWith('students')) {
     return projectStudents.value.filter((student) => props.obj.target_object_ids?.includes(student.id)) as Student[];
   }
-  if (props.obj.type.startsWith('project_place_')) {
+  if (props.obj.target_group.startsWith('project_places')) {
     return projectPlaces.value.filter((place) => props.obj.target_object_ids?.includes(place.id)) as ProjectPlace[];
   }
   return [];
