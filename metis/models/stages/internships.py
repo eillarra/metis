@@ -395,6 +395,16 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
     """
     tags = obj.tags
 
+    # certificate
+    if type in {"all", "certificate"}:
+        tags = [tag for tag in tags if not tag.startswith("certificate:")]
+
+        if obj.certificate_data:
+            if obj.certificate_data.is_approved:  # type: ignore
+                tags.append("certificate:approved")
+            else:
+                tags.append("certificate:pending")
+
     # evaluations
     if type in {"all", "evaluations"} and obj.pk and obj.evaluation_form:
         tags = [tag for tag in tags if not tag.startswith("intermediate.")]

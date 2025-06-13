@@ -62,7 +62,7 @@
     />
     <date-range-filter v-model="selectedDateRange" class="col-6 col-md-2" />
   </div>
-  <internships-table v-if="showTable" :internships="filteredInternships" />
+  <internships-table v-if="showTable" :internships="filteredInternships" :has-certificate="hasCertificate" />
   <internships-calendar v-else :internships="filteredInternships" />
 </template>
 
@@ -82,7 +82,9 @@ import InternshipsTable from './InternshipsTable.vue';
 import { iconDownloadExcel } from '@/icons';
 
 const { t } = useI18n();
-const { project, programs, internships } = storeToRefs(useStore());
+const { education, project, programs, internships } = storeToRefs(useStore());
+
+const hasCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 
 const showTable = ref<boolean>(true);
 const selectedBlock = ref<number | null>(null);

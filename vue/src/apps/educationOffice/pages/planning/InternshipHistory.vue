@@ -1,7 +1,7 @@
 <template>
   <div class="row q-col-gutter-sm q-mb-lg">
     <h4 class="col-12 col-md-3 q-mt-none q-mb-none">
-      {{ $t('track', 9) }}
+      {{ $t('track') }}
     </h4>
   </div>
   <q-timeline color="secondary">

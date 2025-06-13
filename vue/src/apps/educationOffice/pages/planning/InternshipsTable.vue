@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getEvaluationSteps } from '@/utils/evaluations';
@@ -24,6 +24,7 @@ const { t } = useI18n();
 
 const props = defineProps<{
   internships: Internship[];
+  hasCertificate?: boolean;
 }>();
 
 const internships = computed(() => props.internships);
@@ -39,6 +40,13 @@ const allColumns = [
     autoWidth: true,
     headerClasses: 'sticky-left',
     classes: 'sticky-left',
+  },
+  {
+    name: 'certificate',
+    field: 'certificate',
+    label: t('certificate'),
+    align: 'center',
+    autoWidth: true,
   },
   {
     name: 'student_name',
@@ -157,7 +165,19 @@ const allColumns = [
     align: 'center',
   },
 ];
-const columns = ref(allColumns);
+
+const columns = computed(() => {
+  let finalColumns = [...allColumns];
+
+  if (!props.hasCertificate) {
+    finalColumns.splice(
+      finalColumns.findIndex((column) => column.name === 'certificate'),
+      1,
+    );
+  }
+
+  return finalColumns;
+});
 
 const statusLabels = {
   preplanning: t('internship_status.preplanning'),
@@ -182,6 +202,7 @@ const rows = computed(() => {
               ? 'bg-yellow-1'
               : '',
       _remarks_endpoint: obj.rel_remarks,
+      certificate: obj._tags_dict?.['certificate'],
       remarks: Number(obj._tags_dict?.['remarks.count']) || 0,
       student_name: (obj.Student?.User as StudentUser)?.name || '-',
       student_number: obj.Student?.number || '-',
@@ -196,7 +217,7 @@ const rows = computed(() => {
       evaluation_steps: obj.status === 'definitive' && obj.is_approved ? getEvaluationSteps(obj) : [],
       self_evaluation_steps: obj.status === 'definitive' && obj.is_approved ? getEvaluationSteps(obj, true) : [],
       disciplines: obj.Discipline ? [obj.Discipline] : [],
-      status: statusLabels[obj.status as keyof typeof statuses] || obj.status,
+      status: statusLabels[obj.status as keyof typeof statusLabels] || obj.status,
       start_date: obj.start_date,
       end_date: obj.end_date,
       has_mentors: obj.mentors.filter((mentor: Mentor) => mentor.user.last_login).length > 0,

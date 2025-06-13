@@ -158,6 +158,16 @@ $in-table-dense-field-height: 28px;
           <span v-else-if="props.col.name.endsWith('_badge')" class="q-gutter-x-xs">
             <q-badge v-if="props.value" outline :label="props.value" color="dark" />
           </span>
+          <span v-else-if="props.col.name == 'certificate'">
+            <q-icon v-if="props.value == 'approved'" :name="iconTableBoolTrue" color="green" :size="iconSize" />
+            <q-icon
+              v-else-if="props.value == 'pending'"
+              :name="iconTableCheckPending"
+              color="orange-8"
+              :size="iconSize"
+            />
+            <q-icon v-else :name="iconTableBoolFalse" color="grey" :size="iconSize" />
+          </span>
           <span v-else-if="props.col.name == 'remarks'">
             <remarks-dialog
               :api-endpoint="props.row._remarks_endpoint"
