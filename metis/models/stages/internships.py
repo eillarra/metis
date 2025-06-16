@@ -63,6 +63,21 @@ class InternshipBreaks(RootModel):
         return iter(self.root)
 
 
+class InternshipConfig(PydanticBaseModel):
+    """Configuration for an internship."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    intermediate_evaluations: int | None = None
+
+    @field_validator("intermediate_evaluations")
+    def validate_intermediate_evaluations(cls, value: int | None) -> int | None:
+        """Validate intermediate evaluations count."""
+        if value is not None and value < 0:
+            raise ValueError("intermediate_evaluations must be non-negative")
+        return value
+
+
 class EvaluationPeriod(NamedTuple):
     """A named tuple for an evaluation period."""
 
@@ -410,7 +425,12 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
         tags = [tag for tag in tags if not tag.startswith("intermediate.")]
         evaluations = obj.evaluations.all()  # type: ignore
 
-        for i in range(0, obj.evaluation_form.definition["intermediate_evaluations"] + 1):
+        intermediate_evaluations = obj.configuration.intermediate_evaluations
+
+        if intermediate_evaluations is None:
+            intermediate_evaluations = obj.evaluation_form.definition["intermediate_evaluations"]
+
+        for i in range(0, intermediate_evaluations + 1):
             if evaluations.filter(intermediate=i, is_self_evaluation=False, is_approved=True).exists():
                 tags.append(f"intermediate.{i}:approved")
             elif evaluations.filter(intermediate=i, is_self_evaluation=False, is_approved=False).exists():
@@ -565,6 +585,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
 
     discipline = models.ForeignKey("metis.Discipline", related_name="internships", null=True, on_delete=models.SET_NULL)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=CONCEPT)
+    config = models.JSONField(default=dict)
 
     uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
 
@@ -606,6 +627,11 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         validate_breaks(self)
         validate_discipline_choice(self)
 
+        try:
+            InternshipConfig.model_validate(self.config)
+        except PydanticValidationError as exc:
+            raise ValidationError({"config": str(exc)}) from exc
+
         return super().clean()
 
     def save(self, *args, **kwargs) -> None:
@@ -625,6 +651,11 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
             self.is_approved = self.status != self.PREPLANNING
 
         super().save(*args, **kwargs)
+
+    @property
+    def configuration(self) -> InternshipConfig:
+        """Get the validated configuration as a Pydantic model."""
+        return InternshipConfig.model_validate(self.config)
 
     @classmethod
     def approve(cls, internship: "Internship", signature: "Signature") -> None:
@@ -789,9 +820,12 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
 
     def get_evaluation_periods(self, evaluation_form: "EvaluationForm") -> list[EvaluationPeriod]:
         """Get the evaluation periods for the internship."""
-        return get_evaluation_periods(
-            self.start_date, self.end_date, evaluation_form.definition["intermediate_evaluations"], self.breaks
-        )
+        intermediate_evaluations = self.configuration.intermediate_evaluations
+
+        if intermediate_evaluations is None:
+            intermediate_evaluations = evaluation_form.definition["intermediate_evaluations"]
+
+        return get_evaluation_periods(self.start_date, self.end_date, intermediate_evaluations, self.breaks)
 
     def get_total_minutes(self, *, approved_only: bool = False) -> int:
         """Get the total amount of minutes worked during the internship."""
