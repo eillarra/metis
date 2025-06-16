@@ -82,9 +82,10 @@ class TestForAnonymous:
             internship=internship, data={"item1": "01:00", "item2": "02:00"}
         )
         url = reverse(
-            "v1:project-internship-certificate-approve", args=[t_education.id, internship.project_id, internship.id]
+            "v1:project-internship-certificate-approve",
+            args=[t_education.id, internship.project_id, internship.id, certificate_data.id],
         )
-        response = api_client.post(url, {"ids": [certificate_data.id], "signed_text": "signature"})
+        response = api_client.post(url, {"signed_text": "signature"})
         assert response.status_code == self.expected_status_codes["certificate_approve"]
 
         if response.status_code == status.NO_CONTENT:
