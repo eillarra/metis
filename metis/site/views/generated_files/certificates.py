@@ -49,7 +49,6 @@ class CertificatePdfView(View):
             associated_internship.student.internship_history()
             .filter(certificate_data__is_approved=True)
             .exclude(start_date__gt=associated_internship.start_date)
-            .order_by("start_date")
         )
         context = {
             "object": self.get_object(),

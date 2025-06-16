@@ -71,7 +71,9 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
 
         The block of the student can be used to track internships across different programs.
         """
-        return Internship.objects.filter(student__user=self.user, student__track=self.track)
+        return Internship.objects.filter(
+            student__user=self.user, student__track=self.track, status=Internship.DEFINITIVE
+        ).order_by("start_date")
 
     @property
     def email(self) -> str:
