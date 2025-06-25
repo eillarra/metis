@@ -99,7 +99,8 @@
       <q-separator />
       <div class="row q-ma-lg">
         <div class="col-12 col-md text-grey-8 text-caption">
-          <div v-if="pendingFields.length && pendingFields.length < 5">
+          <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
+          <div v-if="!preview && pendingFields.length && pendingFields.length < 5">
             <span class="bg-yellow-2">{{ $t('form.pending_fields') }}:</span><br />
             <ul>
               <li v-for="field in pendingFields" :key="field" class="ellipsis">{{ field }}</li>
@@ -112,7 +113,7 @@
             unelevated
             color="ugent"
             :label="existingResponse ? $t('form.update') : $t('form.save')"
-            :disable="!formIsValid"
+            :disable="preview || !formIsValid"
             class="float-right"
           />
         </div>
@@ -144,6 +145,8 @@ const props = defineProps<{
   modelValue: CustomFormResponse[];
   addressesApiEndpoint?: ApiEndpoint;
   subtitle?: string | undefined;
+  preview?: boolean;
+  previewLang?: string;
 }>();
 
 const processing = ref(false);
@@ -153,16 +156,19 @@ const mutable = ref<CustomFormData>(
   props.modelValue.find((response) => response.questioning === props.questioning.id)?.data || ({} as CustomFormData),
 );
 
+// Use preview language if provided, otherwise use global locale
+const displayLang = computed(() => props.previewLang || locale.value);
+
 const formTitle = computed<string>(() => {
   if (definition.value.title) {
-    return locale.value === 'en' ? definition.value.title.en : definition.value.title.nl;
+    return displayLang.value === 'en' ? definition.value.title.en : definition.value.title.nl;
   }
   return 'Form';
 });
 
 const formDescription = computed<string | null>(() => {
   if (definition.value.description) {
-    return locale.value === 'en' ? definition.value.description.en : definition.value.description.nl;
+    return displayLang.value === 'en' ? definition.value.description.en : definition.value.description.nl;
   }
   return null;
 });
@@ -230,7 +236,7 @@ function isInputField(field: InputField | ChoiceField | GridField): field is Inp
 }
 
 function getTextValue(translation: Translation): string {
-  return translation[locale.value as 'en' | 'nl'] || translation.nl;
+  return translation[displayLang.value as 'en' | 'nl'] || translation.nl;
 }
 
 const translatedFormDefinition = computed<CustomFormDefinition>(() => {
@@ -242,7 +248,7 @@ const translatedFormDefinition = computed<CustomFormDefinition>(() => {
         field.options = (field.options as FieldOption[]).map((option) => {
           return {
             ...option,
-            label: locale.value === 'en' ? option.label.en : option.label.nl,
+            label: displayLang.value === 'en' ? option.label.en : option.label.nl,
           };
         }) as TranslatedFieldOption[];
       }
@@ -250,7 +256,7 @@ const translatedFormDefinition = computed<CustomFormDefinition>(() => {
         field.rows = (field.rows as FieldOption[]).map((column) => {
           return {
             ...column,
-            label: locale.value === 'en' ? column.label.en : column.label.nl,
+            label: displayLang.value === 'en' ? column.label.en : column.label.nl,
           };
         }) as TranslatedFieldOption[];
       }

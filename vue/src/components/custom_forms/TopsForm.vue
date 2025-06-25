@@ -1,8 +1,8 @@
 <template>
   <dialog-form :icon="iconQuestioning" :title="formTitle">
     <template #page>
-      <div v-if="triageQuestion">
-        <p class="q-pa-lg">{{ triageQuestion }}</p>
+      <div v-if="triageQuestion" class="q-mt-lg q-px-lg">
+        <p>{{ triageQuestion }}</p>
         <q-option-group
           v-model="mutableTriage"
           :options="[
@@ -12,13 +12,12 @@
           color="ugent"
           dense
           inline
-          class="q-mb-lg"
         />
-        <q-separator />
+        <q-separator class="q-mt-lg" />
       </div>
-      <div v-show="!mutableTriage">
-        <marked-div v-if="formDescription" :text="formDescription" class="q-pa-lg" />
-        <div class="q-px-lg q-mb-lg q-gutter-y-md">
+      <div v-show="!mutableTriage" class="q-px-lg">
+        <marked-div v-if="formDescription" :text="formDescription" class="q-my-lg" />
+        <div class="q-my-lg q-gutter-y-md">
           <div v-for="num in choices" :key="num">
             <q-select
               filled
@@ -45,7 +44,13 @@
                 </q-item>
               </template>
             </q-select>
-            <q-input v-if="requireMotivation" dense label="Motivatie" v-model="mutableMotivation[num]" />
+            <q-input
+              v-if="requireMotivation"
+              dense
+              :label="`Motivatie #${num + 1}`"
+              v-model="mutableMotivation[num]"
+              class="q-ml-xl"
+            />
           </div>
         </div>
       </div>
@@ -53,12 +58,13 @@
     <template #footer>
       <div class="row q-ma-lg">
         <div class="col-12 col-md text-dark">
+          <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
           <q-btn
             @click="save"
             unelevated
             color="ugent"
             :label="existingResponse ? $t('form.update') : $t('form.save')"
-            :disable="!formIsValid"
+            :disable="preview || !formIsValid"
             class="float-right"
           />
         </div>
@@ -90,6 +96,8 @@ const props = defineProps<{
   projectPlaceOptions: ProjectPlaceOption[];
   skipPlaceIds: number[] | null;
   skipDisciplineIds: number[] | null;
+  preview?: boolean;
+  previewLang?: string;
 }>();
 
 const choices = [...Array((props.questioning.form_definition as TopsFormDefinition).num_tops).keys()];
@@ -99,11 +107,15 @@ const response = computed<TopsFormResponse | undefined>(() => {
     | TopsFormResponse
     | undefined;
 });
+
+// Use preview language if provided, otherwise use global locale
+const displayLang = computed(() => props.previewLang || locale.value);
+
 const definition = ref<TopsFormDefinition>(props.questioning.form_definition as TopsFormDefinition);
 const skipPlaceIds = computed<number[]>(() => props.skipPlaceIds || []);
 const requireMotivation = computed<boolean>(() => definition.value.require_motivation || false);
 const triageQuestion = computed<string | null>(() =>
-  definition.value.triage_question ? definition.value.triage_question[locale.value] : null,
+  definition.value.triage_question ? definition.value.triage_question[displayLang.value as 'en' | 'nl'] : null,
 );
 
 const mutableTriage = ref<boolean | null>(null);
@@ -118,14 +130,14 @@ const tops = computed(() =>
 
 const formTitle = computed<string>(() => {
   if (definition.value.title) {
-    return locale.value === 'en' ? definition.value.title.en : definition.value.title.nl;
+    return displayLang.value === 'en' ? definition.value.title.en : definition.value.title.nl;
   }
   return 'Form';
 });
 
 const formDescription = computed<string | null>(() => {
   if (definition.value.description) {
-    return locale.value === 'en' ? definition.value.description.en : definition.value.description.nl;
+    return displayLang.value === 'en' ? definition.value.description.en : definition.value.description.nl;
   }
   return null;
 });

@@ -53,6 +53,7 @@ export default {
   evaluation_intermediate: 'Tussentijdse evaluatie | Tussentijdse evaluaties',
   evaluation_final: 'Eindevaluatie | Eindevaluaties',
   evaluation_period: 'Evaluatieperiode | Evaluatieperiodes',
+  form_definition: 'Formulierdefinitie | Formulierdefinities',
   self_evaluation: 'Zelfevaluatie | Zelfevaluaties',
   self_evaluation_intermediate: 'Tussentijdse zelfevaluatie | Tussentijdse zelfevaluaties',
   self_evaluation_final: 'Einde zelfevaluatie | Einde zelfevaluaties',
@@ -94,6 +95,7 @@ export default {
   staff: 'Secretariaat | Secretariaten',
   student: 'Student | Studenten',
   supervisor: 'Begeleider | Begeleiders',
+  target_group: 'Doelgroep | Doelgroepen',
   task: 'Taak | Taken',
   my_signature: 'Mijn handtekening | Mijn handtekeningen',
   my_tasks: 'Mijn taken',
@@ -105,6 +107,8 @@ export default {
   track: 'Traject | Trajecten',
   type: 'Type | Types',
   field: {
+    cta: 'Call to action',
+    tops: 'Aantal tops',
     email: 'E-mail | E-mails',
     email_address: 'E-mailadres | E-mailadressen',
     name: 'Naam | Namen',
@@ -168,6 +172,7 @@ export default {
     add_to_place: 'Voeg toe aan stageplaats',
     add_to_project: 'Voeg toe aan project',
     pending_fields: 'Velden die nog ingevuld moeten worden',
+    preview_form: 'Voorbeeld formulier',
     required: 'Verplicht',
     address: {
       fields: {
@@ -258,6 +263,10 @@ export default {
         portfolio: 'Portfolio',
         risicoanalyse: 'Risicoanalyse',
       },
+    },
+    form_definition: {
+      save: 'Formulierdefinitie opslaan',
+      saved: 'Formulierdefinitie opgeslagen',
     },
     internship: {
       create: {

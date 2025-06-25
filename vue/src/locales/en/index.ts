@@ -56,6 +56,7 @@ export default {
   evaluation_intermediate: 'Intermediate evaluation | Intermediate evaluations',
   evaluation_final: 'Final evaluation | Final evaluations',
   evaluation_period: 'Evaluation period | Evaluation periods',
+  form_definition: 'Form definition | Form definitions',
   self_evaluation: 'Self-evaluation | Self-evaluations',
   self_evaluation_intermediate: 'Intermediate self-evaluation | Intermediate self-evaluations',
   self_evaluation_final: 'Final self-evaluation | Final self-evaluations',
@@ -97,6 +98,7 @@ export default {
   staff: 'Staff | Staff',
   student: 'Student | Students',
   supervisor: 'Supervisor | Supervisors',
+  target_group: 'Target group | Target groups',
   task: 'Task | Tasks',
   my_signature: 'My signature | My signatures',
   my_tasks: 'My tasks',
@@ -108,6 +110,8 @@ export default {
   track: 'Track | Tracks',
   type: 'Type | Types',
   field: {
+    cta: 'Call to action',
+    tops: 'Number of tops',
     email: 'Email | Emails',
     email_address: 'Email address | Email addresses',
     name: 'Name | Names',
@@ -171,6 +175,7 @@ export default {
     add_to_place: 'Add to place',
     add_to_project: 'Add to project',
     pending_fields: 'Pending fields',
+    preview_form: 'Preview form',
     required: 'Required',
     address: {
       fields: {
@@ -246,6 +251,10 @@ export default {
       not_found: 'No evaluation found',
       not_available: 'No evaluation available',
       help_banner: 'Click on question mark icon for more info about criterion.',
+    },
+    form_definition: {
+      save: 'Save form definition',
+      saved: 'Form definition saved',
     },
     file: {
       create: {

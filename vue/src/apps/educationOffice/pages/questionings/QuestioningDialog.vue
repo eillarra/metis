@@ -34,6 +34,12 @@
           <q-item-section>{{ $t('planner') }}</q-item-section>
         </q-item>
         <q-item-label header>{{ $t('configuration') }}</q-item-label>
+        <q-item clickable @click="tab = 'preview'" :active="tab == 'preview'" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconFormDefinition" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('form_definition') }}</q-item-section>
+        </q-item>
         <q-item clickable @click="tab = 'email'" :active="tab == 'email'" active-class="bg-ugent text-white">
           <q-item-section avatar>
             <q-icon :name="iconEmailSettings" size="xs"></q-icon>
@@ -125,6 +131,59 @@
           <q-input v-model="obj.email_subject" :label="$t('field.subject')" class="q-mb-md" />
           <markdown-toast-editor v-model="obj.email_body" />
         </q-tab-panel>
+        <q-tab-panel name="preview">
+          <div class="row q-col-gutter-sm q-mb-lg">
+            <h4 class="col-12 col-md q-mt-none q-mb-none">{{ $t('form_definition') }}</h4>
+          </div>
+          <div class="row q-col-gutter-y-sm q-col-gutter-x-lg">
+            <readonly-field
+              :label="$t('target_group')"
+              :value="obj.target_group"
+              class="col-12"
+              :class="{ 'col-md': obj.type === 'student_tops' }"
+            />
+            <q-input
+              v-if="obj.type === 'student_tops'"
+              v-model.number="numTops"
+              :label="$t('field.tops')"
+              type="number"
+              min="1"
+              max="20"
+              class="col-12 col-md-6"
+              dense
+              :disable="responses.length > 0"
+            />
+            <date-select v-model="obj.start_at" :label="$t('field.start')" type="datetime" class="col-12 col-md-6" />
+            <date-select v-model="obj.end_at" :label="$t('field.end')" type="datetime" class="col-12 col-md-6" />
+            <translated-input
+              v-model="taskTitle"
+              v-model:active-lang="activeLang"
+              :label="$t('field.title')"
+              class="col-12 col-md-6"
+            />
+            <translated-input
+              v-model="taskCta"
+              v-model:active-lang="activeLang"
+              :label="$t('field.cta')"
+              class="col-12 col-md-6"
+            />
+            <translated-input
+              v-model="taskDescription"
+              v-model:active-lang="activeLang"
+              :label="$t('field.description')"
+              type="textarea"
+              autogrow
+              class="col-12"
+            />
+          </div>
+          <questioning-task-box
+            :questionings="[obj]"
+            :preview-mode="true"
+            :show-header="false"
+            :preview-lang="activeLang"
+            class="q-my-xl"
+          />
+        </q-tab-panel>
         <q-tab-panel name="emails">
           <div class="row q-col-gutter-lg q-mb-none">
             <h4 class="col-12 col-md-6 q-mt-none q-mb-lg">
@@ -140,6 +199,10 @@
       <div v-if="tab == 'email'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
         <q-btn @click="saveEmail" unelevated color="ugent" :label="$t('form.save')" />
+      </div>
+      <div v-if="tab == 'preview'" class="flex q-gutter-sm q-pa-lg">
+        <q-space />
+        <q-btn @click="saveFormDefinition" unelevated color="ugent" :label="$t('form.form_definition.save')" />
       </div>
     </template>
   </full-dialog>
@@ -161,13 +224,18 @@ import AutoFileCards from '@/components/rel/AutoFileCards.vue';
 import PendingProjectPlacesTable from './sections/PendingProjectPlacesTable.vue';
 import PendingStudentsTable from './sections/PendingStudentsTable.vue';
 import PlannerView from './sections/PlannerView.vue';
+import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import RespondedProjectPlacesTable from './sections/RespondedProjectPlacesTable.vue';
 import RespondedStudentsTable from './sections/RespondedStudentsTable.vue';
+import DateSelect from '@/components/forms/DateSelect.vue';
+import TranslatedInput from '@/components/forms/TranslatedInput.vue';
+import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
 
 import {
   iconEmails,
   iconEmailSettings,
   iconFiles,
+  iconFormDefinition,
   iconResponsesPending,
   iconQuestioning,
   iconResponses,
@@ -179,13 +247,47 @@ const props = defineProps<{
   obj: Questioning;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStore();
 const { emails, projectPlaces, projectStudents } = storeToRefs(store);
 
 const responses = ref<CustomFormResponse[]>([]);
 const tab = ref('responses');
 const obj = ref<Questioning>(props.obj);
+
+const activeLang = ref(locale.value);
+
+const taskTitle = computed({
+  get: () => (obj.value.form_definition as any)?.title || { nl: '', en: '' },
+  set: (value: { nl?: string; en?: string }) => {
+    if (!obj.value.form_definition) obj.value.form_definition = {} as any;
+    (obj.value.form_definition as any).title = value;
+  },
+});
+
+const taskCta = computed({
+  get: () => (obj.value.form_definition as any)?.task_cta || { nl: '', en: '' },
+  set: (value: { nl?: string; en?: string }) => {
+    if (!obj.value.form_definition) obj.value.form_definition = {} as any;
+    (obj.value.form_definition as any).task_cta = value;
+  },
+});
+
+const taskDescription = computed({
+  get: () => (obj.value.form_definition as any)?.description || { nl: '', en: '' },
+  set: (value: { nl?: string; en?: string }) => {
+    if (!obj.value.form_definition) obj.value.form_definition = {} as any;
+    (obj.value.form_definition as any).description = value;
+  },
+});
+
+const numTops = computed({
+  get: () => (obj.value.form_definition as any)?.num_tops || 3,
+  set: (value: number) => {
+    if (!obj.value.form_definition) obj.value.form_definition = {} as any;
+    (obj.value.form_definition as any).num_tops = value;
+  },
+});
 
 const autoFiles = computed<AutoFile[]>(() => [
   {
@@ -228,6 +330,22 @@ function saveEmail() {
     .then(() => {
       notify.success(t('form.questioning.saved'));
       store.updateObj('questioning', obj.value);
+    });
+}
+
+function saveFormDefinition() {
+  api
+    .patch(obj.value.self, {
+      start_at: obj.value.start_at,
+      end_at: obj.value.end_at,
+      form_definition: obj.value.form_definition,
+    })
+    .then(() => {
+      notify.success(t('form.form_definition.saved'));
+      store.updateObj('questioning', obj.value);
+    })
+    .catch(() => {
+      notify.error('Failed to save form definition');
     });
 }
 

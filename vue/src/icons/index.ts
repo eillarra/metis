@@ -12,6 +12,7 @@ import {
   symSharpCancel,
   symSharpChatBubble,
   symSharpCheck,
+  symSharpCheckbook,
   symSharpChecklist,
   symSharpClose,
   symSharpContract,
@@ -112,6 +113,7 @@ export const iconEmailSettings =
 export const iconEye = symSharpVisibility;
 export const iconExpandLess = symSharpKeyboardArrowUp;
 export const iconHelp = symSharpQuestionMark;
+export const iconFormDefinition = symSharpCheckbook;
 export const iconInfo = symSharpInfo;
 export const iconInfoSheet = symSharpAssignment;
 export const iconLocation = symSharpLocationOn;
