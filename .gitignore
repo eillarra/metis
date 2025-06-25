@@ -1,6 +1,11 @@
 .DS_Store
 ._*
 
+# Copilot helper files
+
+.copilot
+run.sh
+
 # Python
 
 .python-version

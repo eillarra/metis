@@ -87,7 +87,7 @@ exclude_lines = [
 show_missing = true
 
 [tool.pytest.ini_options]
-addopts = "--cov=metis --cov-report=html"
+addopts = "--cov=metis"
 markers = [
   "api: mark a test as an `api` test",
   "site: mark a test as an `site` test",
