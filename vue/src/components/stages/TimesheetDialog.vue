@@ -29,8 +29,8 @@
           class="col-6 col-md-4"
         />
       </div>
-      <div v-if="formDefinition && obj.data" class="q-mt-xl q-mx-lg q-pb-md">
-        <custom-form-viewer :form-definition="formDefinition" :data="obj.data" />
+      <div v-if="formDefinition && obj.data" class="q-my-xl q-mx-lg q-pb-md">
+        <custom-form-viewer :form-definition="formDefinition" :form-data="obj.data" />
       </div>
     </template>
   </full-dialog>
