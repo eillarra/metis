@@ -17,8 +17,8 @@ interface FormField {
   type: string;
   code: string;
   label: Translation;
-  required?: boolean; // TODO: remove ?
-  collapsed?: boolean; // TODO: remove ?
+  required?: boolean;
+  collapsed?: boolean;
   validation?: {
     type: 'lt' | 'lte' | 'gt' | 'gte';
     field: string;
@@ -34,8 +34,9 @@ interface InputField extends FormField {
 interface ChoiceField extends FormField {
   type: 'select' | 'option_group';
   options: (FieldOption | TranslatedFieldOption)[];
-  multiple?: boolean; // TODO: remove ?
-  other_option?: 'other';
+  multiple?: boolean;
+  other_option?: string;
+  other_label?: Translation;
 }
 
 interface CompositeField extends FormField {
