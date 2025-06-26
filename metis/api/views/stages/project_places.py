@@ -21,6 +21,7 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
         "place__updated_by",
         "place__addresses",
         "place__phone_numbers",
+        "place__info_sheets",
         "updated_by",
     )
     pagination_class = None

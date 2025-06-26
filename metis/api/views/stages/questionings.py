@@ -39,7 +39,13 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
                     availability_set__period_id=questioning.period.id, availability_set__min__gt=0
                 )
                 .order_by("place__name")
-                .prefetch_related("disciplines", "place__type", "place__location", "place__addresses")
+                .prefetch_related(
+                    "disciplines",
+                    "place__type",
+                    "place__location",
+                    "place__addresses",
+                    "place__info_sheets",
+                )
                 .distinct()
             )
             serializer = ProjectPlaceTargetGroupSerializer(

@@ -63,6 +63,7 @@ class ProjectViewSet(EducationNestedModelViewSet):
                 "student_set__block__internships",
                 "student_set__updated_by",
                 "student_set__user__socialaccount_set",
+                "student_set__info_sheets",
             )
             .distinct()
         )

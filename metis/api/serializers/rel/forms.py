@@ -31,5 +31,8 @@ class InfoSheetMixin(serializers.ModelSerializer):
 
     def get_info_sheet(self, obj) -> dict:
         """Get the info sheet for the object."""
-        info_sheet = obj.info_sheets.first()
-        return info_sheet.data if info_sheet else {}
+        try:
+            info_sheet = obj.info_sheets.first()
+            return info_sheet.data if info_sheet else {}
+        except AttributeError:
+            return {}

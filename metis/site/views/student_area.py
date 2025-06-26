@@ -213,7 +213,9 @@ class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin):
         """Get the questioning object."""
         if not hasattr(self, "object"):
             self.object = get_object_or_404(
-                Questioning, period_id=self.kwargs.get("period_id"), type="project_place_information"
+                Questioning.objects.prefetch_related("responses__content_object__place", "responses__updated_by"),
+                period_id=self.kwargs.get("period_id"),
+                type="project_place_information",
             )
             if self.object.project.education != self.get_education():
                 raise PermissionDenied
