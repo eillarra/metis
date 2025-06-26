@@ -25,6 +25,15 @@ class Rule(BaseModel):
     value: str | int | bool | None = None
 
 
+class FieldValidation(BaseModel):
+    """A validation rule for comparing time/date fields."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    type: Literal["gt", "gte", "lt", "lte"]
+    field: str
+
+
 class FieldOption(BaseModel):
     """An option for a choice field."""
 
@@ -44,12 +53,13 @@ class FormField(BaseModel):
     label: Translation
     required: bool = False
     collapsed: bool = False
+    validation: FieldValidation | None = None
 
 
 class InputField(FormField):
     """An input field in a form."""
 
-    type: Literal["text", "textarea", "number", "date", "time", "email", "tel", "url"]
+    type: Literal["text", "textarea", "number", "date", "time", "datetime", "email", "tel", "url"]
     mask: str | None = None
     placeholder: Translation | None = None
 

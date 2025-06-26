@@ -19,10 +19,14 @@ interface FormField {
   label: Translation;
   required?: boolean; // TODO: remove ?
   collapsed?: boolean; // TODO: remove ?
+  validation?: {
+    type: 'lt' | 'lte' | 'gt' | 'gte';
+    field: string;
+  };
 }
 
 interface InputField extends FormField {
-  type: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'email' | 'tel' | 'url';
+  type: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'datetime' | 'email' | 'tel' | 'url';
   mask?: string;
   placeholder?: Translation;
 }

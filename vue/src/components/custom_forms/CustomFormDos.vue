@@ -13,12 +13,26 @@
             }}</q-badge>
             <span>{{ getTextValue(field.label) }}</span>
           </p>
+          <date-select
+            v-if="field.type === 'date' || field.type === 'time' || field.type === 'datetime'"
+            v-model="mutable[field.code] as string"
+            :type="(field as InputField).type as 'date' | 'time' | 'datetime'"
+            :label="getTextValue(field.label)"
+            :disable="props.disable"
+            :options="getTimeValidationOptions(field as InputField)"
+            dense
+            filled
+          >
+            <template #append v-if="field.required">
+              <q-icon :name="iconNotifyWarning" size="xs" color="orange" />
+            </template>
+          </date-select>
           <q-input
-            v-if="isInputField(field)"
-            v-model="mutable[field.code]"
-            :type="field.type"
-            :mask="field.mask || undefined"
-            :dense="field.type != 'textarea'"
+            v-else-if="isInputField(field)"
+            v-model="mutable[field.code] as string"
+            :type="((field as InputField).type === 'datetime' ? 'datetime-local' : (field as InputField).type) as 'text' | 'textarea' | 'number' | 'email' | 'tel' | 'url' | 'date' | 'time' | 'datetime-local'"
+            :mask="(field as InputField).mask || undefined"
+            :dense="(field as InputField).type != 'textarea'"
             :disable="props.disable"
             filled
           >
@@ -102,22 +116,30 @@
             <tbody>
               <tr v-for="(_, idx) in mutable[field.code] || []" :key="idx">
                 <td v-for="f in field.fields" :key="f.code">
+                  <date-select
+                    v-if="f.type === 'date' || f.type === 'time' || f.type === 'datetime'"
+                    v-model="((mutable[field.code] as any) || [])[idx][f.code]"
+                    :type="f.type as 'date' | 'time' | 'datetime'"
+                    :disable="props.disable"
+                    :options="getCompositeTimeValidationOptions(f as InputField, field.code, Number(idx))"
+                    disable-popups
+                    borderless
+                  />
                   <q-input
-                    v-if="isInputField(f)"
+                    v-else-if="isInputField(f)"
                     borderless
                     dense
-                    v-model="mutable[field.code][idx][f.code]"
+                    v-model="((mutable[field.code] as any) || [])[idx][f.code]"
                     :type="f.type"
                     :mask="f.mask || undefined"
                     :disable="props.disable"
-                    :step="f.type == 'time' ? 3600 : undefined"
                     input-class="q-pa-none ellipsis"
                   />
                   <q-select
                     v-else-if="f.type === 'select'"
                     borderless
                     dense
-                    v-model="mutable[field.code][idx][f.code]"
+                    v-model="((mutable[field.code] as any) || [])[idx][f.code]"
                     :options="f.options"
                     :id="f.code"
                     :name="f.code"
@@ -162,6 +184,7 @@ import { useI18n } from 'vue-i18n';
 import { cloneDeep } from 'lodash-es';
 
 import MarkedDiv from '../MarkedDiv.vue';
+import DateSelect from '../forms/DateSelect.vue';
 
 import { iconDelete, iconNotifyWarning } from '@/icons';
 
@@ -243,16 +266,96 @@ const formIsValid = computed<boolean>(() => {
 });
 
 function isInputField(field: InputField | ChoiceField | GridField): field is InputField {
-  return ['text', 'textarea', 'number', 'date', 'time', 'email', 'tel', 'url'].includes(field.type);
+  return ['text', 'textarea', 'number', 'email', 'tel', 'url'].includes(field.type);
+}
+
+function isDateTimeField(field: InputField | ChoiceField | GridField): field is InputField {
+  return ['date', 'time', 'datetime'].includes(field.type);
 }
 
 function getTextValue(translation: Translation): string {
   return translation[locale.value as 'en' | 'nl'] || translation.nl;
 }
 
+function getTimeValidationOptions(field: InputField) {
+  // If this field has validation rules that reference other time fields
+  if (field.validation && (field.type === 'time' || field.type === 'datetime')) {
+    const validationType = field.validation.type;
+    const compareFieldCode = field.validation.field;
+
+    return (hr: number, min: number | null, _sec: number | null) => {
+      // Get the comparison time value
+      const compareValue = mutable.value[compareFieldCode] as string;
+      if (!compareValue) return true; // If comparison field is empty, allow all times
+
+      // Parse the comparison time (could be "HH:MM" or "HH:MM:SS")
+      const compareTimeParts = compareValue.split(':');
+      const compareHours = parseInt(compareTimeParts[0], 10);
+      const compareMinutes = parseInt(compareTimeParts[1] || '0', 10);
+
+      // Compare current time selection with comparison time
+      const currentTime = hr * 60 + (min || 0); // Convert to minutes for easy comparison
+      const compareTime = compareHours * 60 + compareMinutes;
+
+      switch (validationType) {
+        case 'gt':
+          return currentTime > compareTime;
+        case 'gte':
+          return currentTime >= compareTime;
+        case 'lt':
+          return currentTime < compareTime;
+        case 'lte':
+          return currentTime <= compareTime;
+        default:
+          return true;
+      }
+    };
+  }
+
+  return undefined; // No validation, allow all times
+}
+
+function getCompositeTimeValidationOptions(field: InputField, compositeFieldCode: string, rowIndex: string | number) {
+  if (field.validation && (field.type === 'time' || field.type === 'datetime')) {
+    const validationType = field.validation.type;
+    const compareFieldCode = field.validation.field;
+
+    return (hr: number, min: number | null, _sec: number | null) => {
+      const compositeData = mutable.value[compositeFieldCode] as any[];
+      const index = typeof rowIndex === 'string' ? parseInt(rowIndex, 10) : rowIndex;
+      if (!compositeData || !compositeData[index]) return true;
+
+      const compareValue = compositeData[index][compareFieldCode] as string;
+      if (!compareValue) return true;
+
+      const compareTimeParts = compareValue.split(':');
+      const compareHours = parseInt(compareTimeParts[0], 10);
+      const compareMinutes = parseInt(compareTimeParts[1] || '0', 10);
+
+      const currentTime = hr * 60 + (min || 0);
+      const compareTime = compareHours * 60 + compareMinutes;
+
+      switch (validationType) {
+        case 'gt':
+          return currentTime > compareTime;
+        case 'gte':
+          return currentTime >= compareTime;
+        case 'lt':
+          return currentTime < compareTime;
+        case 'lte':
+          return currentTime <= compareTime;
+        default:
+          return true;
+      }
+    };
+  }
+
+  return undefined;
+}
+
 function pushToCompositeField(field: CompositeField): void {
-  /* create a new object if the array exists, otherwise create an array with a single object */
-  mutable.value[field.code] = field.code in mutable.value ? [...mutable.value[field.code], {}] : [{}];
+  const currentValue = mutable.value[field.code] as any[];
+  mutable.value[field.code] = currentValue ? [...currentValue, {}] : [{}];
 }
 
 const translatedFormDefinition = computed<CustomFormDefinition>(() => {

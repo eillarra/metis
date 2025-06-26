@@ -21,10 +21,16 @@
               }}</q-badge>
               <span>{{ getTextValue(field.label) }}</span>
             </p>
+            <date-select
+              v-if="isInputField(field) && isDateTimeField(field)"
+              v-model="mutable[field.code] as string"
+              :type="field.type as 'date' | 'time' | 'datetime'"
+              disable-popups
+            />
             <q-input
-              v-if="isInputField(field)"
+              v-else-if="isInputField(field)"
               v-model="mutable[field.code]"
-              :type="field.type"
+              :type="field.type === 'datetime' ? 'datetime-local' : field.type"
               :mask="field.mask || undefined"
               :dense="field.type != 'textarea'"
               filled
@@ -132,6 +138,7 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import FullDialog from '../FullDialog.vue';
+import DateSelect from '../forms/DateSelect.vue';
 
 import { iconNotifyWarning, iconQuestioning } from '@/icons';
 
@@ -232,7 +239,11 @@ const formIsValid = computed<boolean>(() => {
 });
 
 function isInputField(field: InputField | ChoiceField | GridField): field is InputField {
-  return ['text', 'textarea', 'number', 'date', 'email', 'tel', 'url'].includes(field.type);
+  return ['text', 'textarea', 'number', 'date', 'time', 'datetime', 'email', 'tel', 'url'].includes(field.type);
+}
+
+function isDateTimeField(field: InputField | ChoiceField | GridField): field is InputField {
+  return ['date', 'time', 'datetime'].includes(field.type);
 }
 
 function getTextValue(translation: Translation): string {
