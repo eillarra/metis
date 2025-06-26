@@ -408,14 +408,20 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
     :param type: The type of tags to process.
     :returns: A list of tags.
     """
+    obj.refresh_from_db()
     tags = obj.tags
 
     # certificate
     if type in {"all", "certificate"}:
         tags = [tag for tag in tags if not tag.startswith("certificate:")]
 
-        if obj.certificate_data:
-            if obj.certificate_data.is_approved:  # type: ignore
+        try:
+            certificate_data = obj.certificate_data  # type: ignore
+        except AttributeError:
+            certificate_data = None
+
+        if certificate_data:
+            if certificate_data.is_approved:  # type: ignore
                 tags.append("certificate:approved")
             else:
                 tags.append("certificate:pending")
