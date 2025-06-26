@@ -1,11 +1,11 @@
 <template>
-  <div>
+  <div v-if="page.props">
     <div class="row ugent__submenu q-mb-lg">
       <div class="menu-item q-mr-md">
-        <span>{{ $t('internship', 9) }} {{ inertiaEducation.short_name }}</span>
+        <span>{{ $t('internship', 9) }} {{ inertiaEducation?.short_name }}</span>
       </div>
       <div v-if="projects.length < 2" class="menu-item">
-        <span>{{ inertiaProject.name }}</span>
+        <span>{{ inertiaProject?.name }}</span>
       </div>
       <q-select
         v-else
@@ -24,7 +24,7 @@
         popup-content-class="q-menu__square"
       >
         <template #selected-item>
-          <span class="text-underline">{{ inertiaProject.name }}</span>
+          <span class="text-underline">{{ inertiaProject?.name }}</span>
         </template>
       </q-select>
     </div>
@@ -46,31 +46,47 @@ const store = useStore();
 
 const { projects } = storeToRefs(store);
 
-const inertiaEducation = computed<EducationTiny>(() => page.props.education as EducationTiny);
-const inertiaProjects = computed<Project[]>(() => page.props.projects as Project[]);
-const inertiaProject = computed<Project>(() => page.props.project as Project);
+const inertiaEducation = computed<EducationTiny | undefined>(() => page.props?.education as EducationTiny);
+const inertiaProjects = computed<Project[]>(() => (page.props?.projects as Project[]) || []);
+const inertiaProject = computed<Project | undefined>(() => page.props?.project as Project);
 const inertiaProjectDocumentTypes = computed<ProjectDocumentType[]>(
-  () => page.props.project_document_types as ProjectDocumentType[],
+  () => (page.props?.project_document_types as ProjectDocumentType[]) || [],
 );
 
-store.setData(
-  inertiaEducation.value,
-  inertiaProjects.value,
-  page.props.students as Student[],
-  inertiaProject.value,
-  page.props.project_texts as TextEntry[],
-  page.props.internships as Internship[],
-  page.props.questionings as Questioning[],
-  inertiaProjectDocumentTypes.value,
+watch(
+  [inertiaEducation, inertiaProjects, inertiaProject],
+  ([education, projects, project]) => {
+    if (education && projects && project) {
+      store.setData(
+        education,
+        projects,
+        (page.props?.students as Student[]) || [],
+        project,
+        (page.props?.project_texts as TextEntry[]) || [],
+        (page.props?.internships as Internship[]) || [],
+        (page.props?.questionings as Questioning[]) || [],
+        inertiaProjectDocumentTypes.value,
+      );
+      store.init();
+    }
+  },
+  { immediate: true },
 );
-store.init();
 
-const selectedProjectId = ref((page.props.project as Project).id);
+const selectedProjectId = ref(inertiaProject.value?.id || 0);
+
+watch(inertiaProject, (project) => {
+  if (project?.id && project.id !== selectedProjectId.value) {
+    selectedProjectId.value = project.id;
+  }
+});
 
 watch(
   () => selectedProjectId.value,
-  (projectId) => {
-    window.location.href = `../${projectId}/#${route.path}`;
+  (newProjectId, oldProjectId) => {
+    if (oldProjectId && newProjectId && newProjectId !== oldProjectId) {
+      window.location.href = `../${newProjectId}/#${route.path}`;
+    }
   },
 );
 </script>

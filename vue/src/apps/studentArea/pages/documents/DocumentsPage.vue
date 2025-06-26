@@ -24,7 +24,7 @@ const page = usePage();
 
 const { signatures, textsToSign } = storeToRefs(useStore());
 
-const files = computed<RelatedFile[]>(() => page.props.files as RelatedFile[]);
+const files = computed<RelatedFile[]>(() => (page.props?.files as RelatedFile[]) || []);
 
 const autoFiles = computed<AutoFile[]>(() => {
   if (!textsToSign.value || !signatures.value) return [];

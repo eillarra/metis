@@ -35,10 +35,10 @@ import UgentLinkList from '@/components/UgentLinkList.vue';
 
 const page = usePage();
 
-const educations = computed<Education[]>(() => (page.props.educations as Education[]) || []);
-const projects = computed<ProjectTiny[]>(() => (page.props.projects as ProjectTiny[]) || []);
-const places = computed<Place[]>(() => (page.props.places as Place[]) || []);
-const student_educations = computed<EducationTiny[]>(() => (page.props.student_educations as EducationTiny[]) || []);
+const educations = computed<Education[]>(() => (page.props?.educations as Education[]) || []);
+const projects = computed<ProjectTiny[]>(() => (page.props?.projects as ProjectTiny[]) || []);
+const places = computed<Place[]>(() => (page.props?.places as Place[]) || []);
+const student_educations = computed<EducationTiny[]>(() => (page.props?.student_educations as EducationTiny[]) || []);
 
 const educationLinks = computed(() =>
   educations.value.map((education) => ({

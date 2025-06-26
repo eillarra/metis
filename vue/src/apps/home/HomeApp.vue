@@ -28,8 +28,8 @@ import UgentLinkList from '@/components/UgentLinkList.vue';
 const { t } = useI18n();
 const page = usePage();
 
-const user = computed<DjangoAuthenticatedUser>(() => page.props.django_user as DjangoAuthenticatedUser);
-const csrfToken = computed<string>(() => page.props.django_csrf_token as string);
+const user = computed<DjangoAuthenticatedUser | undefined>(() => page.props?.django_user as DjangoAuthenticatedUser);
+const csrfToken = computed<string>(() => (page.props?.django_csrf_token as string) || '');
 
 const links = [
   {

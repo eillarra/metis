@@ -4,7 +4,7 @@
       <h3 class="text-ugent col-12 col-md-3 q-mb-lg">{{ $t('document', 9) }}</h3>
     </template>
   </files-read-only-view>
-  <div v-if="education.code == 'geneeskunde'">
+  <div v-if="education?.code == 'geneeskunde'">
     <strong>Studentenfiches</strong>
     <ul>
       <li v-for="internship in internships" :key="internship.id">
@@ -29,5 +29,5 @@ import FilesReadOnlyView from '@/components/rel/FilesReadOnlyView.vue';
 const page = usePage();
 const { education, project, internships } = storeToRefs(useStore());
 
-const files = computed<RelatedFile[]>(() => page.props.files as RelatedFile[]);
+const files = computed<RelatedFile[]>(() => (page.props?.files as RelatedFile[]) || []);
 </script>

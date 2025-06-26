@@ -1,15 +1,9 @@
 <template>
-  <div class="row q-col-gutter-sm q-mb-lg">
+  <div v-if="project" class="row q-col-gutter-sm q-mb-lg">
     <h3 class="text-ugent col-12 col-md-3 q-mb-none">{{ $t('student', 9) }}</h3>
     <div class="col"></div>
-    <program-block-select
-      v-if="project"
-      as-filter
-      :programs="programs"
-      v-model="selectedBlock"
-      class="col-12 col-md-2"
-    />
-    <track-select v-if="project" as-filter :programs="programs" v-model="selectedTrack" class="col-12 col-md-2" />
+    <program-block-select as-filter :programs="programs" v-model="selectedBlock" class="col-12 col-md-2" />
+    <track-select as-filter :programs="programs" v-model="selectedTrack" class="col-12 col-md-2" />
   </div>
   <students-table v-if="project" :students="filteredStudents" />
 </template>

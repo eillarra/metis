@@ -1,8 +1,8 @@
 <template>
-  <div>
+  <div v-if="page.props">
     <div class="row ugent__submenu q-mb-lg">
       <div v-if="djangoEducations.length < 2" class="menu-item">
-        <span>Stagebureau {{ djangoEducation.short_name }}</span>
+        <span>Stagebureau {{ djangoEducation?.short_name }}</span>
       </div>
       <q-select
         v-else
@@ -21,7 +21,7 @@
         popup-content-class="q-menu__square"
       >
         <template #selected-item>
-          <span class="text-underline">Stagebureau {{ djangoEducation.short_name }}</span>
+          <span class="text-underline">Stagebureau {{ djangoEducation?.short_name }}</span>
         </template>
       </q-select>
       <q-select
@@ -66,21 +66,38 @@ const page = usePage();
 const route = useRoute();
 const store = useStore();
 
-const djangoEducations = computed<EducationTiny[]>(() => page.props.educations as EducationTiny[]);
-const djangoEducation = computed<Education>(() => page.props.education as Education);
-const djangoPrograms = computed<Program[]>(() => page.props.programs as Program[]);
-const djangoProjects = computed<Project[]>(() => page.props.projects as Project[]);
+const djangoEducations = computed<EducationTiny[]>(() => (page.props?.educations as EducationTiny[]) || []);
+const djangoEducation = computed<Education | undefined>(() => page.props?.education as Education);
+const djangoPrograms = computed<Program[]>(() => (page.props?.programs as Program[]) || []);
+const djangoProjects = computed<Project[]>(() => (page.props?.projects as Project[]) || []);
 
 const { projects, project, selectedProjectId } = storeToRefs(store);
 
-store.setData(djangoEducation.value, djangoPrograms.value, djangoProjects.value);
+watch(
+  [djangoEducation, djangoPrograms, djangoProjects],
+  ([education, programs, projects]) => {
+    if (education && programs && projects) {
+      store.setData(education, programs, projects);
+    }
+  },
+  { immediate: true },
+);
 
-const selectedEducationId = ref((page.props.education as Education).id);
+const selectedEducationId = ref(djangoEducation.value?.id || 0);
+
+watch(djangoEducation, (education) => {
+  if (education?.id && education.id !== selectedEducationId.value) {
+    selectedEducationId.value = education.id;
+  }
+});
 
 watch(
   () => selectedEducationId.value,
-  (code) => {
-    window.location.href = `../${code}/#${route.path}`;
+  (newCode, oldCode) => {
+    // Only navigate if the user actually changed the selection, not during initial setup
+    if (oldCode && newCode && newCode !== oldCode) {
+      window.location.href = `../${newCode}/#${route.path}`;
+    }
   },
 );
 </script>

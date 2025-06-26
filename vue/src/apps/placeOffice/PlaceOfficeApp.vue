@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div v-if="page.props">
     <div class="row ugent__submenu q-mb-lg">
       <div v-if="places.length == 1" class="menu-item">
         <span>Stageplaats {{ places[0].name }}</span>
@@ -21,10 +21,7 @@
         popup-content-class="q-menu__square"
       >
         <template #selected-item>
-          <span class="text-underline"
-            >Stageplaats {{ (page.props.education as EducationTiny).short_name }}:
-            {{ (page.props.place as Place).name }}</span
-          >
+          <span class="text-underline">Stageplaats {{ inertiaEducation?.short_name }}: {{ inertiaPlace?.name }}</span>
         </template>
       </q-select>
       <div v-if="availableProjects.length" class="menu-item q-ml-md">
@@ -49,24 +46,55 @@ const store = useStore();
 
 const { availableProjects } = storeToRefs(store);
 
-const selectedPlaceId = ref<number>((page.props.place as Place).id);
-const places = computed<ContactPlace[]>(() => page.props.contact_places as ContactPlace[]);
-
-store.setData(
-  page.props.education as EducationTiny,
-  [page.props.project as Project],
-  page.props.place as Place,
-  page.props.project_places as ProjectPlaceTiny[],
-  page.props.internships as Internship[],
-  page.props.questionings as Questioning[],
-  (page.props.django_user as DjangoAuthenticatedUser).id,
+const inertiaEducation = computed<EducationTiny | undefined>(() => page.props?.education as EducationTiny);
+const inertiaPlace = computed<Place | undefined>(() => page.props?.place as Place);
+const inertiaProject = computed<Project | null>(() => page.props?.project as Project | null);
+const inertiaContactPlaces = computed<ContactPlace[]>(() => (page.props?.contact_places as ContactPlace[]) || []);
+const inertiaProjectPlaces = computed<ProjectPlaceTiny[]>(
+  () => (page.props?.project_places as ProjectPlaceTiny[]) || [],
 );
-store.init();
+const inertiaInternships = computed<Internship[]>(() => (page.props?.internships as Internship[]) || []);
+const inertiaQuestionings = computed<Questioning[]>(() => (page.props?.questionings as Questioning[]) || []);
+const inertiaDjangoUser = computed<DjangoAuthenticatedUser | undefined>(
+  () => page.props?.django_user as DjangoAuthenticatedUser,
+);
+
+const selectedPlaceId = ref<number>(inertiaPlace.value?.id || 0);
+const places = computed<ContactPlace[]>(() => inertiaContactPlaces.value);
+
+watch(inertiaPlace, (place) => {
+  if (place?.id && place.id !== selectedPlaceId.value) {
+    selectedPlaceId.value = place.id;
+  }
+});
+
+watch(
+  [
+    inertiaEducation,
+    inertiaPlace,
+    inertiaProject,
+    inertiaProjectPlaces,
+    inertiaInternships,
+    inertiaQuestionings,
+    inertiaDjangoUser,
+  ],
+  ([education, place, project, projectPlaces, internships, questionings, djangoUser]) => {
+    if (education && place && projectPlaces && internships && questionings && djangoUser) {
+      if (project) {
+        store.setData(education, [project], place, projectPlaces, internships, questionings, djangoUser.id);
+        store.init();
+      }
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => selectedPlaceId.value,
-  (id) => {
-    window.location.href = `../${id}/#${route.path}`;
+  (newId, oldId) => {
+    if (oldId && newId && newId !== oldId) {
+      window.location.href = `../${newId}/#${route.path}`;
+    }
   },
 );
 </script>

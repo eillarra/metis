@@ -10,7 +10,7 @@
         </q-toolbar>
         <q-toolbar
           class="col-9 col-md-10 text-white q-pl-md q-pb-sm bg-ugent"
-          :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': props.django_env == 'staging' }"
+          :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'staging' }"
           style="align-items: flex-end"
         >
           <h2 class="text-uppercase q-ma-none">Metis</h2>
@@ -55,7 +55,7 @@
 
       <q-footer
         class="ugent__footer bg-ugent text-white q-py-lg q-mt-xl full-width q-px-md"
-        :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': props.django_env == 'staging' }"
+        :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'staging' }"
       >
         <div class="row justify-between text-body2">
           <div class="col-12 col-md">
@@ -100,24 +100,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 
 import LocaleMenu from '@/components/LocaleMenu.vue';
 import UserMenu from '@/components/UserMenu.vue';
 
 import { iconLogin, iconMenu } from '@/icons';
 
-// get basic info from Django
-const props = defineProps<{
-  django_csrf_token: string;
-  django_debug: boolean;
-  django_env: string;
-  django_locale: string;
-  django_user: DjangoAuthenticatedUser | null;
-  git_commit_hash: string | null;
-}>();
+const page = usePage();
 
-const version = props.git_commit_hash?.substring(0, 7) || 'DEV';
+// Get props from Inertia page instead of direct props
+const django_csrf_token = computed(() => (page.props?.django_csrf_token as string) || '');
+const django_debug = computed(() => (page.props?.django_debug as boolean) || false);
+const django_env = computed(() => (page.props?.django_env as string) || 'production');
+const django_locale = computed(() => (page.props?.django_locale as string) || 'en');
+const django_user = computed(() => (page.props?.django_user as DjangoAuthenticatedUser | null) || null);
+const git_commit_hash = computed(() => (page.props?.git_commit_hash as string | null) || null);
+
+const version = computed(() => git_commit_hash.value?.substring(0, 7) || 'DEV');
 const helpdeskEmail = 'helpdesk.metis@ugent.be';
 const year = new Date().getFullYear();
 

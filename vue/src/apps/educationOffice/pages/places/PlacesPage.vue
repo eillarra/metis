@@ -138,7 +138,7 @@ const filteredPlaces = computed<ProjectPlace[]>(() => {
         ? !obj.disciplines.length
         : !selectedDiscipline.value || obj.disciplines.some((id: number) => id === selectedDiscipline.value),
     )
-    .filter((obj) => !selectedPeriod.value || obj._periods.has(selectedPeriod.value))
+    .filter((obj) => !selectedPeriod.value || (obj._periods && obj._periods.has(selectedPeriod.value)))
     .filter((obj) => !selectedPlaceLocation.value || obj.place.location === selectedPlaceLocation.value)
     .filter((obj) => !selectedPlaceType.value || obj.place.type === selectedPlaceType.value);
 });

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div v-if="page.props">
     <div class="row ugent__submenu q-mb-lg">
       <div class="menu-item">
         <span>{{ $t('dashboard.supervised_projects') }}</span>
@@ -42,18 +42,28 @@ const page = usePage();
 const route = useRoute();
 const store = useStore();
 
-const djangoEducation = computed<Education>(() => page.props.education as Education);
-const djangoPrograms = computed<Program[]>(() => page.props.programs as Program[]);
-const djangoProjects = computed<Project[]>(() => page.props.projects as Project[]);
+const djangoEducation = computed<Education | undefined>(() => page.props?.education as Education);
+const djangoPrograms = computed<Program[]>(() => (page.props?.programs as Program[]) || []);
+const djangoProjects = computed<Project[]>(() => (page.props?.projects as Project[]) || []);
 
 const { projects, project, selectedProjectId } = storeToRefs(store);
 
-store.setData(djangoEducation.value, djangoPrograms.value, djangoProjects.value);
+watch(
+  [djangoEducation, djangoPrograms, djangoProjects],
+  ([education, programs, projects]) => {
+    if (education && programs && projects) {
+      store.setData(education, programs, projects);
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => selectedProjectId.value,
-  (code) => {
-    window.location.href = `../${code}/#${route.path}`;
+  (newCode, oldCode) => {
+    if (oldCode && newCode && newCode !== oldCode) {
+      window.location.href = `../${newCode}/#${route.path}`;
+    }
   },
 );
 </script>

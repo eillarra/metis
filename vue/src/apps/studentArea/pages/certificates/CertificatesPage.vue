@@ -16,5 +16,5 @@ import CertificateForm from '../../components/CertificateForm.vue';
 
 const page = usePage();
 
-const inertiaInternshipHistory = computed<Internship[]>(() => page.props.internship_history as Internship[]);
+const inertiaInternshipHistory = computed<Internship[]>(() => (page.props?.internship_history as Internship[]) || []);
 </script>

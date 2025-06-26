@@ -1,9 +1,9 @@
 <template>
-  <div class="q-mb-xl">
+  <div v-if="student && education" class="q-mb-xl">
     <div class="row q-col-gutter-sm q-mb-lg">
       <h3 class="text-ugent col-12 col-md-3 q-mb-none">{{ $t('info_sheet') }}</h3>
     </div>
-    <div v-if="student" class="row q-col-gutter-xl">
+    <div class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
         <custom-form-dos v-model="student.info_sheet" :form-definition="customForm" />
         <div class="q-gutter-sm">
