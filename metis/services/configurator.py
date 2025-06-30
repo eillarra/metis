@@ -107,6 +107,10 @@ class EducationConfig(BaseModel):
         default=True,
         description="Whether internships are automatically approved when they are created",
     )
+    automatic_mentor_assignment: bool = Field(
+        default=False,
+        description="Whether mentors are automatically assigned to internships when they are created (all from place)",
+    )
     email_remind_before: list[int] = Field(
         default=[0, 3, 7],
         description="The number of days before a deadline to send email reminders",

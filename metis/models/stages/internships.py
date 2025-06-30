@@ -10,6 +10,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel as PydanticBaseModel
@@ -894,3 +896,17 @@ class Supervisor(BaseModel):
     class Meta:  # noqa: D106
         db_table = "metis_internship_supervisors"
         unique_together = ["internship", "user"]
+
+
+@receiver(post_save, sender=Internship)
+def post_save_internship(sender, instance: Internship, created: bool, **kwargs) -> None:
+    """Post-save signal handler for the Internship model.
+
+    This function automatically assigns mentors.
+    """
+    if created and instance.place and instance.education.configuration["automatic_mentor_assignment"]:
+        user_ids = instance.place.contacts.filter(is_mentor=True).values_list("user_id", flat=True)  # type: ignore
+        Mentor.objects.bulk_create(
+            [Mentor(internship=instance, user_id=user_id) for user_id in user_ids],
+            ignore_conflicts=True,
+        )
