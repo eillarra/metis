@@ -66,14 +66,21 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
             content_type=text_entry_content_type, object_id__in=required_text_ids
         ).count() == len(self.project.required_texts)
 
-    def internship_history(self) -> models.QuerySet["Internship"]:
+    def get_internship_history(self, definitive_only: bool = True) -> models.QuerySet["Internship"]:
         """Get all internships of the student in the block.
 
         The block of the student can be used to track internships across different programs.
+
+        :param definitive_only: If True, only return internships that are definitive.
         """
-        return Internship.objects.filter(
-            student__user=self.user, student__track=self.track, status=Internship.DEFINITIVE
-        ).order_by("start_date")
+        internships = Internship.objects.filter(student__user=self.user, student__track=self.track).order_by(
+            "start_date"
+        )
+
+        if definitive_only:
+            internships = internships.filter(status=Internship.DEFINITIVE)
+
+        return internships
 
     @property
     def email(self) -> str:

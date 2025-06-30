@@ -30,7 +30,18 @@
           <q-input
             v-else-if="isInputField(field)"
             v-model="mutable[field.code] as string"
-            :type="((field as InputField).type === 'datetime' ? 'datetime-local' : (field as InputField).type) as 'text' | 'textarea' | 'number' | 'email' | 'tel' | 'url' | 'date' | 'time' | 'datetime-local'"
+            :type="
+              ((field as InputField).type === 'datetime' ? 'datetime-local' : (field as InputField).type) as
+                | 'text'
+                | 'textarea'
+                | 'number'
+                | 'email'
+                | 'tel'
+                | 'url'
+                | 'date'
+                | 'time'
+                | 'datetime-local'
+            "
             :mask="(field as InputField).mask || undefined"
             :dense="(field as InputField).type != 'textarea'"
             :disable="props.disable"

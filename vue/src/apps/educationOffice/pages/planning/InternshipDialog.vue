@@ -71,12 +71,6 @@
           </q-item-section>
           <q-item-section>{{ $t('action', 9) }}</q-item-section>
         </q-item>
-        <q-item clickable @click="tab = 'remarks'" :active="tab == 'remarks'" active-class="bg-ugent text-white">
-          <q-item-section avatar>
-            <q-icon :name="hasRemarks ? iconChatBadge : iconChat" size="xs" />
-          </q-item-section>
-          <q-item-section>{{ $t('remark', 9) }}</q-item-section>
-        </q-item>
         <q-item
           clickable
           @click="tab = 'internship_history'"
@@ -186,9 +180,6 @@
             :current-internship-id="obj.id"
           />
         </q-tab-panel>
-        <q-tab-panel name="remarks">
-          <remarks-view :api-endpoint="obj.rel_remarks" />
-        </q-tab-panel>
         <q-tab-panel name="updated_by">
           <updated-by-view :obj="obj" />
         </q-tab-panel>
@@ -222,7 +213,6 @@ import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import FilesView from '@/components/rel/FilesView.vue';
-import RemarksView from '@/components/rel/RemarksView.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
@@ -234,8 +224,6 @@ import InternshipHistory from './InternshipHistory.vue';
 
 import {
   iconActions,
-  iconChat,
-  iconChatBadge,
   iconEmails,
   iconEvaluations,
   iconFiles,
@@ -280,7 +268,6 @@ const autoFiles = computed<AutoFile[]>(() => {
   return get_internship_auto_files(education.value as EducationTiny, obj.value, '__all__');
 });
 
-const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
 const hasCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 
 const filteredPeriods = computed(() => {

@@ -39,7 +39,7 @@ class StudentViewSet(ProjectNestedModelViewSet):
         """Retrieve the internship history."""
         return Response(
             InternshipHistorySerializer(
-                self.get_object().internship_history(), many=True, context={"request": request}
+                self.get_object().get_internship_history(definitive_only=False), many=True, context={"request": request}
             ).data,
             status=status.OK,
         )

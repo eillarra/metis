@@ -1,6 +1,12 @@
 <template>
   <div>
-    <q-icon @click.stop="dialogVisible = true" :name="icon" :color="iconColor || 'dark'" class="cursor-pointer" />
+    <q-icon
+      @click.stop="dialogVisible = true"
+      :name="icon"
+      :color="iconColor || 'dark'"
+      :size="iconSize"
+      class="cursor-pointer"
+    />
     <q-dialog v-model="dialogVisible">
       <dialog-form :title="title || $t('remark', 9)" :icon="icon">
         <template #page>
@@ -23,6 +29,7 @@ defineProps<{
   apiEndpoint: ApiEndpoint;
   icon: string;
   iconColor?: string;
+  iconSize?: string;
   title?: string;
   visibilityOptions?: string[];
 }>();

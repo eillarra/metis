@@ -7,10 +7,39 @@
   <q-timeline color="secondary">
     <template v-for="internship in internshipHistory" :key="internship.id">
       <q-timeline-entry
-        :subtitle="internship.Period?.full_name"
-        :color="internship.id === props.currentInternshipId ? 'green' : 'grey-8'"
-        :icon="internship.id === props.currentInternshipId ? iconCheck : undefined"
+        :color="
+          {
+            preplanning: 'grey',
+            concept: 'grey',
+            definitive: 'positive',
+            cancelled: 'red',
+            unsuccessful: 'orange',
+          }[internship.status] || 'grey'
+        "
+        :icon="
+          internship.id === props.currentInternshipId
+            ? {
+                preplanning: undefined,
+                concept: undefined,
+                definitive: iconCheck,
+                cancelled: iconNotifyError,
+                unsuccessful: iconNotifyWarning,
+              }[internship.status] || undefined
+            : undefined
+        "
       >
+        <template #subtitle>
+          <div class="flex items-center text-dark">
+            <h6 class="text-body1 text-weight-bold q-ma-none q-mr-md">{{ internship.Period?.full_name }}</h6>
+            <remarks-dialog
+              :api-endpoint="internship.rel_remarks"
+              :title="internship.Period?.full_name"
+              :icon="Number(internship._tags_dict?.['remarks.count']) || 0 ? iconChatBadge : iconChat"
+              :icon-color="Number(internship._tags_dict?.['remarks.count']) || 0 ? 'dark' : 'grey'"
+              icon-size="18px"
+            />
+          </div>
+        </template>
         <div class="row q-col-gutter-xl">
           <div class="col-12 col-md">
             <div class="q-gutter-sm">
@@ -104,8 +133,17 @@ import { tags_to_dict } from '@/utils/tags.ts';
 import { useStore } from '../../store.js';
 
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import RemarksDialog from '@/components/rel/RemarksDialog.vue';
 
-import { iconCertificate, iconCheck, iconDownload } from '@/icons';
+import {
+  iconCertificate,
+  iconChat,
+  iconChatBadge,
+  iconCheck,
+  iconDownload,
+  iconNotifyError,
+  iconNotifyWarning,
+} from '@/icons';
 
 const emit = defineEmits(['delete:obj']);
 

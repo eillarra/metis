@@ -50,7 +50,7 @@ class CertificatePdfView(View):
         """
         associated_internship = self.get_object().internship
         all_internships = (
-            associated_internship.student.internship_history()
+            associated_internship.student.get_internship_history(definitive_only=True)
             .filter(certificate_data__is_approved=True)
             .exclude(start_date__gt=associated_internship.start_date)
         )

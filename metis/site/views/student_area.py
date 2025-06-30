@@ -143,7 +143,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             "questionings": QuestioningTinySerializer(questionings, many=True, context={"request": request}).data,
             # check if this can replace "internships" in the future, to provide better info
             "internship_history": InternshipHistorySerializer(
-                student.internship_history(), many=True, context={"request": request}
+                student.get_internship_history(definitive_only=True), many=True, context={"request": request}
             ).data,
         }
 
