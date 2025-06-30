@@ -19,9 +19,13 @@ class CertificatePdfView(View):
         """Check if the user has permission to view the certificate."""
         certificate_data = self.get_object()
 
-        if not certificate_data.is_approved or not (
-            certificate_data.internship.student.user == request.user
-            or certificate_data.internship.project.education.can_be_managed_by(request.user)
+        if (
+            not certificate_data.is_approved
+            or not certificate_data.internship.is_successful
+            or not (
+                certificate_data.internship.student.user == request.user
+                or certificate_data.internship.project.education.can_be_managed_by(request.user)
+            )
         ):
             raise PermissionDenied
 

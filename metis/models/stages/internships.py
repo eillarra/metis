@@ -702,6 +702,11 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
         return self.start_date <= timezone.localtime().date() <= self.end_date
 
     @property
+    def is_successful(self) -> bool:
+        """A boolean indicating whether the internship is successful or not."""
+        return self.status == self.DEFINITIVE
+
+    @property
     def actual_dates(self) -> list[InternshipDatePeriod]:
         """Get the actual date periods of the internship, taking into account breaks."""
         return get_actual_internship_periods(self.start_date, self.end_date, self.breaks)
