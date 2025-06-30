@@ -38,7 +38,9 @@
             {% endfor %}
           </td>
           <td class="q-pl-sm">
-            Effectieve uren: {{ internship.approved_hm }}<br>
+            {% if internship.approved_hm != '0:00' %}
+              Effectieve uren: {{ internship.approved_hm }}<br>
+            {% endif %}
             {% for item in internship.period.configuration.certificate_items %}
               {{ item.title.nl }}: {{ internship.certificate_data.data | dict_key:item.code }}<br>
             {% endfor %}
