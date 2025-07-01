@@ -29,10 +29,20 @@ def append_files_tags(obj, *, tags: list[str]) -> list[str]:
 
 
 def get_upload_path(instance, filename) -> str:
-    """Return the path to upload a file with a URL-safe unique identifier."""
+    """Get the upload path for a file.
+
+    Generates a unique, collision-free path using the instance's type, content type,
+    object ID, and a slugified filename with URL-safe unique identifier.
+
+    :param instance: The File model instance being saved.
+    :param filename: The original filename uploaded by the user.
+    :returns: A safe, unique file path for storage.
+    """
     unique_id = base64.urlsafe_b64encode(secrets.token_bytes(6)).decode("utf-8").rstrip("=")
     name, ext = os.path.splitext(filename)
     clean_name = slugify(name)[:50]
+    if not clean_name:  # Fallback for empty or non-ASCII filenames
+        clean_name = "file"
     clean_ext = ext.lower() if ext else ""
     new_filename = f"{clean_name}_{unique_id}{clean_ext}"
     return f"private/{instance.content_type_id}/{instance.object_id}/{new_filename}"
