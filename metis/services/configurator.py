@@ -112,7 +112,7 @@ class EducationConfig(BaseModel):
         description="Whether mentors are automatically assigned to internships when they are created (all from place)",
     )
     email_remind_before: list[int] = Field(
-        default=[0, 3, 7],
+        default=[0, 3],
         description="The number of days before a deadline to send email reminders",
     )
     project_text_types: list[ProjectTextEntryType]
