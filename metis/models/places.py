@@ -143,8 +143,8 @@ class Place(
         return self.education.configuration["places"]["form"]
 
     def get_office_url(self) -> str:
-        """Get the URL to the office view of the place."""
-        return reverse("place_office", args=[self.pk])
+        """Get the URL to the office view of the place (redirects to latest project)."""
+        return reverse("place_office_redirect", args=[self.pk])
 
     def user_is_admin(self, user) -> bool:
         """Check if the user is admin for this place."""

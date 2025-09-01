@@ -5,11 +5,6 @@ import { cloneDeep } from 'lodash-es';
 import { api } from '@/axios';
 import { tags_to_dict } from '@/utils/tags.ts';
 
-interface ProjectOptions {
-  value: number;
-  label: string;
-}
-
 export const useStore = defineStore('placeOffice', () => {
   const userId = ref<number>();
   const education = ref<EducationTiny>();
@@ -21,7 +16,6 @@ export const useStore = defineStore('placeOffice', () => {
   const formResponses = shallowRef<CustomFormResponse[]>([]);
 
   const selectedProjectId = ref<number | null>(null);
-  const availableProjects = ref<ProjectOptions[]>([]);
 
   function setData(
     inertiaEducation: EducationTiny,
@@ -49,10 +43,6 @@ export const useStore = defineStore('placeOffice', () => {
       _tags_dict: tags_to_dict(internship.tags),
     }));
     questionings.value = inertiaQuestionings;
-    availableProjects.value = inertiaProjects.map((project) => ({
-      value: project.id,
-      label: project.name,
-    }));
     selectedProjectId.value = inertiaProjects[0]?.id || null;
   }
 
@@ -129,13 +119,13 @@ export const useStore = defineStore('placeOffice', () => {
     fetchFormResponses,
     education,
     internships,
+    projects,
     project,
     projectPlace,
     place,
     questionings,
     formResponses,
     admins,
-    availableProjects,
     userIsAdmin,
     activeQuestionings,
   };

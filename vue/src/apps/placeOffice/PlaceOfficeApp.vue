@@ -24,9 +24,30 @@
           <span class="text-underline">Stageplaats {{ inertiaEducation?.short_name }}: {{ inertiaPlace?.name }}</span>
         </template>
       </q-select>
-      <div v-if="availableProjects.length" class="menu-item q-ml-md">
-        <span>{{ availableProjects[0].label }}</span>
+      <div v-if="projects.length < 2" class="menu-item q-ml-md">
+        <span>{{ inertiaProject?.name }}</span>
       </div>
+      <q-select
+        v-else
+        dense
+        borderless
+        square
+        options-dense
+        v-model="selectedProjectId"
+        :options="projects"
+        option-value="id"
+        option-label="name"
+        emit-value
+        map-options
+        hide-bottom-space
+        :dropdown-icon="$q.iconSet.expansionItem.icon"
+        popup-content-class="q-menu__square"
+        class="q-ml-md"
+      >
+        <template #selected-item>
+          <span class="text-underline">{{ inertiaProject?.name }}</span>
+        </template>
+      </q-select>
     </div>
     <router-view />
   </div>
@@ -44,11 +65,12 @@ const page = usePage();
 const route = useRoute();
 const store = useStore();
 
-const { availableProjects } = storeToRefs(store);
+const { projects } = storeToRefs(store);
 
 const inertiaEducation = computed<EducationTiny | undefined>(() => page.props?.education as EducationTiny);
 const inertiaPlace = computed<Place | undefined>(() => page.props?.place as Place);
 const inertiaProject = computed<Project | null>(() => page.props?.project as Project | null);
+const inertiaProjects = computed<Project[]>(() => (page.props?.projects as Project[]) || []);
 const inertiaContactPlaces = computed<ContactPlace[]>(() => (page.props?.contact_places as ContactPlace[]) || []);
 const inertiaProjectPlaces = computed<ProjectPlaceTiny[]>(
   () => (page.props?.project_places as ProjectPlaceTiny[]) || [],
@@ -60,6 +82,7 @@ const inertiaDjangoUser = computed<DjangoAuthenticatedUser | undefined>(
 );
 
 const selectedPlaceId = ref<number>(inertiaPlace.value?.id || 0);
+const selectedProjectId = ref(inertiaProject.value?.id || 0);
 const places = computed<ContactPlace[]>(() => inertiaContactPlaces.value);
 
 watch(inertiaPlace, (place) => {
@@ -68,20 +91,27 @@ watch(inertiaPlace, (place) => {
   }
 });
 
+watch(inertiaProject, (project) => {
+  if (project?.id && project.id !== selectedProjectId.value) {
+    selectedProjectId.value = project.id;
+  }
+});
+
 watch(
   [
     inertiaEducation,
     inertiaPlace,
     inertiaProject,
+    inertiaProjects,
     inertiaProjectPlaces,
     inertiaInternships,
     inertiaQuestionings,
     inertiaDjangoUser,
   ],
-  ([education, place, project, projectPlaces, internships, questionings, djangoUser]) => {
-    if (education && place && projectPlaces && internships && questionings && djangoUser) {
+  ([education, place, project, projects, projectPlaces, internships, questionings, djangoUser]) => {
+    if (education && place && projects && projectPlaces && internships && questionings && djangoUser) {
       if (project) {
-        store.setData(education, [project], place, projectPlaces, internships, questionings, djangoUser.id);
+        store.setData(education, projects, place, projectPlaces, internships, questionings, djangoUser.id);
         store.init();
       }
     }
@@ -93,7 +123,16 @@ watch(
   () => selectedPlaceId.value,
   (newId, oldId) => {
     if (oldId && newId && newId !== oldId) {
-      window.location.href = `../${newId}/#${route.path}`;
+      window.location.href = `../../${newId}/#${route.path}`;
+    }
+  },
+);
+
+watch(
+  () => selectedProjectId.value,
+  (newProjectId, oldProjectId) => {
+    if (oldProjectId && newProjectId && newProjectId !== oldProjectId) {
+      window.location.href = `../${newProjectId}/#${route.path}`;
     }
   },
 );
