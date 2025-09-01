@@ -24,7 +24,7 @@
           <td class="border-right q-pr-sm">{{ internship.period.full_name }}</td>
           <td class="border-right q-pl-sm q-pr-sm" style="padding-top: 1em; padding-bottom: 1em;">
             <strong>{{ internship.place }}</strong><br>
-            Addressen:<br>
+            Adressen:<br>
             {% for address in internship.place.all_addresses %}
               - {{ address }}<br>
             {% empty %}
@@ -39,7 +39,7 @@
           </td>
           <td class="q-pl-sm">
             {% if internship.approved_hm != '0:00' %}
-              Effectieve uren: {{ internship.approved_hm }}<br>
+              Stageplaatsuren uren: {{ internship.approved_hm }}<br>
             {% endif %}
             {% for item in internship.period.configuration.certificate_items %}
               {{ item.title.nl }}: {{ internship.certificate_data.data | dict_key:item.code }}<br>
