@@ -8,7 +8,7 @@ FROM develop-stage AS build-stage
 RUN yarn
 RUN yarn build
 
-FROM python:3.12.10-slim AS production-stage
+FROM python:3.13.7-slim AS production-stage
 
 EXPOSE 5000
 
