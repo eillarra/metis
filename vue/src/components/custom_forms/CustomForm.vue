@@ -19,7 +19,7 @@
               <q-badge v-if="field.required" color="orange" class="q-mt-xs q-ml-sm float-right">{{
                 $t('form.required')
               }}</q-badge>
-              <span>{{ getTextValue(field.label) }}</span>
+              <span v-html="getTextValue(field.label)"></span>
             </p>
             <date-select
               v-if="isInputField(field) && isDateTimeField(field)"
