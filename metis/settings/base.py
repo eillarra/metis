@@ -95,7 +95,9 @@ DATABASES = {
         "PORT": db.port,
         "TIME_ZONE": "Europe/Brussels",
         "OPTIONS": {
+            "charset": "utf8mb4",
             "ssl_mode": "REQUIRED",
+            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
         },
     },
     "sparta": {
