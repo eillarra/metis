@@ -29,11 +29,12 @@ def get_contact_sheets(project: Project) -> list[DataSheet]:
 
 
 def get_places_sheets(project: Project) -> list[DataSheet]:
-    """Get the sheets with an overview of the project places."""
-    rows = []
+    """Get the sheets with an overview of the project places and unassigned places."""
+    sheets = []
     periods = project.periods.all()  # type: ignore
 
-    for place in project.places.prefetch_related("contacts", "phone_numbers", "addresses").all():
+    def build_place_data(place, include_periods: bool = False) -> dict:
+        """Build common place data dictionary."""
         admins = [admin.user for admin in place.contacts.filter(is_admin=True)]
         data = {
             "place_name": place.name,
@@ -42,16 +43,42 @@ def get_places_sheets(project: Project) -> list[DataSheet]:
             "admin_emails": ",".join([admin.email for admin in admins]),
         }
 
-        for period in periods:  # type: ignore
-            availability = ProjectPlaceAvailability.objects.filter(project_place__place=place, period=period).first()
-            data[f"{period.full_name}".lower()] = availability.max if availability else 0
+        if include_periods:
+            for period in periods:  # type: ignore
+                availability = ProjectPlaceAvailability.objects.filter(
+                    project_place__place=place, period=period
+                ).first()
+                data[f"{period.full_name}".lower()] = availability.max if availability else 0
 
-        data["addresses"] = "\n".join(place.all_addresses)
-        data["phone_numbers"] = ", ".join(place.all_phone_numbers)
-        data["is_flagged"] = place.is_flagged
-        rows.append(data)
+        data.update(
+            {
+                "addresses": "\n".join(place.all_addresses),
+                "phone_numbers": ", ".join(place.all_phone_numbers),
+                "is_flagged": place.is_flagged,
+            }
+        )
 
-    return [(pl.DataFrame(rows), "PLACES")]
+        return data
+
+    assigned_rows = []
+    for place in project.places.prefetch_related("contacts", "phone_numbers", "addresses").all():
+        assigned_rows.append(build_place_data(place, include_periods=True))
+    sheets.append((pl.DataFrame(assigned_rows), "Places"))
+
+    unassigned_rows = []
+    assigned_place_ids = project.places.values_list("id", flat=True)
+    unassigned_places = (
+        project.education.places.exclude(id__in=assigned_place_ids)
+        .prefetch_related("contacts", "phone_numbers", "addresses")
+        .all()
+    )
+
+    for place in unassigned_places:
+        unassigned_rows.append(build_place_data(place, include_periods=False))
+
+    sheets.append((pl.DataFrame(unassigned_rows), f"Unassigned {project.name}"))
+
+    return sheets
 
 
 def get_planning_sheets(project: Project) -> list[DataSheet]:
