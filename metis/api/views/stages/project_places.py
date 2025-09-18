@@ -16,6 +16,7 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
         "availability_set",
         "disciplines",
         "place__contacts__user",
+        "place__contacts__user__emailaddress_set",
         "place__contacts__updated_by",
         "place__education__updated_by",
         "place__updated_by",
