@@ -6,6 +6,7 @@
     sort-by="-start_date"
     hide-toolbar
     hide-pagination
+    @saved="handleFormSaved"
   />
 </template>
 
@@ -15,12 +16,20 @@ import { useI18n } from 'vue-i18n';
 
 import DataTable from '@/components/tables/DataTable.vue';
 import PlaceProposeForm from './PlaceProposeForm.vue';
+import { useStore } from '../../store.js';
 
 const { t } = useI18n();
+const store = useStore();
 
 const props = defineProps<{
   internships: Internship[];
 }>();
+
+// Handle form saved event to refresh the store data
+function handleFormSaved() {
+  // Call the store's fetchInternships method to refresh data
+  store.fetchInternships();
+}
 
 const columns = [
   {

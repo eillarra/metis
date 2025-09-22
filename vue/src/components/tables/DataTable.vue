@@ -252,10 +252,10 @@ $in-table-dense-field-height: 28px;
       </template>
     </q-table>
     <q-dialog v-if="formComponent" v-model="dialogVisible" :position="openDialog ? 'bottom' : 'standard'">
-      <component :is="formComponent" :obj="selectedObj" @delete:obj="() => (selectedObj = null)" />
+      <component :is="formComponent" :obj="selectedObj" @delete:obj="() => (selectedObj = null)" @saved="handleSaved" />
     </q-dialog>
     <q-dialog v-if="createFormComponent" v-model="createDialogVisible">
-      <component :is="createFormComponent" @create:obj="() => (createDialogVisible = false)" :parent="createParent" />
+      <component :is="createFormComponent" @create:obj="handleCreateObj" @saved="handleSaved" :parent="createParent" />
     </q-dialog>
   </div>
 </template>
@@ -291,7 +291,7 @@ import {
   iconTableCheckPending,
 } from '@/icons';
 
-const emit = defineEmits(['update:selected', 'remove:row']);
+const emit = defineEmits(['update:selected', 'remove:row', 'saved']);
 
 const router = useRouter();
 const route = useRoute();
@@ -418,6 +418,17 @@ function copyText(text: string) {
 
 function removeRow(row: object) {
   emit('remove:row', row);
+}
+
+function handleCreateObj() {
+  createDialogVisible.value = false;
+}
+
+function handleSaved(...args: any[]) {
+  emit('saved', ...args);
+  // Close both types of dialogs after successful save
+  createDialogVisible.value = false;
+  selectedObj.value = null; // This will close the regular dialog via the computed dialogVisible
 }
 
 function selectObj(row: { _self: object }) {

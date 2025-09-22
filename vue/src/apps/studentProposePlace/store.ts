@@ -31,6 +31,7 @@ export const useStore = defineStore('placeOffice', () => {
     init,
     setData,
     updateInternship,
+    fetchInternships,
     education,
     internships,
   };
