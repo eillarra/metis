@@ -67,7 +67,13 @@
         <q-item-label>Je kan altijd de stage terug activeren door de status op 'definitief' te zetten.</q-item-label>
       </q-item-section>
       <q-item-section side center class="q-py-sm">
-        <q-btn @click="updateStatus('definitive')" outline color="ugent" label="Zet stage als 'definitief'" />
+        <form-btn
+          @click="updateStatus('definitive')"
+          :loading="updatingStatus"
+          outline
+          color="ugent"
+          label="Zet stage als 'definitief'"
+        />
       </q-item-section>
     </q-item>
     <q-item v-if="obj.status == 'unsuccessful'">
@@ -86,7 +92,13 @@
         >
       </q-item-section>
       <q-item-section side center class="q-py-sm">
-        <q-btn @click="deleteStudent" outline color="red" :label="$t('form.student.delete')" />
+        <form-btn
+          @click="deleteStudent"
+          :loading="deletingStudent"
+          outline
+          color="red"
+          :label="$t('form.student.delete')"
+        />
       </q-item-section>
     </q-item>
     <q-item>
@@ -94,7 +106,13 @@
         <q-item-label>Stage verwijderen en uit de lijst halen. </q-item-label>
       </q-item-section>
       <q-item-section side center class="q-py-sm">
-        <q-btn @click="deleteInternship" outline color="red" :label="$t('form.internship.delete')" />
+        <form-btn
+          @click="deleteInternship"
+          :loading="deletingInternship"
+          outline
+          color="red"
+          :label="$t('form.internship.delete')"
+        />
       </q-item-section>
     </q-item>
   </q-list>
@@ -110,6 +128,7 @@ import { confirm } from '@/dialog';
 import { notify } from '@/notify';
 
 import { useStore } from '../../store.js';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 const emit = defineEmits(['delete:obj']);
 
@@ -123,6 +142,9 @@ const store = useStore();
 const { education } = storeToRefs(store);
 
 const obj = ref<Internship>(props.internship);
+const updatingStatus = ref<boolean>(false);
+const deletingStudent = ref<boolean>(false);
+const deletingInternship = ref<boolean>(false);
 
 function setStatus(status: string) {
   obj.value.status = status;
@@ -148,6 +170,8 @@ function setStatus(status: string) {
 }
 
 function updateStatus(status: string, confirmMessage?: string) {
+  if (updatingStatus.value) return;
+
   if (confirmMessage) {
     confirm(confirmMessage, () => {
       setStatus(status);
@@ -158,12 +182,18 @@ function updateStatus(status: string, confirmMessage?: string) {
 }
 
 function save() {
-  return api.put(obj.value.self, obj.value).then((res) => {
-    obj.value.updated_at = res.data.updated_at;
-    obj.value.updated_by = res.data.updated_by;
-    store.updateObj('projectInternship', obj.value);
-    notify.success(t('form.internship.saved'));
-  });
+  updatingStatus.value = true;
+  return api
+    .put(obj.value.self, obj.value)
+    .then((res) => {
+      obj.value.updated_at = res.data.updated_at;
+      obj.value.updated_by = res.data.updated_by;
+      store.updateObj('projectInternship', obj.value);
+      notify.success(t('form.internship.saved'));
+    })
+    .finally(() => {
+      updatingStatus.value = false;
+    });
 }
 
 function sendEmail(code: string) {
@@ -173,23 +203,39 @@ function sendEmail(code: string) {
 }
 
 function deleteInternship() {
+  if (deletingInternship.value) return;
+
   confirm(t('form.internship.confirm_delete'), () => {
-    api.delete(obj.value.self).then(() => {
-      store.deleteObj('projectInternship', obj.value);
-      notify.success(t('form.internship.deleted'));
-      emit('delete:obj');
-    });
+    deletingInternship.value = true;
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        store.deleteObj('projectInternship', obj.value);
+        notify.success(t('form.internship.deleted'));
+        emit('delete:obj');
+      })
+      .finally(() => {
+        deletingInternship.value = false;
+      });
   });
 }
 
 function deleteStudent() {
+  if (deletingStudent.value) return;
+
   confirm(t('form.internship.confirm_delete_student'), () => {
-    api.patch(obj.value.self, { student: null }).then(() => {
-      obj.value.student = null;
-      obj.value.Student = undefined;
-      store.updateObj('projectInternship', obj.value);
-      notify.success(t('form.internship.deleted_student'));
-    });
+    deletingStudent.value = true;
+    api
+      .patch(obj.value.self, { student: null })
+      .then(() => {
+        obj.value.student = null;
+        obj.value.Student = undefined;
+        store.updateObj('projectInternship', obj.value);
+        notify.success(t('form.internship.deleted_student'));
+      })
+      .finally(() => {
+        deletingStudent.value = false;
+      });
   });
 }
 </script>

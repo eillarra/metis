@@ -26,7 +26,15 @@
           <q-card-actions class="use-default-q-btn">
             <q-btn flat round @click="obj = address" color="ugent" :icon="iconEdit" :size="btnSize" />
             <q-space />
-            <q-btn flat round @click="deleteAddress(address)" color="red" :icon="iconDelete" :size="btnSize" />
+            <micro-form-btn
+              @click="deleteAddress(address)"
+              :loading="deleting"
+              flat
+              round
+              color="red"
+              :icon="iconDelete"
+              :size="btnSize"
+            />
           </q-card-actions>
         </q-card>
       </div>
@@ -99,6 +107,7 @@ import { notify } from '@/notify';
 
 import NoResults from '@/components/NoResults.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import MicroFormBtn from '@/components/buttons/MicroFormBtn.vue';
 
 import { iconAdd, iconAddBox, iconDelete, iconEdit, iconLocation, iconMap, iconSearch } from '@/icons';
 
@@ -113,6 +122,7 @@ const props = defineProps<{
 
 const accessToken = computed<string>(() => page.props.mapbox_token as string);
 const loading = ref<boolean>(true);
+const deleting = ref<boolean>(false);
 const step = ref(1);
 const addresses = ref<Address[]>([]);
 const obj = ref<Address | AddressData | null>(null);
@@ -196,14 +206,22 @@ function save() {
   }
 }
 
-function deleteAddress(add) {
+function deleteAddress(add: any) {
+  if (deleting.value) return;
+
   if (add.self) {
     confirm(t('form.address.confirm_delete'), () => {
-      api.delete(add.self).then(() => {
-        addresses.value = addresses.value.filter((address) => address.id !== add.id);
-        notify.success(t('form.address.deleted'));
-        reset();
-      });
+      deleting.value = true;
+      api
+        .delete(add.self)
+        .then(() => {
+          addresses.value = addresses.value.filter((address) => address.id !== add.id);
+          notify.success(t('form.address.deleted'));
+          reset();
+        })
+        .finally(() => {
+          deleting.value = false;
+        });
     });
   }
 }

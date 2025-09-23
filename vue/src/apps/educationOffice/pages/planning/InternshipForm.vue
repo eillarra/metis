@@ -40,10 +40,23 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-btn @click="deleteInternship" outline color="red" :label="$t('form.internship.delete')" />
-        <q-btn v-if="obj.student" @click="deleteStudent" outline color="red" :label="$t('form.student.delete')" />
+        <form-btn
+          @click="deleteInternship"
+          :loading="deletingInternship"
+          outline
+          color="red"
+          :label="$t('form.internship.delete')"
+        />
+        <form-btn
+          v-if="obj.student"
+          @click="deleteStudent"
+          :loading="deletingStudent"
+          outline
+          color="red"
+          :label="$t('form.student.delete')"
+        />
         <q-space />
-        <q-btn @click="save" unelevated color="ugent" :label="$t('form.internship.save')" />
+        <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.internship.save')" />
       </div>
     </template>
   </dialog-form>
@@ -66,6 +79,7 @@ import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
 
 import { iconCalendar, iconChat, iconInfo, iconTrack, iconTimeDashed } from '@/icons';
@@ -82,6 +96,9 @@ const { education, project } = storeToRefs(store);
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');
+const saving = ref<boolean>(false);
+const deletingInternship = ref<boolean>(false);
+const deletingStudent = ref<boolean>(false);
 const projectName = computed<string>(() => (project.value ? project.value.name : ''));
 
 const filteredPeriods = computed(() => {
@@ -97,6 +114,10 @@ const filteredPeriods = computed(() => {
 });
 
 function save() {
+  if (saving.value) return;
+
+  saving.value = true;
+
   api
     .put(obj.value.self, {
       ...obj.value,
@@ -108,27 +129,57 @@ function save() {
       obj.value.updated_by = res.data.updated_by;
       store.updateObj('projectInternship', obj.value);
       notify.success(t('form.internship.saved'));
+    })
+    .catch((error) => {
+      console.error('Error saving internship:', error);
+    })
+    .finally(() => {
+      saving.value = false;
     });
 }
 
 function deleteInternship() {
+  if (deletingInternship.value) return;
+
   confirm(t('form.internship.confirm_delete'), () => {
-    api.delete(obj.value.self).then(() => {
-      store.deleteObj('projectInternship', obj.value);
-      notify.success(t('form.internship.deleted'));
-      emit('delete:obj');
-    });
+    deletingInternship.value = true;
+
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        store.deleteObj('projectInternship', obj.value);
+        notify.success(t('form.internship.deleted'));
+        emit('delete:obj');
+      })
+      .catch((error) => {
+        console.error('Error deleting internship:', error);
+      })
+      .finally(() => {
+        deletingInternship.value = false;
+      });
   });
 }
 
 function deleteStudent() {
+  if (deletingStudent.value) return;
+
   confirm(t('form.internship.confirm_delete_student'), () => {
-    api.patch(obj.value.self, { student: null }).then(() => {
-      obj.value.student = null;
-      obj.value.Student = undefined;
-      store.updateObj('projectInternship', obj.value);
-      notify.success(t('form.internship.deleted_student'));
-    });
+    deletingStudent.value = true;
+
+    api
+      .patch(obj.value.self, { student: null })
+      .then(() => {
+        obj.value.student = null;
+        obj.value.Student = undefined;
+        store.updateObj('projectInternship', obj.value);
+        notify.success(t('form.internship.deleted_student'));
+      })
+      .catch((error) => {
+        console.error('Error deleting student:', error);
+      })
+      .finally(() => {
+        deletingStudent.value = false;
+      });
   });
 }
 </script>

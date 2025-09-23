@@ -37,22 +37,31 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-btn
+        <form-btn
           @click="deleteStudent"
+          :loading="deletingStudent"
           outline
           color="red"
           :label="$t('form.student.delete')"
           :disable="projectStudentsWithInternships.has(obj.id)"
         />
         <q-space />
-        <q-btn
+        <form-btn
           v-if="!obj.is_active"
           @click="makeActive(true)"
+          :loading="makingActive"
           unelevated
           color="ugent"
           :label="$t('form.student.make_active')"
         />
-        <q-btn v-else @click="makeActive(false)" outline color="ugent" :label="$t('form.student.make_not_active')" />
+        <form-btn
+          v-else
+          @click="makeActive(false)"
+          :loading="makingActive"
+          outline
+          color="ugent"
+          :label="$t('form.student.make_not_active')"
+        />
       </div>
     </template>
   </dialog-form>
@@ -73,6 +82,7 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconChat, iconInfo, iconMap, iconStudent } from '@/icons';
 
@@ -89,6 +99,8 @@ const { project, projectStudentsWithInternships } = storeToRefs(store);
 const studentUser = ref<StudentUser>(props.obj);
 const obj = ref<Student>(props.obj.student_set.find((obj) => obj.project == project.value?.id) as Student);
 const tab = ref<string>('info');
+const deletingStudent = ref<boolean>(false);
+const makingActive = ref<boolean>(false);
 
 const remarkCount = computed<number>(() => {
   if (!props.obj) return 0;
@@ -98,6 +110,9 @@ const remarkCount = computed<number>(() => {
 });
 
 function makeActive(active: boolean) {
+  if (makingActive.value) return;
+
+  makingActive.value = true;
   api
     .patch(obj.value.self, {
       is_active: active,
@@ -106,18 +121,29 @@ function makeActive(active: boolean) {
       notify.success(t('form.student.saved'));
       obj.value.is_active = active;
       store.updateObj('student', obj.value);
+    })
+    .finally(() => {
+      makingActive.value = false;
     });
 }
 
 function deleteStudent() {
+  if (deletingStudent.value) return;
+
   confirm(t('form.student.confirm_delete'), () => {
-    api.delete(obj.value.self).then(() => {
-      // we remove the whole student/user from the store, because the student is deleted from the project
-      // when we change projects, the student might be loaded again for the other project
-      store.deleteObj('student', studentUser.value);
-      notify.success(t('form.student.deleted'));
-      emit('delete:obj');
-    });
+    deletingStudent.value = true;
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        // we remove the whole student/user from the store, because the student is deleted from the project
+        // when we change projects, the student might be loaded again for the other project
+        store.deleteObj('student', studentUser.value);
+        notify.success(t('form.student.deleted'));
+        emit('delete:obj');
+      })
+      .finally(() => {
+        deletingStudent.value = false;
+      });
   });
 }
 </script>

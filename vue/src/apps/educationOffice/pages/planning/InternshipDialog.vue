@@ -188,7 +188,7 @@
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
-        <q-btn @click="save" unelevated color="ugent" :label="$t('form.internship.save')" />
+        <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.internship.save')" />
       </div>
     </template>
   </full-dialog>
@@ -213,6 +213,7 @@ import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import FilesView from '@/components/rel/FilesView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
@@ -247,6 +248,7 @@ const { education, project, emails } = storeToRefs(store);
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');
+const saving = ref<boolean>(false);
 const projectName = computed<string>(() => (project.value ? project.value.name : ''));
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name || ''} (${obj.value.Discipline?.name})`,
@@ -283,6 +285,10 @@ const filteredPeriods = computed(() => {
 });
 
 function save() {
+  if (saving.value) return;
+
+  saving.value = true;
+
   api
     .put(obj.value.self, {
       ...obj.value,
@@ -294,6 +300,12 @@ function save() {
       obj.value.updated_by = res.data.updated_by;
       store.updateObj('projectInternship', obj.value);
       notify.success(t('form.internship.saved'));
+    })
+    .catch((error) => {
+      console.error('Error saving internship:', error);
+    })
+    .finally(() => {
+      saving.value = false;
     });
 }
 

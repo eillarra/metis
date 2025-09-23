@@ -14,7 +14,14 @@
       </div>
     </template>
     <template #footer>
-      <q-btn @click="save" unelevated color="ugent" :label="$t('form.update')" class="float-right q-ma-lg" />
+      <form-btn
+        @click="save"
+        :loading="saving"
+        unelevated
+        color="ugent"
+        :label="$t('form.update')"
+        class="float-right q-ma-lg"
+      />
     </template>
   </dialog-form>
 </template>
@@ -23,6 +30,7 @@
 import { computed, ref } from 'vue';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconNumbers } from '@/icons';
 
@@ -30,7 +38,8 @@ const props = defineProps<{
   project: Project;
 }>();
 
-const data = ref({});
+const data = ref<Record<string, { min: number; max: number }>>({});
+const saving = ref<boolean>(false);
 const visiblePeriods = computed<Period[]>(() => {
   const tmpSet = new Set([1, 2, 3, 4]);
   return props.project.periods.filter((period) => tmpSet.has(period.program_internship));
@@ -45,6 +54,14 @@ visiblePeriods.value.forEach((period) => {
 });
 
 function save() {
+  if (saving.value) return;
+
+  saving.value = true;
+  // TODO: Implement actual save logic
   console.log('save');
+  // Simulate async operation
+  setTimeout(() => {
+    saving.value = false;
+  }, 500);
 }
 </script>

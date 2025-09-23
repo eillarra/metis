@@ -198,11 +198,17 @@
       <q-separator />
       <div v-if="tab == 'email'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
-        <q-btn @click="saveEmail" unelevated color="ugent" :label="$t('form.save')" />
+        <form-btn @click="saveEmail" :loading="savingEmail" unelevated color="ugent" :label="$t('form.save')" />
       </div>
       <div v-if="tab == 'preview'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
-        <q-btn @click="saveFormDefinition" unelevated color="ugent" :label="$t('form.form_definition.save')" />
+        <form-btn
+          @click="saveFormDefinition"
+          :loading="savingFormDefinition"
+          unelevated
+          color="ugent"
+          :label="$t('form.form_definition.save')"
+        />
       </div>
     </template>
   </full-dialog>
@@ -230,6 +236,7 @@ import RespondedStudentsTable from './sections/RespondedStudentsTable.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import TranslatedInput from '@/components/forms/TranslatedInput.vue';
 import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import {
   iconEmails,
@@ -254,6 +261,8 @@ const { emails, projectPlaces, projectStudents } = storeToRefs(store);
 const responses = ref<CustomFormResponse[]>([]);
 const tab = ref('responses');
 const obj = ref<Questioning>(props.obj);
+const savingEmail = ref<boolean>(false);
+const savingFormDefinition = ref<boolean>(false);
 
 const activeLang = ref(locale.value);
 
@@ -321,6 +330,9 @@ const objectsPendingResponse = computed(() => {
 });
 
 function saveEmail() {
+  if (savingEmail.value) return;
+
+  savingEmail.value = true;
   api
     .patch(obj.value.self, {
       email_subject: obj.value.email_subject,
@@ -330,10 +342,16 @@ function saveEmail() {
     .then(() => {
       notify.success(t('form.questioning.saved'));
       store.updateObj('questioning', obj.value);
+    })
+    .finally(() => {
+      savingEmail.value = false;
     });
 }
 
 function saveFormDefinition() {
+  if (savingFormDefinition.value) return;
+
+  savingFormDefinition.value = true;
   api
     .patch(obj.value.self, {
       start_at: obj.value.start_at,
@@ -346,6 +364,9 @@ function saveFormDefinition() {
     })
     .catch(() => {
       notify.error('Failed to save form definition');
+    })
+    .finally(() => {
+      savingFormDefinition.value = false;
     });
 }
 

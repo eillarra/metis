@@ -63,7 +63,13 @@
                 class="use-default-q-btn"
               >
                 <template #append>
-                  <q-icon @click="addContactEmail" :name="iconAddBox" color="ugent" size="xs" class="cursor-pointer" />
+                  <micro-form-btn
+                    :loading="addingEmail"
+                    @click="addContactEmail"
+                    :icon="iconAddBox"
+                    color="ugent"
+                    size="xs"
+                  />
                 </template>
               </q-input>
             </div>
@@ -79,10 +85,16 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-btn @click="removeContact" outline color="red" :label="$t('form.contact.delete')" />
+        <form-btn @click="removeContact" :loading="deleting" outline color="red" :label="$t('form.contact.delete')" />
         <q-space />
-        <q-btn @click="welcomeContact" outline color="ugent" :label="$t('form.send_welcome_email')" />
-        <q-btn @click="save" unelevated color="ugent" :label="$t('form.contact.save')" />
+        <form-btn
+          @click="welcomeContact"
+          :loading="sendingWelcome"
+          outline
+          color="ugent"
+          :label="$t('form.send_welcome_email')"
+        />
+        <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.contact.save')" />
       </div>
     </template>
   </dialog-form>
@@ -103,6 +115,8 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
+import MicroFormBtn from '@/components/buttons/MicroFormBtn.vue';
 
 import {
   iconAddBox,
@@ -129,6 +143,10 @@ const { education, project } = storeToRefs(store);
 const tab = ref<string>('info');
 const obj = ref<Contact>(props.obj);
 const newEmail = ref<string>('');
+const addingEmail = ref<boolean>(false);
+const saving = ref<boolean>(false);
+const sendingWelcome = ref<boolean>(false);
+const deleting = ref<boolean>(false);
 
 const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
   return obj.value.email_addresses.sort((a, b) => {
@@ -137,6 +155,10 @@ const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
 });
 
 function save() {
+  if (saving.value) return;
+
+  saving.value = true;
+
   api
     .put(obj.value.self, {
       ...obj.value,
@@ -147,31 +169,63 @@ function save() {
       obj.value.updated_by = res.data.updated_by;
       store.updateObj('contact', obj.value);
       notify.success(t('form.contact.saved'));
+    })
+    .catch((error) => {
+      console.error('Error saving contact:', error);
+    })
+    .finally(() => {
+      saving.value = false;
     });
 }
 
 function removeContact() {
+  if (deleting.value) return;
+
   confirm(t('form.contact.confirm_delete', { name: obj.value.user.name }), () => {
-    api.delete(obj.value.self).then(() => {
-      store.deleteObj('contact', obj.value);
-      notify.success(t('form.contact.deleted'));
-      emit('delete:obj');
-    });
+    deleting.value = true;
+
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        store.deleteObj('contact', obj.value);
+        notify.success(t('form.contact.deleted'));
+        emit('delete:obj');
+      })
+      .catch((error) => {
+        console.error('Error deleting contact:', error);
+      })
+      .finally(() => {
+        deleting.value = false;
+      });
   });
 }
 
 function welcomeContact() {
+  if (sendingWelcome.value) return;
+
+  sendingWelcome.value = true;
+
   const data = {
     project_id: project.value?.id || null,
   };
 
-  api.post(`${obj.value.self}invite/`, data).then(() => {
-    notify.success(t('form.contact.create.welcome_email_sent'));
-  });
+  api
+    .post(`${obj.value.self}invite/`, data)
+    .then(() => {
+      notify.success(t('form.contact.create.welcome_email_sent'));
+    })
+    .catch((error) => {
+      console.error('Error sending welcome email:', error);
+    })
+    .finally(() => {
+      sendingWelcome.value = false;
+    });
 }
 
 function addContactEmail() {
-  if (!newEmail.value) return;
+  if (!newEmail.value || addingEmail.value) return;
+
+  addingEmail.value = true;
 
   api
     .post(`${obj.value.self}add_email/`, {
@@ -182,6 +236,13 @@ function addContactEmail() {
       newEmail.value = '';
       store.updateObj('contact', res.data);
       notify.success(t('form.contact.email.added'));
+    })
+    .catch((error) => {
+      // Error is already handled by the API interceptor, but we need to ensure loading state is reset
+      console.error('Error adding email:', error);
+    })
+    .finally(() => {
+      addingEmail.value = false;
     });
 }
 

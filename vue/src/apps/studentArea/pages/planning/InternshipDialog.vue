@@ -119,7 +119,14 @@
                     />
                     <date-select v-model="obj.end_date" :label="$t('field.end_date')" clearable class="col-12 col-md" />
                   </div>
-                  <q-btn @click="saveDates" outline :label="$t('form.update')" color="primary" class="q-mt-md" />
+                  <form-btn
+                    @click="saveDates"
+                    :loading="savingDates"
+                    outline
+                    :label="$t('form.update')"
+                    color="primary"
+                    class="q-mt-md"
+                  />
                 </div>
                 <div v-if="obj.Place?.phone_numbers.length" class="q-my-lg">
                   <strong>Telefonnummers</strong>
@@ -244,6 +251,7 @@ import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import TimesheetsForm from './TimesheetsForm.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import {
   iconAbsenceAdd,
@@ -268,6 +276,7 @@ const { education, projectDocumentTypes } = storeToRefs(store);
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');
+const savingDates = ref<boolean>(false);
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name} (${obj.value.Discipline?.name})`,
 );
@@ -299,6 +308,9 @@ const portfolioFileTypeOptions = computed<FileTypeOption[]>(() => {
 });
 
 function saveDates() {
+  if (savingDates.value) return;
+
+  savingDates.value = true;
   api
     .put(`/user/student/internships/${obj.value.id}/`, {
       start_date: obj.value.start_date,
@@ -307,6 +319,9 @@ function saveDates() {
     .then(() => {
       store.updateObj('internship', obj.value);
       notify.success('De stageperiode is aangepast');
+    })
+    .finally(() => {
+      savingDates.value = false;
     });
 }
 </script>

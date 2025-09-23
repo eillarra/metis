@@ -39,7 +39,14 @@
         <small></small>
         <div class="flex q-gutter-sm">
           <q-space />
-          <q-btn @click="signText" unelevated color="ugent" :label="$t('form.sign')" :disable="!acceptanceChecked" />
+          <form-btn
+            @click="signText"
+            :loading="signing"
+            unelevated
+            color="ugent"
+            :label="$t('form.sign')"
+            :disable="!acceptanceChecked"
+          />
         </div>
       </q-footer>
     </q-layout>
@@ -51,6 +58,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconClose, iconSignature } from '@/icons';
 
@@ -68,10 +76,18 @@ const props = defineProps<{
 const acceptanceChecked = ref(false);
 const finalText = ref<string>('');
 const dialogVisible = ref<boolean>(props.modelValue);
+const signing = ref<boolean>(false);
 
 const signText = () => {
-  props.callback();
-  dialogVisible.value = false;
+  if (signing.value) return;
+
+  signing.value = true;
+  try {
+    props.callback();
+    dialogVisible.value = false;
+  } finally {
+    signing.value = false;
+  }
 };
 
 watch(

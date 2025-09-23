@@ -42,7 +42,7 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-btn @click="save" unelevated color="ugent" :label="$t('form.email_template.save')" />
+        <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.email_template.save')" />
       </div>
     </template>
   </full-dialog>
@@ -63,6 +63,7 @@ import FullDialog from '@/components/FullDialog.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconChat, iconChatBadge, iconEmailSettings, iconInfo } from '@/icons';
 
@@ -78,10 +79,15 @@ const { education } = storeToRefs(store);
 
 const tab = ref<string>('info');
 const obj = ref<EmailTemplate>(props.obj);
+const saving = ref<boolean>(false);
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
 
 function save() {
+  if (saving.value) return;
+
+  saving.value = true;
+
   api
     .put(obj.value.self, {
       ...obj.value,
@@ -94,6 +100,9 @@ function save() {
     })
     .catch((err) => {
       notify.apiError(err);
+    })
+    .finally(() => {
+      saving.value = false;
     });
 }
 

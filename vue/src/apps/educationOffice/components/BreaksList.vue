@@ -25,7 +25,15 @@
         />
       </div>
       <div class="col-auto use-default-q-btn">
-        <q-btn :icon="iconDelete" flat round color="negative" size="sm" @click="removeBreak(index)" />
+        <micro-form-btn
+          :icon="iconDelete"
+          @click="removeBreak(index)"
+          :loading="removingBreak"
+          flat
+          round
+          color="negative"
+          size="sm"
+        />
       </div>
     </div>
     <div class="row q-mt-md">
@@ -41,6 +49,7 @@ import { ref, watch, nextTick } from 'vue';
 import { cloneDeep } from 'lodash-es';
 
 import DateSelect from '@/components/forms/DateSelect.vue';
+import MicroFormBtn from '@/components/buttons/MicroFormBtn.vue';
 
 import { iconAdd, iconDelete } from '@/icons';
 
@@ -53,6 +62,7 @@ const props = defineProps<{
 }>();
 
 const mutable = ref<InternshipBreak[]>([]);
+const removingBreak = ref<boolean>(false);
 
 const addBreak = () => {
   mutable.value.push({ start_date: '', end_date: '' });
@@ -62,7 +72,14 @@ const addBreak = () => {
 };
 
 const removeBreak = (index: number) => {
+  if (removingBreak.value) return;
+
+  removingBreak.value = true;
   mutable.value.splice(index, 1);
+  // Use nextTick to ensure DOM updates before resetting loading state
+  nextTick(() => {
+    removingBreak.value = false;
+  });
 };
 
 watch(

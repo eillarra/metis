@@ -7,8 +7,20 @@
       <div v-if="customForm" class="col-12 col-md">
         <custom-form-dos v-model="place.info_sheet" :form-definition="customForm" />
         <div class="q-gutter-sm">
-          <q-btn @click="save" unelevated color="ugent" :label="$t('form.place.save_info_sheet')" />
-          <q-btn @click="save" outline color="ugent" :label="$t('form.place.save_check_info_sheet')" />
+          <form-btn
+            @click="save"
+            :loading="saving"
+            unelevated
+            color="ugent"
+            :label="$t('form.place.save_info_sheet')"
+          />
+          <form-btn
+            @click="save"
+            :loading="saving"
+            outline
+            color="ugent"
+            :label="$t('form.place.save_check_info_sheet')"
+          />
         </div>
       </div>
       <div class="col-12 col-md-4">
@@ -20,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
@@ -31,21 +43,27 @@ import { useStore } from '../store.js';
 import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 const { education, place } = storeToRefs(useStore());
 
 const { t } = useI18n();
+const saving = ref<boolean>(false);
 const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
 
 function save() {
-  if (!place.value) return;
+  if (!place.value || saving.value) return;
 
+  saving.value = true;
   api
     .post(`${place.value.self}info_sheet/`, {
       data: place.value.info_sheet,
     })
     .then(() => {
       notify.success(t('form.place.saved'));
+    })
+    .finally(() => {
+      saving.value = false;
     });
 }
 </script>

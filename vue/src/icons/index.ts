@@ -39,6 +39,7 @@ import {
   symSharpQuestionMark,
   symSharpHideSource,
   symSharpHistoryToggleOff,
+  symSharpHourglassEmpty,
   symSharpInfo,
   symSharpInventory,
   symSharpKeyboardArrowUp,
@@ -116,6 +117,7 @@ export const iconEye = symSharpVisibility;
 export const iconExpandLess = symSharpKeyboardArrowUp;
 export const iconHelp = symSharpQuestionMark;
 export const iconFormDefinition = symSharpCheckbook;
+export const iconHourglass = symSharpHourglassEmpty;
 export const iconInfo = symSharpInfo;
 export const iconInfoSheet = symSharpAssignment;
 export const iconLocation = symSharpLocationOn;

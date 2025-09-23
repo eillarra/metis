@@ -39,7 +39,14 @@
         <div class="full-width full-height text-right q-px-lg q-pb-lg">
           <q-input v-model="remarkText" :label="$t('form.remark.create.new')" autogrow clearable class="q-mb-md" />
           <visibility-options v-if="visibilityOptions" v-model="remarkTags" :options="visibilityOptions" hide-label />
-          <q-btn @click="addRemark" unelevated color="ugent" :label="$t('form.save')" :disable="remarkText == ''" />
+          <form-btn
+            @click="addRemark"
+            :loading="addingRemark"
+            unelevated
+            color="ugent"
+            :label="$t('form.save')"
+            :disable="remarkText == ''"
+          />
         </div>
       </q-page-sticky>
     </div>
@@ -58,6 +65,7 @@ import { formatDate } from '@/utils/dates';
 
 import VisibilityBadges from '@/components/forms/VisibilityBadges.vue';
 import VisibilityOptions from '@/components/forms/VisibilityOptions.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconDelete } from '@/icons';
 
@@ -77,6 +85,7 @@ const loading = ref<boolean>(true);
 const remarks = ref<Remark[]>([]);
 const remarkText = ref<string>('');
 const remarkTags = ref<Tags>([]);
+const addingRemark = ref<boolean>(false);
 
 const sortedRemarks = computed<Remark[]>(() => {
   let mutable = [...remarks.value];
@@ -102,8 +111,9 @@ async function fetchRemarks() {
 }
 
 async function addRemark() {
-  if (!props.apiEndpoint) return;
+  if (!props.apiEndpoint || addingRemark.value) return;
 
+  addingRemark.value = true;
   api
     .post<Remark>(props.apiEndpoint, {
       text: remarkText.value,
@@ -114,6 +124,9 @@ async function addRemark() {
       remarkText.value = '';
       remarkTags.value = [];
       notify.success(t('form.remark.create.success'));
+    })
+    .finally(() => {
+      addingRemark.value = false;
     });
 }
 

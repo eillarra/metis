@@ -40,7 +40,13 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-btn @click="removeSupervisor" outline color="red" :label="$t('form.supervisor.delete')" />
+        <form-btn
+          @click="removeSupervisor"
+          :loading="deleting"
+          outline
+          color="red"
+          :label="$t('form.supervisor.delete')"
+        />
         <q-space />
       </div>
     </template>
@@ -61,6 +67,7 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import {
   iconChat,
@@ -82,6 +89,7 @@ const { t } = useI18n();
 const store = useStore();
 
 const tab = ref<string>('info');
+const deleting = ref<boolean>(false);
 const obj = ref<Contact>(props.obj);
 
 const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
@@ -91,12 +99,24 @@ const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
 });
 
 function removeSupervisor() {
+  if (deleting.value) return;
+
   confirm(t('form.supervisor.confirm_delete', { name: obj.value.user.name }), () => {
-    api.delete(obj.value.self).then(() => {
-      store.deleteObj('supervisor', obj.value);
-      notify.success(t('form.supervisor.deleted'));
-      emit('delete:obj');
-    });
+    deleting.value = true;
+
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        store.deleteObj('supervisor', obj.value);
+        notify.success(t('form.supervisor.deleted'));
+        emit('delete:obj');
+      })
+      .catch((error) => {
+        console.error('Error deleting supervisor:', error);
+      })
+      .finally(() => {
+        deleting.value = false;
+      });
   });
 }
 </script>

@@ -166,16 +166,18 @@
     </template>
     <template #footer>
       <div v-if="['info'].includes(tab)" class="flex q-gutter-sm q-pl-md q-pr-lg q-py-lg">
-        <q-btn
+        <form-btn
           @click="deletePlace"
+          :loading="deletingPlace"
           outline
           color="red"
           :label="$t('form.place.delete')"
           :disable="projectPlacesWithInternships.has(obj.id)"
         />
         <q-space />
-        <q-btn
+        <form-btn
           @click="save"
+          :loading="savingPlace"
           unelevated
           color="ugent"
           :label="$t('form.place.save')"
@@ -184,7 +186,13 @@
       </div>
       <div v-else-if="tab == 'availability'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
-        <q-btn @click="updateAvailability" unelevated color="ugent" :label="$t('form.update')" />
+        <form-btn
+          @click="updateAvailability"
+          :loading="updatingAvailability"
+          unelevated
+          color="ugent"
+          :label="$t('form.update')"
+        />
       </div>
     </template>
   </full-dialog>
@@ -211,6 +219,7 @@ import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import PlaceContacts from './PlaceContacts.vue';
 import PlaceOptionSelect from '../../components/PlaceOptionSelect.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import {
   iconChat,
@@ -236,6 +245,9 @@ const { education, emails, project, projectPlacesWithInternships, disciplineMap 
 
 const tab = ref('info');
 const obj = ref<ProjectPlace>(props.obj);
+const savingPlace = ref<boolean>(false);
+const deletingPlace = ref<boolean>(false);
+const updatingAvailability = ref<boolean>(false);
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value.place._tags_dict?.['remarks.count']) || 0) > 0);
 const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
@@ -261,6 +273,9 @@ function syncProjectPlaceInfo(data: ProjectPlace) {
 }
 
 function save() {
+  if (savingPlace.value) return;
+
+  savingPlace.value = true;
   api
     .put(obj.value.place.self, {
       ...obj.value.place,
@@ -275,29 +290,48 @@ function save() {
           syncProjectPlaceInfo(res.data);
           notify.success(t('form.place.saved'));
         });
+    })
+    .finally(() => {
+      savingPlace.value = false;
     });
 }
 
 function updateAvailability() {
+  if (updatingAvailability.value) return;
+
+  updatingAvailability.value = true;
   const data = Object.keys(availability.value).map((key) => ({
     period: +key,
     min: availability.value[key].min,
     max: availability.value[key].max,
   }));
 
-  api.put(`${obj.value.self}availability/`, data).then((res) => {
-    syncProjectPlaceInfo(res.data);
-    notify.success(t('form.place.saved'));
-  });
+  api
+    .put(`${obj.value.self}availability/`, data)
+    .then((res) => {
+      syncProjectPlaceInfo(res.data);
+      notify.success(t('form.place.saved'));
+    })
+    .finally(() => {
+      updatingAvailability.value = false;
+    });
 }
 
 function deletePlace() {
+  if (deletingPlace.value) return;
+
   confirm(t('form.place.confirm_delete'), () => {
-    api.delete(obj.value.self).then(() => {
-      store.deleteObj('projectPlace', obj.value);
-      notify.success(t('form.place.deleted'));
-      emit('delete:obj');
-    });
+    deletingPlace.value = true;
+    api
+      .delete(obj.value.self)
+      .then(() => {
+        store.deleteObj('projectPlace', obj.value);
+        notify.success(t('form.place.deleted'));
+        emit('delete:obj');
+      })
+      .finally(() => {
+        deletingPlace.value = false;
+      });
   });
 }
 
