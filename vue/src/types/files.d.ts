@@ -1,7 +1,9 @@
 interface FileTypeOption extends QuasarSelectOption {
-  visibility: string[];
+  visibility: UserRole[];
+  uploadable?: UserRole[];
   accept?: string;
   date_select?: boolean;
+  allow_public_access?: boolean;
   extra_tags?: Tags;
 }
 
@@ -13,6 +15,7 @@ interface RelatedFile extends ApiObject {
   created_at: string;
   updated_at: string;
   tags: Tags;
+  shared_url?: string | null; // Secure shared URL (null if not shareable)
   // -----
   _tags_dict?: TagsDict;
 }

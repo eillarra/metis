@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -6,6 +6,34 @@ from .form_builder.custom_forms import CustomForm
 
 
 type Visibility = list[Literal["student", "place", "office"]]
+
+
+def merge_pydantic_models(base: BaseModel, override: BaseModel) -> dict[str, Any]:
+    """Intelligently merge two Pydantic models, with override taking precedence.
+
+    Only non-None values from the override model will replace base model values.
+    This allows for partial overrides without losing other configuration.
+
+    :param base: The base model with default values.
+    :param override: The override model with partial values.
+    :returns: Merged dictionary with combined values.
+    """
+    base_dict = base.model_dump()
+    override_dict = override.model_dump(exclude_none=True)
+
+    def deep_merge(base_data: dict, override_data: dict) -> dict:
+        """Recursively merge dictionaries."""
+        result = base_data.copy()
+
+        for key, value in override_data.items():
+            if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+                result[key] = deep_merge(result[key], value)
+            else:
+                result[key] = value
+
+        return result
+
+    return deep_merge(base_dict, override_dict)
 
 
 class Translation(BaseModel):
@@ -36,6 +64,22 @@ class PlaceTextEntryType(TextEntryType):
     editable_by_place: bool = True
 
 
+class FileTypeConfig(BaseModel):
+    """A file type configuration."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    code: str
+    title: Translation
+    accept: str = Field(default=".pdf", description="Accepted file extensions")
+    visibility: Visibility = Field(default=["student"], description="Who can see this file type")
+    uploadable: Visibility = Field(default=["office"], description="Who can upload this file type")
+    required: bool = Field(default=False, description="Whether this file type is required")
+    date_select: bool = Field(default=False, description="Whether to show date selection fields")
+    allow_public_access: bool = Field(default=False, description="Whether this file type allows public access via URL")
+    extra_tags: list[str] = Field(default_factory=list, description="Additional tags to apply to files of this type")
+
+
 class PlacesConfig(BaseModel):
     """Extra configuration for places."""
 
@@ -52,6 +96,10 @@ class PlacesConfig(BaseModel):
     text_types: list[PlaceTextEntryType] = Field(
         default=[],
         description="The types of text entries that can be added to a place",
+    )
+    file_types: list[FileTypeConfig] = Field(
+        default=[],
+        description="The types of files that can be added to a place",
     )
 
 
@@ -163,14 +211,51 @@ class EducationConfig(BaseModel):
         return v
 
 
+class ProjectPlacesConfig(BaseModel):
+    """Partial places configuration for project overrides. All fields are optional."""
+
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    form: CustomForm | None = None
+    set_disciplines_per_block: bool | None = None
+    text_types: list[PlaceTextEntryType] | None = None
+    file_types: list[FileTypeConfig] = Field(
+        default_factory=lambda: [
+            FileTypeConfig(
+                code="risicoanalyse",
+                title=Translation(nl="Risicoanalyse", en="Risk analysis"),
+                visibility=["place", "student"],
+                uploadable=["office", "place", "student"],
+                extra_tags=["_allow_from:internship"],
+            ),
+            FileTypeConfig(
+                code="raamovereenkomst",
+                title=Translation(nl="Raamovereenkomst", en="Framework agreement"),
+                visibility=["place"],
+                uploadable=["office"],
+            ),
+        ],
+        description="The types of files that can be added to a place",
+    )
+
+
 class ProjectConfig(BaseModel):
     """Extra configuration for projects. This overrides the education configuration."""
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
 
-    timesheets: list[TimesheetsConfig] = Field(
-        default_factory=list,
-        description="Extra configuration for timesheets form",
+    timesheets: list[TimesheetsConfig] | None = None
+    places: ProjectPlacesConfig = Field(default_factory=ProjectPlacesConfig)
+    file_types: list[FileTypeConfig] = Field(
+        default_factory=lambda: [
+            FileTypeConfig(
+                code="stagegids",
+                title=Translation(nl="Stagegids", en="Internship guide"),
+                visibility=["place", "student"],
+                uploadable=["office"],
+            ),
+        ],
+        description="The types of files that can be added to a project",
     )
 
 

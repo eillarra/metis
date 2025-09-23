@@ -210,9 +210,7 @@
         <q-tab-panel name="documents">
           <files-view
             :api-endpoint="obj.rel_files"
-            :type-options="[
-              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
-            ]"
+            :type-options="placeFileTypes"
             :visibility-options="['place', 'student']"
             :auto-files="autoFiles"
             create-only
@@ -241,6 +239,7 @@ import { notify } from '@/notify';
 import { get_internship_auto_files } from '@/utils/files.js';
 
 import { useStore } from '../../store.js';
+import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 
 import FullDialog from '@/components/FullDialog.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
@@ -272,7 +271,8 @@ const props = defineProps<{
 
 const store = useStore();
 
-const { education, projectDocumentTypes } = storeToRefs(store);
+const { education, project, projectDocumentTypes } = storeToRefs(store);
+const { placeFileTypes } = usePlaceFileTypes(project, 'student');
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');

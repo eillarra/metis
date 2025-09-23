@@ -2,6 +2,7 @@ import base64
 import os
 import secrets
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from boto3.exceptions import Boto3Error
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
@@ -18,13 +19,31 @@ from metis.services.s3 import delete_s3_object
 
 
 if TYPE_CHECKING:
+    from django.http import HttpRequest
+
     from metis.models.users import User
 
 
 def append_files_tags(obj, *, tags: list[str]) -> list[str]:
     """For an object, process the tags."""
     tags = [tag for tag in tags if not tag.startswith("files.")]
+
     tags.append(f"files.count:{obj.files.count()}")
+
+    if hasattr(obj, "_meta") and obj._meta.model_name == "place":
+        place_file_types_uploaded = set()
+
+        for file in obj.files.all():
+            for file_tag in file.tags:
+                if file_tag.startswith("_type:place."):
+                    file_type = file_tag.replace("_type:", "")
+                    place_file_types_uploaded.add(file_type)
+
+        tags = [tag for tag in tags if not tag.endswith(":uploaded") or not tag.startswith("place.")]
+
+        for file_type in place_file_types_uploaded:
+            tags.append(f"{file_type}:uploaded")
+
     return tags
 
 
@@ -41,10 +60,13 @@ def get_upload_path(instance, filename) -> str:
     unique_id = base64.urlsafe_b64encode(secrets.token_bytes(6)).decode("utf-8").rstrip("=")
     name, ext = os.path.splitext(filename)
     clean_name = slugify(name)[:50]
+
     if not clean_name:  # Fallback for empty or non-ASCII filenames
         clean_name = "file"
+
     clean_ext = ext.lower() if ext else ""
     new_filename = f"{clean_name}_{unique_id}{clean_ext}"
+
     return f"private/{instance.content_type_id}/{instance.object_id}/{new_filename}"
 
 
@@ -57,9 +79,10 @@ class File(TagsMixin, models.Model):
 
     file = models.FileField(upload_to=get_upload_path)
     position = models.PositiveSmallIntegerField(default=0)
-    code = models.CharField(max_length=32, null=True, blank=True)  # noqa: DJ001
     version = models.PositiveSmallIntegerField(default=1)
     description = models.TextField(default="", blank=True)
+
+    uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -68,7 +91,6 @@ class File(TagsMixin, models.Model):
         db_table = "metis_rel_file"
         indexes = [models.Index(fields=["file"])]
         ordering = ["content_type", "object_id", "position"]
-        unique_together = ("content_type", "object_id", "code", "version")
 
     def __str__(self) -> str:
         return f"{self.file.name} (v{self.version})"
@@ -100,6 +122,109 @@ class File(TagsMixin, models.Model):
     def url(self):
         """The URL to the file."""
         return reverse("media_file", args=[self.file.name])
+
+    def generate_secure_secret(self) -> str:
+        """Generate a secure secret hash unique to this file.
+
+        Uses file UUID + creation timestamp + SECRET_KEY for maximum security.
+        Each file has a completely unique secret, even within the same parent object.
+
+        :returns: A secure secret hash string (24 characters).
+        """
+        from hashlib import sha256
+
+        from django.conf import settings
+
+        timestamp = str(int(self.created_at.timestamp()))
+        secret_input = f"{self.uuid}{timestamp}{settings.SECRET_KEY}"
+        return sha256(secret_input.encode()).hexdigest()[:24]
+
+    def get_shared_url(self, request: "HttpRequest | None" = None) -> str:
+        """Get secure shared URL for this file.
+
+        :param request: The HTTP request for building absolute URLs.
+        :returns: The secure shared URL for this file.
+        :raises ValueError: If public access is not allowed for this file type.
+        """
+        if not self._is_public_access_allowed():
+            raise ValueError("Public access not allowed for this file")
+
+        url = reverse(
+            "shared_file",
+            kwargs={
+                "uuid": str(self.uuid),  # Use file's UUID, not parent's
+                "secret": self.generate_secure_secret(),
+                "file": self.file.name,
+            },
+        )
+
+        if request:
+            return request.build_absolute_uri(url)
+        return url
+
+    def _is_public_access_allowed(self) -> bool:
+        """Check if public access is allowed for this file.
+
+        :returns: True if public access is allowed, False otherwise.
+        """
+        category = self._get_file_category()
+        if not category:
+            return False
+
+        content_object = self.content_object
+        if not content_object or not hasattr(content_object, "configuration"):
+            return False
+
+        try:
+            config = content_object.configuration
+            file_types = config.get("file_types", []) if isinstance(config, dict) else getattr(config, "file_types", [])
+
+            for file_type in file_types:
+                if isinstance(file_type, dict):
+                    code = file_type.get("code")
+                    allow_public_access = file_type.get("allow_public_access", False)
+                else:
+                    code = getattr(file_type, "code", None)
+                    allow_public_access = getattr(file_type, "allow_public_access", False)
+
+                if code == category:
+                    return allow_public_access
+
+            return False
+        except Exception:
+            return False
+
+    def _get_file_category(self) -> str | None:
+        """Extract file category from tags.
+
+        :returns: The file category or None if not found.
+        """
+        for tag in self.tags:
+            if tag.startswith("_type:"):
+                return tag.split(":", 1)[1]
+        return None
+
+
+@receiver(post_save, sender=File)
+def post_save_file(sender, instance, **kwargs):
+    """Update the file tags of the associated object when a file is saved."""
+    sync_file_tags(instance)
+
+
+@receiver(post_delete, sender=File)
+def post_delete_file(sender, instance, **kwargs):
+    """Update the file tags of the associated object when a file is deleted."""
+    sync_file_tags(instance)
+
+
+def sync_file_tags(instance):
+    """Sync the file tags of the associated object."""
+    from metis.models import Internship, Place
+
+    for Model in [Internship, Place]:
+        if isinstance(instance.content_object, Model):
+            Model.update_tags(instance.content_object, type="files")
+            break
 
 
 class FilesMixin(models.Model):
@@ -137,30 +262,64 @@ class FilesMixin(models.Model):
 
         return files
 
-    def get_file(self, code: str, version: int | None = None) -> File:
-        """Return a file by its code and version."""
-        if version is not None:
-            return self.files.get(code=code, version=version)
-        return self.files.filter(code=code).order_by("-version").first()
 
+class SecretFileMixin(models.Model):
+    """Mixin for models that need secret file URLs.
 
-@receiver(post_save, sender=File)
-def post_save_file(sender, instance, **kwargs):
-    """Update the file tags of the associated object when a file is saved."""
-    sync_file_tags(instance)
+    Models using this mixin must have a 'uuid' field defined.
+    """
 
+    class Meta:
+        """Meta configuration for SecretFileMixin."""
 
-@receiver(post_delete, sender=File)
-def post_delete_file(sender, instance, **kwargs):
-    """Update the file tags of the associated object when a file is deleted."""
-    sync_file_tags(instance)
+        abstract = True
 
+    def __getattr__(self, name: str) -> object:
+        """Generate shared file URL methods dynamically.
 
-def sync_file_tags(instance):
-    """Sync the file tags of the associated object."""
-    from metis.models import Internship, Place
+        Supports patterns:
+        - get_shared_url_{category}: Returns URL to shared file view
 
-    for Model in [Internship, Place]:
-        if isinstance(instance.content_object, Model):
-            Model.update_tags(instance.content_object, type="files")
-            break
+        :param name: The method name being accessed.
+        :returns: The dynamically generated method.
+        :raises AttributeError: If the method name doesn't match expected patterns.
+        """
+        if name.startswith("get_shared_url_"):
+            category = name.replace("get_shared_url_", "")
+            return lambda request=None: self._get_shared_url(category, request)
+
+        raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
+
+    def _get_shared_url(self, category: str, request: "HttpRequest | None" = None) -> str:
+        """Get shared URL for a file category using secure file-level UUIDs and secrets.
+
+        :param category: The file category (e.g., 'media', 'pdf').
+        :param request: The HTTP request for building absolute URLs.
+        :returns: The shared URL for the file category.
+        :raises ValueError: If public access is not allowed or file not found.
+        """
+        file_obj = self._get_shared_file(category)
+
+        if not file_obj:
+            raise ValueError(f"No file found for {self._meta.model_name} category '{category}'")
+
+        return file_obj.get_shared_url(request)
+
+    def _get_shared_file(self, category: str) -> "File | None":
+        """Get file object for a category.
+
+        :param category: The file category.
+        :returns: The file object or None if not found.
+        """
+        from django.contrib.contenttypes.models import ContentType
+
+        tag = f"_type:{category}"
+
+        try:
+            return File.objects.filter(
+                tags__contains=[tag],  # JSONField contains lookup for list
+                content_type=ContentType.objects.get_for_model(self),
+                object_id=self.pk,
+            ).first()
+        except Exception:
+            return None

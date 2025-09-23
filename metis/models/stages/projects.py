@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -8,9 +9,9 @@ from pydantic import BaseModel as PydanticBaseModel
 from pydantic import ConfigDict, RootModel, field_validator, model_validator
 from pydantic import ValidationError as PydanticValidationError
 
+from metis.models.rel.files import SecretFileMixin
 from metis.services.configurator import (
     PeriodConfig,
-    ProjectConfig,
     validate_period_configuration,
     validate_project_configuration,
 )
@@ -114,7 +115,7 @@ class ProjectManager(models.Manager):
         return self.get_queryset(prefetch_related=prefetch_related).filter(place_set__place=place)
 
 
-class Project(FilesMixin, TextEntriesMixin, BaseModel):
+class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
     """A project is a collection of internships for an academic year or other period of time.
 
     Projects are created so that the planner can distribute students to places. It is mainly an administrative tool.
@@ -129,6 +130,8 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
     is_visible_to_contacts = models.BooleanField(default=True)
     is_visible_to_students = models.BooleanField(default=False)
     config = models.JSONField(default=dict)
+
+    uuid = models.UUIDField(default=uuid4, editable=False, unique=True)
 
     places = models.ManyToManyField("metis.Place", through="metis.ProjectPlace")
 
@@ -214,13 +217,20 @@ class Project(FilesMixin, TextEntriesMixin, BaseModel):
 
     @property
     def configuration(self) -> dict:
-        """Validated configuration with defaults."""
-        if not self.config:
-            education_configuration = self.education.configuration
-            return {
-                "timesheets": education_configuration["timesheets"],
-            }
-        return ProjectConfig(**self.config).model_dump()
+        """Validated configuration with defaults and intelligent merging."""
+        from metis.services.configurator import EducationConfig, ProjectConfig, merge_pydantic_models
+
+        education_configuration = self.education.configuration
+
+        education_config_model = EducationConfig(**education_configuration)
+        project_config_model = ProjectConfig(**(self.config or {}))
+        merged_config = merge_pydantic_models(education_config_model, project_config_model)
+
+        return {
+            "timesheets": merged_config.get("timesheets", []),
+            "places": merged_config.get("places", {}),
+            "file_types": merged_config.get("file_types", []),
+        }
 
 
 class Period(BaseModel):

@@ -147,10 +147,7 @@
         <q-tab-panel name="documents">
           <files-view
             :api-endpoint="obj.place.rel_files"
-            :type-options="[
-              { value: null, label: 'Andere', visibility: [] },
-              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
-            ]"
+            :type-options="placeFileTypes"
             :visibility-options="['place', 'student']"
           />
         </q-tab-panel>
@@ -206,6 +203,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/axios.ts';
 import { confirm } from '@/dialog';
 import { notify } from '@/notify';
+import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
@@ -242,6 +240,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStore();
 const { education, emails, project, projectPlacesWithInternships, disciplineMap } = storeToRefs(store);
+const { placeFileTypes } = usePlaceFileTypes(project);
 
 const tab = ref('info');
 const obj = ref<ProjectPlace>(props.obj);

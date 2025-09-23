@@ -30,12 +30,18 @@ urlpatterns = [
     path(
         "files/~i/<uuid:uuid>/<slug:secret>/<slug:template_code>.pdf",
         views.InternshipPdfSecretView.as_view(),
-        name="internship_pdf_secret",
+        name="internship_shared_document",
     ),
+    # Legacy redirect URLs for backward compatibility
     path(
         "files/~i/<uuid:uuid>/<slug:secret>/<path:file>",
-        views.InternshipMediaFileSecretView.as_view(),
-        name="internship_media_file_secret",
+        views.LegacyMediaFileRedirectView.as_view(),
+        name="legacy_internship_media_file_redirect",
+    ),
+    path(
+        "files/~p/<uuid:uuid>/<slug:secret>/<path:file>",
+        views.LegacyMediaFileRedirectView.as_view(),
+        name="legacy_project_media_file_redirect",
     ),
     # legacy files
     path(

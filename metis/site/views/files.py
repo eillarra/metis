@@ -8,7 +8,6 @@ from django.views.generic import View
 from requests.exceptions import HTTPError
 
 from metis.models.rel.files import File
-from metis.models.stages import Internship, Project
 from metis.services.s3 import get_s3_response
 
 
@@ -54,25 +53,54 @@ class MediaFileView(MediaFileBaseView):
         return super().dispatch(request, *args, **kwargs)
 
 
-class InternshipMediaFileSecretView(MediaFileBaseView):
-    """Private view for serving private S3 files, accessed using a secret link for internships.
-
-    Only relation between Internship and File content_object is checked.
-    """
-
-    def get_internship(self):
-        """Get the internship."""
-        if not hasattr(self, "internship"):
-            self.internship = get_object_or_404(Internship, uuid=self.kwargs.get("uuid"))
-        return self.internship
+class SharedFileView(MediaFileBaseView):
+    """View for serving files via secure shared URLs using file-level UUIDs and secrets."""
 
     def dispatch(self, request, *args, **kwargs):  # noqa: D102
-        content_object = self.get_object().content_object
+        file_obj = self.get_object()
 
-        if isinstance(content_object, Internship) and content_object != self.get_internship():
-            raise PermissionDenied("You don't have the necessary permissions to access this file.")
+        if not file_obj:
+            raise Http404("File not found.")
 
-        if isinstance(content_object, Project) and content_object != self.get_internship().project:
-            raise PermissionDenied("You don't have the necessary permissions to access this file.")
+        file_uuid = self.kwargs.get("uuid")
+        secret = self.kwargs.get("secret")
+
+        if file_obj.uuid != file_uuid:
+            raise Http404("File UUID does not match.")
+
+        if file_obj.generate_secure_secret() != secret:
+            raise PermissionDenied("Invalid secret for file.")
+
+        if not file_obj._is_public_access_allowed():
+            raise PermissionDenied("Public access not allowed for this file type.")
 
         return super().dispatch(request, *args, **kwargs)
+
+
+class LegacyMediaFileRedirectView(View):
+    """Redirect old media file URLs (both internship and project) to new shared file URLs.
+
+    Converts old URLs with parent object UUIDs to new file-level UUIDs:
+    OLD: /path/{parent_uuid}/{parent_secret}/{file_path}
+    NEW: /shared/{file_uuid}/{file_secret}/{file_path}
+    """
+
+    def get(self, request, *args, **kwargs):
+        """Redirect to the new shared file URL."""
+        from django.http import Http404
+        from django.shortcuts import redirect
+
+        file_path = kwargs.get("file")
+
+        try:
+            file_obj = File.objects.get(file=file_path)
+
+            if not file_obj._is_public_access_allowed():
+                raise Http404("File not found or not accessible")
+
+            return redirect(file_obj.get_shared_url(), permanent=True)
+
+        except File.DoesNotExist as exc:
+            raise Http404("File not found") from exc
+        except Exception as exc:
+            raise Http404("File not found or not accessible") from exc

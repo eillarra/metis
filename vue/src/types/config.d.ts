@@ -3,6 +3,8 @@ interface Translation {
   en: string;
 }
 
+type UserRole = 'student' | 'place' | 'office';
+
 interface TextEntryType {
   code: string;
   title: Translation;
@@ -16,10 +18,23 @@ interface PlaceTextEntryType extends TextEntryType {
   editable_by_place: boolean;
 }
 
+interface FileTypeConfig {
+  code: string;
+  title: Translation;
+  accept: string;
+  visibility: UserRole[];
+  uploadable: UserRole[];
+  required: boolean;
+  date_select: boolean;
+  allow_public_access: boolean;
+  extra_tags: string[];
+}
+
 interface PlacesConfig {
   form: CustomFormDefinition | null;
   set_disciplines_per_block: boolean;
   text_types: PlaceTextEntryType[];
+  file_types: FileTypeConfig[];
 }
 
 interface StudentsConfig {
@@ -37,6 +52,18 @@ interface TimesheetsConfig {
 
 interface PeriodConfig {
   certificate_items: TextEntryType[];
+}
+
+interface ProjectPlacesConfig {
+  form?: CustomFormDefinition | null;
+  set_disciplines_per_block?: boolean;
+  text_types?: PlaceTextEntryType[];
+  file_types: FileTypeConfig[];
+}
+
+interface ProjectConfig {
+  timesheets?: TimesheetsConfig[];
+  places?: ProjectPlacesConfig;
 }
 
 interface EducationConfig {

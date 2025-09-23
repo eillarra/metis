@@ -268,6 +268,9 @@ export default {
         afwezigheidattest: 'Absence certificate|Absence certificates',
         portfolio: 'Portfolio',
         risicoanalyse: 'Risk analysis',
+        raamovereenkomst: 'Framework agreement',
+        'place.risicoanalyse': 'Risk analysis',
+        'place.raamovereenkomst': 'Framework agreement',
       },
     },
     internship: {
@@ -453,6 +456,11 @@ export default {
         btn_label: 'Update TOPS form',
       },
     },
+  },
+  shared_files: {
+    public_access: 'Public access',
+    copy_url: 'Copy shared URL',
+    copy_failed: 'Failed to copy URL',
   },
   copied_to_clipboard: 'Copied to the clipboard',
 };

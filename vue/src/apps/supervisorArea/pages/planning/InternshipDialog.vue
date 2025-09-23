@@ -86,20 +86,7 @@
         <q-tab-panel name="documents">
           <files-view
             :api-endpoint="obj.rel_files"
-            :type-options="[
-              {
-                value: null,
-                label: 'Andere',
-                visibility: [],
-              },
-              {
-                value: 'afwezigheidattest',
-                label: $t('form.file.type.afwezigheidattest'),
-                visibility: ['student'],
-                date_select: true,
-              },
-              { value: 'risicoanalyse', label: $t('form.file.type.risicoanalyse'), visibility: ['place', 'student'] },
-            ]"
+            :type-options="internshipFileTypes"
             :visibility-options="['place', 'student']"
             :auto-files="autoFiles"
           />
@@ -151,6 +138,15 @@ const props = defineProps<{
 const { t } = useI18n();
 const store = useStore();
 const { education, project } = storeToRefs(store);
+
+const internshipFileTypes = computed<FileTypeOption[]>(() => [
+  {
+    value: 'afwezigheidattest',
+    label: t('form.file.type.afwezigheidattest'),
+    visibility: ['student'],
+    date_select: true,
+  },
+]);
 
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');

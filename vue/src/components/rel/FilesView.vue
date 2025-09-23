@@ -22,22 +22,17 @@
     <no-results v-else-if="!filteredFiles.length && !autoFiles?.length" />
     <div v-else class="row q-col-gutter-sm">
       <div v-for="file in filteredFiles" :key="file.id" class="col-12 col-sm-4 col-md-2">
-        <file-card :title="file.description" class="column full-height">
+        <file-card
+          :title="file.description"
+          :file-type="getFileExtension(file.url)"
+          :file="file"
+          :btn-size="btnSize"
+          :read-only="readOnly"
+          :create-only="createOnly"
+          @delete="deleteRelatedFile"
+        >
           <template #badges>
             <visibility-badges :tags="file.tags" />
-          </template>
-          <template #actions>
-            <q-btn flat round :href="file.url" target="_blank" :icon="iconDownload" :size="btnSize" />
-            <q-space />
-            <q-btn
-              v-if="!readOnly && !createOnly"
-              flat
-              round
-              :icon="iconDelete"
-              :size="btnSize"
-              color="red"
-              @click="deleteRelatedFile(file)"
-            />
           </template>
         </file-card>
       </div>
@@ -137,7 +132,7 @@ import VisibilityBadges from '@/components/forms/VisibilityBadges.vue';
 import VisibilityOptions from '@/components/forms/VisibilityOptions.vue';
 import AutoFileCards from './AutoFileCards.vue';
 
-import { iconAdd, iconAttachment, iconDelete, iconDownload } from '@/icons';
+import { iconAdd, iconAttachment } from '@/icons';
 
 const { t } = useI18n();
 
@@ -169,7 +164,7 @@ const formData = ref({
 
 const filteredFiles = computed<RelatedFile[]>(() => {
   if (!props.filterTypes) return files.value;
-  return files.value.filter((file) => props.filterTypes?.some((type) => file.tags.includes(`type:${type}`)));
+  return files.value.filter((file) => props.filterTypes?.some((type) => file.tags.includes(`_type:${type}`)));
 });
 
 const selectedTypeOption = computed<FileTypeOption | undefined>(() => {
@@ -183,6 +178,11 @@ const showDateSelects = computed<boolean>(() => {
 const selectedAccept = computed<string>(() => {
   return selectedTypeOption.value?.accept || props.accept || '.pdf';
 });
+
+function getFileExtension(url: string): string {
+  const fileName = url.split('/').pop() || '';
+  return fileName.split('.').pop()?.toLowerCase() || '';
+}
 
 async function fetchRelatedFiles() {
   if (!props.apiEndpoint) return;
@@ -258,9 +258,13 @@ function reset() {
 function getDefaultTags(fileType: string): Tags {
   const selected = props.typeOptions?.find((type) => type.value === fileType);
   const tags = selected?.visibility.map((vis) => `_visible:${vis}`) || [];
-  tags.push(`type:${fileType}`);
-  if (fileType.includes('portfolio.')) tags.push('type:portfolio');
+
+  tags.push(`_type:${fileType}`);
+
+  if (fileType.includes('portfolio.')) tags.push('_type:portfolio');
+
   if (selected?.extra_tags) tags.push(...selected.extra_tags);
+
   return tags;
 }
 </script>

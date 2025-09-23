@@ -143,7 +143,7 @@ class CustomForm(BaseModel):
                 codes.add(field.code)
         return v
 
-    def get_fields(self) -> Generator[FormField, None, None]:
+    def get_fields(self) -> Generator[FormField]:
         """Get all fields in this form."""
         for fieldset in self.fieldsets:
             yield from fieldset.fields

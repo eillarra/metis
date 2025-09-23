@@ -262,6 +262,9 @@ export default {
         afwezigheidattest: 'Afwezigheidattest|Afwezigheidattesten',
         portfolio: 'Portfolio',
         risicoanalyse: 'Risicoanalyse',
+        raamovereenkomst: 'Raamovereenkomst',
+        'place.risicoanalyse': 'Risicoanalyse',
+        'place.raamovereenkomst': 'Raamovereenkomst',
       },
     },
     form_definition: {
@@ -453,6 +456,11 @@ export default {
         btn_label: 'TOPS bijwerken',
       },
     },
+  },
+  shared_files: {
+    public_access: 'Publieke toegang',
+    copy_url: 'Gedeelde URL kopiëren',
+    copy_failed: 'URL kopiëren mislukt',
   },
   copied_to_clipboard: 'Gekopieerd naar het klembord',
 };

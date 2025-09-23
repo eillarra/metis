@@ -7,6 +7,7 @@ import {
   symSharpAttachFile,
   symSharpBackspace,
   symSharpBadge,
+  symSharpBubble,
   symSharpCalendarMonth,
   symSharpCall,
   symSharpCancel,
@@ -52,6 +53,7 @@ import {
   symSharpMarkEmailRead,
   symSharpMenu,
   symSharpMoreTime,
+  symSharpNoEncryption,
   symSharpNotes,
   symSharpNoteStack,
   symSharpNoteStackAdd,
@@ -136,6 +138,8 @@ export const iconRobot = symSharpSmartToy;
 export const iconSearch = symSharpSearch;
 export const iconSend = symSharpSend;
 export const iconSettings = symSharpSettings;
+export const iconShared = symSharpNoEncryption;
+export const iconSharedUrl = symSharpBubble;
 export const iconSignature = symSharpSignature;
 export const iconTime = symSharpSchedule;
 export const iconTimeDashed = symSharpHistoryToggleOff;

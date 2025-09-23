@@ -6,7 +6,7 @@ from django.contrib import admin
 from django.urls import path
 from django.views.i18n import set_language
 
-from metis.site.views.files import MediaFileView
+from metis.site.views.files import MediaFileView, SharedFileView
 from metis.ugent_provider.views import oauth2_callback, oauth2_login
 
 
@@ -22,8 +22,10 @@ urlpatterns = [
     path("u/logout/", logout, name="account_logout"),
     path("u/ugent/login/", oauth2_login, name="ugent_login"),
     path("u/ugent/login/callback/", oauth2_callback, name="ugent_callback"),
-    # media
+    # files
     path("media/<path:file>", MediaFileView.as_view(), name="media_file"),
+    # shared files (via secure URLs)
+    path("shared/<uuid:uuid>/<slug:secret>/<path:file>", SharedFileView.as_view(), name="shared_file"),
 ]
 
 urlpatterns += i18n_patterns(path("", include("metis.site.urls")))

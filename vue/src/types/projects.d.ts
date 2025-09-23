@@ -14,7 +14,13 @@ interface Project extends ProjectTiny {
   rel_supervisors: ApiEndpoint;
   rel_texts: ApiEndpoint;
   education: number;
+  uuid: string;
   periods: Period[];
+  configuration: {
+    timesheets: TimesheetsConfig[];
+    places: PlacesConfig;
+    file_types: FileTypeConfig[];
+  };
   updated_at: string;
   updated_by: UserTiny;
   // -----

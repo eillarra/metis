@@ -22,7 +22,7 @@ from metis.utils.dates import minutes_to_hm, sum_times
 
 from ..base import BaseModel, TagsMixin
 from ..disciplines import Discipline
-from ..rel.files import FilesMixin, append_files_tags
+from ..rel.files import FilesMixin, SecretFileMixin, append_files_tags
 from ..rel.remarks import RemarksMixin, append_remarks_tags
 from .evaluations import EvaluationForm
 
@@ -562,7 +562,7 @@ def validate_discipline_choice(obj: "Internship") -> None:
             raise ValidationError("Chosen discipline does not meet the remaining constraints for this internship.")
 
 
-class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
+class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel):
     """An internship for a student."""
 
     PREPLANNING = "preplanning"
@@ -849,25 +849,31 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, BaseModel):
 
         return sum_times([timesheet.duration for timesheet in qs])
 
-    def get_secret_generated_file_url(self, template_code: str) -> str:
-        """Get the secret URL for the internship."""
-        return reverse("internship_pdf_secret", args=[self.uuid, self.secret, template_code])
+    def __getattr__(self, name: str) -> object:
+        """Handle dynamic method calls for generated document URLs.
 
-    def get_secret_file_url(self, file_code: str) -> str:
-        """Get the secret URL for the stagegids. We need an extra method so it can be used in email templates."""
-        file = self.project.files.filter(code=file_code).first()
-        return reverse("internship_media_file_secret", args=[self.uuid, self.secret, file.file]) if file else "#"
+        Supports patterns:
+        - get_shared_document_url_{template_code}: Returns URL for generated documents
 
-    def __getattr__(self, name: str) -> str:
-        """Handle dynamic method calls for secret URLs."""
-        if name.startswith("get_secret_url_"):
-            template_code = name[len("get_secret_url_") :]
-            return self.get_secret_generated_file_url(template_code)
-        if name.startswith("get_secret_file_url_"):
-            file_code = name[len("get_secret_file_url_") :]
-            file_code = file_code.replace("__", ":")
-            return self.get_secret_file_url(file_code)
-        raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
+        This takes precedence over SecretFileMixin's __getattr__ for generated documents.
+
+        :param name: The method name being accessed.
+        :returns: The dynamically generated method.
+        :raises AttributeError: If the method name doesn't match expected patterns.
+        """
+        if name.startswith("get_shared_document_url_"):
+            template_code = name.replace("get_shared_document_url_", "")
+            return lambda: self._get_shared_document_url(template_code)
+
+        return super().__getattr__(name)
+
+    def _get_shared_document_url(self, template_code: str) -> str:
+        """Get the shared URL for generated documents.
+
+        :param template_code: The code of the document template.
+        :returns: The URL to access the generated document.
+        """
+        return reverse("internship_shared_document", args=[self.uuid, self.secret, template_code])
 
 
 class Mentor(BaseModel):

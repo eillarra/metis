@@ -1,12 +1,15 @@
 import polars as pl
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.text import slugify
+from django.views import View
 
 from metis.models.stages import Project, ProjectPlaceAvailability
 from metis.services.file_generator.excel_redux import DataSheet, ExcelView
+from metis.services.file_generator.pdf import PdfDocument
 
 
 def get_contact_sheets(project: Project) -> list[DataSheet]:
@@ -168,3 +171,34 @@ class ProjectExcelView(ExcelView):
             }[self.kwargs.get("file_code")](self.get_object())
         except KeyError as exc:
             raise NotImplementedError from exc
+
+
+class ProjectPdfBaseView(View):
+    """Project PDF view."""
+
+    def get_object(self, queryset=None) -> Project:
+        """Get the project."""
+        if not hasattr(self, "object"):
+            self.object = get_object_or_404(Project, uuid=self.kwargs.get("uuid"))
+        return self.object
+
+    def get_template_name(self) -> str:
+        """Get the template name."""
+        code = self.kwargs.get("template_code")
+        return f"pdfs/project_{code}.html"
+
+    def get(self, request, *args, **kwargs):
+        """Get a response with a PDF file for the project."""
+        context = {"project": self.get_object()}
+        pdf = PdfDocument(request, self.get_template_name(), context)
+        return pdf.response
+
+
+class ProjectPdfSecretView(ProjectPdfBaseView):
+    """Project PDF view, accessed using a secret link."""
+
+    def dispatch(self, request, *args, **kwargs):  # noqa: D102
+        if self.get_object().secret != kwargs.get("secret"):
+            messages.error(request, "You don't have access to this document.")
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
