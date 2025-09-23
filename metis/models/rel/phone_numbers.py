@@ -44,12 +44,24 @@ class PhoneNumber(models.Model):
             country_code = self.content_object.country_code  # type: ignore
         except AttributeError:
             country_code = "BE"
+
+        self.number = self.format_phone_number(self.number, country_code)
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def format_phone_number(cls, number: str, country_code: str | None = None) -> str:
+        """Format a phone number using phonenumbers library.
+
+        :param number: The phone number to format
+        :param country_code: The country code to use for parsing (defaults to "BE")
+        :returns: The formatted phone number in international format
+        :raises ValidationError: If the phone number is invalid
+        """
         try:
-            n = parse(self.number, country_code or "BE")
-            self.number = format_number(n, PhoneNumberFormat.INTERNATIONAL)
+            n = parse(number, country_code or "BE")
+            return format_number(n, PhoneNumberFormat.INTERNATIONAL)
         except NumberParseException as exc:
             raise ValidationError("Invalid phone number") from exc
-        super().save(*args, **kwargs)
 
 
 class PhoneNumbersMixin(models.Model):
