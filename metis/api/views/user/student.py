@@ -11,7 +11,6 @@ from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from metis.models.places import Contact, Place
-from metis.models.rel.addresses import Address
 from metis.models.rel.phone_numbers import PhoneNumber
 from metis.models.rel.signatures import Signature
 from metis.models.stages import Internship, Mentor, ProjectPlace, Student
@@ -224,74 +223,77 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 raise ValidationError("Invalid place selection") from exc
 
         else:
-            # Scenario 3: New place + new mentor (original functionality)
-            try:
-                place_name = data["place_name"]
-                place_address = data["place_address"]
-                place_contact_name = data["place_contact_name"]
-                place_contact_email = data["place_contact_email"]
-                place_contact_phone_number = data["place_contact_phone_number"]
-            except KeyError as exc:
-                raise ValidationError(f"Missing required fields for new place: {exc}") from exc
-
-            # Enhanced duplicate detection
-            similar_places = find_similar_places(
-                place_name=place_name,
-                address=place_address,
-                contact_email=place_contact_email,
-                education=internship.project.education,
-            )
-
-            # If we find very similar places, use the first one instead of creating new
-            if similar_places:
-                place = similar_places[0]
-                # Still create/get the user and contact relationships
-                user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
-                    place_contact_name, [place_contact_email]
-                )
-            else:
-                # Create new place only if no similar places found
-                user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
-                    place_contact_name, [place_contact_email]
-                )
-                place = find_place_by_name_fuzzy(place_name, internship.project.education) or Place.objects.create(
-                    name=place_name, code=place_name, education=internship.project.education, created_by=request.user
-                )
-
-            mentor, _ = Mentor.objects.get_or_create(
-                internship=internship,
-                user=user,
-                is_primary=True,
-                defaults={"created_by": request.user},
-            )
-
-            Contact.objects.get_or_create(
-                place=place,
-                user=user,
-                is_admin=True,
-                defaults={"created_by": request.user},
-            )
-
-            # Handle phone number and address for new place
+            # Scenario 3: Create new place and new mentor
+            place_name = data.get("place_name")
+            place_address = data.get("place_address")
+            place_contact_name = data.get("place_contact_name")
+            place_contact_email = data.get("place_contact_email")
             place_contact_phone_number = data.get("place_contact_phone_number")
-            if place_contact_phone_number:
-                PhoneNumber.objects.create_or_pass(  # type: ignore
-                    content_object=place, number=place_contact_phone_number, type=PhoneNumber.MOBILE
-                )
 
-            if place_address and not place.addresses.exists():
-                # Only add address if place doesn't already have one
-                Address.objects.create_or_pass(  # type: ignore
-                    content_object=place, address=place_address, city="-", postcode="-", country="BE"
-                )
+            # Check for required fields for new mentor and place
+            for field in ["place_name", "place_address", "place_contact_name", "place_contact_email"]:
+                if field not in data:
+                    return Response({"error": f"Field '{field}' is required for new place and mentor."}, status=400)
 
-            internship.project_place, _ = ProjectPlace.objects.get_or_create(  # type: ignore
-                project=internship.project,
-                place=place,
-                defaults={"created_by": request.user},
+            # Validate email is not empty
+            if not place_contact_email or not place_contact_email.strip():
+                return Response({"error": "A valid email address is required for the mentor."}, status=400)
+
+            try:
+                # Check if the place already exists
+                existing_place_result = find_similar_places(
+                    place_name, place_address, place_contact_email, internship.project.education
+                )
+                if existing_place_result:
+                    # Place found, use existing place but create new mentor
+                    place = existing_place_result[0]
+                    user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
+                        place_contact_name, [place_contact_email]
+                    )
+                else:
+                    # Create new place only if no similar places found
+                    user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
+                        place_contact_name, [place_contact_email]
+                    )
+                    place = find_place_by_name_fuzzy(place_name, internship.project.education) or Place.objects.create(
+                        name=place_name,
+                        code=place_name,
+                        education=internship.project.education,
+                        created_by=request.user,
+                    )
+            except ValueError as e:
+                return Response({"error": str(e)}, status=400)
+
+        # Create contact for the mentor
+        contact, created = Contact.objects.get_or_create(
+            user=user,
+            place=place,
+            defaults={"created_by": request.user},
+        )
+
+        # Add phone number if provided
+        if place_contact_phone_number:
+            PhoneNumber.objects.create_or_pass(  # type: ignore
+                content_object=place, number=place_contact_phone_number, type=PhoneNumber.LANDLINE
             )
-            internship.mentors.add(mentor)  # type: ignore
-            internship.save()
+
+        # Create mentor relationship
+        mentor, _ = Mentor.objects.get_or_create(
+            internship=internship,
+            user=user,
+            is_primary=True,
+            defaults={"created_by": request.user},
+        )
+
+        # Create project place relationship
+        internship.project_place, _ = ProjectPlace.objects.get_or_create(  # type: ignore
+            project=internship.project,
+            place=place,
+            defaults={"created_by": request.user},
+        )
+
+        internship.mentors.add(mentor)  # type: ignore
+        internship.save()
 
         return Response(self.serializer_class(internship, context={"request": request}).data, status=status.CREATED)
 
