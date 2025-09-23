@@ -19,10 +19,11 @@ class FilePermission(BasePermission):
 
         if type(rel_object).__name__ == "Internship":
             return (
-                rel_object.place.can_be_managed_by(request.user)
-                or rel_object.student.user == request.user
-                or rel_object.mentors.filter(user=request.user).exists()
+                rel_object.student.user == request.user
+                or rel_object.project.can_be_managed_by(request.user)
                 or rel_object.project.supervisors.filter(user=request.user).exists()
+                or rel_object.mentors.filter(user=request.user).exists()
+                or (rel_object.place.can_be_managed_by(request.user) if rel_object.place else False)
             )
 
         return rel_object.can_be_managed_by(request.user)
