@@ -25,7 +25,7 @@ def schedule_certificate_notification(certificate_data: "CertificateData") -> No
         to=[education.office_email],
         context={"education": education, "student": student, "internship": certificate_data.internship},
         log_project=certificate_data.internship.project,
-        tags=["type:certificate.approve"],
+        tags=["_type:certificate.approve"],
     )
 
 
@@ -49,7 +49,7 @@ def schedule_certificate_approved_notification(certificate_data: "CertificateDat
         log_user=student.user,
         log_project=certificate_data.internship.project,
         tags=[
-            "type:certificate.approved",
+            "_type:certificate.approved",
             f"internship.id:{certificate_data.internship.id}",
         ],
     )

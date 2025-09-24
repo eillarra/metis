@@ -74,8 +74,8 @@ const rows = computed(() => {
         sent_at: formatDate(email.sent_at),
         email: email.to.join(', '),
         subject: email.subject,
-        // if a tag starting with `type:xxx` is present, use `xxx` as the type
-        type: (email.tags || []).find((tag: string) => tag.startsWith('type:'))?.split(':')[1] ?? null,
+        // if a tag starting with `_type:xxx` is present, use `xxx` as the type
+        type: (email.tags || []).find((tag: string) => tag.startsWith('_type:'))?.split(':')[1] ?? null,
       };
     });
 });

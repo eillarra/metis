@@ -123,7 +123,7 @@ def schedule_project_place_information_email(questioning: Questioning, filtered_
                     log_user=admin.user,
                     log_project=questioning.project,
                     tags=[
-                        "type:questioning.reminder",
+                        "_type:questioning.reminder",
                         f"questioning.id:{questioning.id}",
                         f"user.id:{admin.user.id}",
                         f"place.id:{place.id}",
@@ -159,5 +159,5 @@ def schedule_student_questioning_email(questioning: Questioning, filtered_ids: l
             text_content=render_context(questioning.email_body, context),
             log_user=student.user,
             log_project=questioning.project,
-            tags=["type:questioning.reminder", f"questioning.id:{questioning.id}", f"user.id:{student.user.id}"],
+            tags=["_type:questioning.reminder", f"questioning.id:{questioning.id}", f"user.id:{student.user.id}"],
         )

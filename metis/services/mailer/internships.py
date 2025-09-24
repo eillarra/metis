@@ -34,7 +34,7 @@ def _get_email_tags(template_code: str, internship_id: int, user_id: int, place:
     :param place: The place of the internship.
     """
     tags = [
-        f"type:{template_code}",
+        f"_type:{template_code}",
         f"internship.id:{internship_id}",
         f"user.id:{user_id}",
     ]

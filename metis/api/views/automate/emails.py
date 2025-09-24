@@ -24,7 +24,7 @@ def process_bouncing_email(request) -> Response:
             to=["helpdesk.metis@ugent.be"],
             subject="Metis API: Undeliverable email",
             text_content=request.body.decode("utf-8"),
-            tags=["type:undeliverable.email"],
+            tags=["_type:undeliverable.email"],
         )
     else:
         schedule_bouncing_email_notice(bouncing_email)

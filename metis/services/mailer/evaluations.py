@@ -32,7 +32,7 @@ def schedule_evaluation_reminder(internship: "Internship", evaluation_period: "E
     }
 
     tags = [
-        "type:evaluation.reminder",
+        "_type:evaluation.reminder",
         f"internship.id:{internship.id}",
         f"intermediate:{evaluation_period.intermediate}",
     ]
@@ -69,7 +69,7 @@ def schedule_evaluation_notification(evaluation: "Evaluation") -> None:
         log_user=evaluation.internship.student.user,
         log_project=evaluation.internship.project,
         tags=[
-            "type:evaluation.approved",
+            "_type:evaluation.approved",
             f"intermediate:{evaluation.intermediate}",
             f"internship.id:{evaluation.internship.id}",
             f"place.id:{evaluation.internship.place.id}",
