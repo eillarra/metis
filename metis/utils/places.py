@@ -256,14 +256,12 @@ def search_places_for_student(query: str, education: "Education", limit: int = 1
     final_places = Place.objects.filter(id__in=list(place_ids)).prefetch_related("addresses", "contacts__user")[:limit]
 
     results = []
-    for place in final_places:
-        # Get primary address
-        primary_address = place.addresses.first()
 
-        # Get all contacts/mentors for this place
+    for place in final_places:
+        addresses = list(place.addresses.all())  # This uses prefetched data
+
         all_contacts = place.contacts.all()  # type: ignore[attr-defined]
         mentors = []
-        primary_contact = None
 
         for contact in all_contacts:
             mentor_info = {
@@ -274,21 +272,14 @@ def search_places_for_student(query: str, education: "Education", limit: int = 1
             }
             mentors.append(mentor_info)
 
-            # Set primary contact (prefer admin, then first)
-            if primary_contact is None or (contact.is_admin and not primary_contact["is_admin"]):
-                primary_contact = mentor_info
+        all_addresses = [address.full_address for address in addresses]
 
         results.append(
             {
                 "id": place.id,  # type: ignore[attr-defined]
                 "name": place.name,
-                "address": primary_address.full_address if primary_address else "",
-                # Backward compatibility - primary contact
-                "contact_name": primary_contact["name"] if primary_contact else "",
-                "contact_email": primary_contact["email"] if primary_contact else "",
-                # New - all mentors available
+                "addresses": all_addresses,
                 "mentors": mentors,
-                "mentor_count": len(mentors),
             }
         )
 

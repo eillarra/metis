@@ -58,9 +58,17 @@
                 <q-item v-for="place in searchResults" :key="place.id" class="q-py-md q-pl-lg q-ml-xs">
                   <q-item-section>
                     <q-item-label class="text-weight-medium">{{ place.name }}</q-item-label>
-                    <q-item-label v-if="place.address" class="text-body2 text-grey-8 q-mt-xs">{{
-                      place.address
-                    }}</q-item-label>
+
+                    <!-- Show up to 2 addresses -->
+                    <template v-if="place.addresses && place.addresses.length > 0">
+                      <q-item-label
+                        v-for="(address, index) in place.addresses.slice(0, 2)"
+                        :key="index"
+                        class="text-body2 text-grey-8 q-mt-xs"
+                      >
+                        {{ address }}
+                      </q-item-label>
+                    </template>
 
                     <!-- Multiple Mentors -->
                     <div v-if="place.mentors && place.mentors.length > 0" class="q-mt-sm">
@@ -312,7 +320,8 @@ function selectExistingPlaceNewMentor(place: any) {
   selectedMentor.value = null; // Signal that we want to add new mentor
   // Populate form data for new mentor but keep place info
   formData.value.place_name = place.name;
-  formData.value.place_address = place.address;
+  // Use first address from addresses array, fallback to legacy address field
+  formData.value.place_address = place.addresses && place.addresses.length > 0 ? place.addresses[0] : '';
   step.value = 2; // Go to step 2 to add new mentor details
 }
 
