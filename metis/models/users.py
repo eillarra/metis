@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.signals import pre_social_login
 from django.contrib.auth.models import AbstractUser
+from django.db import IntegrityError
 from django.dispatch import receiver
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
@@ -82,40 +83,70 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
 
     @classmethod
     def create_from_name_emails(cls, name: str, emails: list[str]) -> "User":
-        """Create a user from a name and a list of emails."""
+        """Create a user from a name and a list of emails.
+
+        Handles race conditions by checking if a user already exists
+        with any of the provided emails before creating a new one.
+        """
         if not emails or not all(emails):
             raise ValueError("At least one email is required")
 
         emails = [email.lower() for email in emails]
         primary_email = emails[0]
+
+        for email in emails:
+            existing_user = find_user_by_email(email)
+            if existing_user:
+                return existing_user
+
         username = primary_email.split("@")[0]
 
         if cls.objects.filter(username=username).exists():
             username = f"{username}.{get_random_string(4)}"
 
-        user = cls.objects.create(
-            username=username,
-            password=f"!{get_random_string(40)}",  # not a usable password, they will use UGent OAuth anyway
-            first_name=name.split()[0],
-            last_name=" ".join(name.split()[1:]),
-            email=primary_email,
-        )
+        try:
+            user = cls.objects.create(
+                username=username,
+                password=f"!{get_random_string(40)}",  # not a usable password, they will use UGent OAuth anyway
+                first_name=name.split()[0],
+                last_name=" ".join(name.split()[1:]),
+                email=primary_email,
+            )
 
-        for email in emails:
-            EmailAddress.objects.create(user=user, email=email, verified=False, primary=email == primary_email)
+            for email in emails:
+                EmailAddress.objects.create(user=user, email=email, verified=False, primary=email == primary_email)
 
-        # register the emails on the UGent tenant
-        register_emails_at_ugent(emails)
+            # register the emails on the UGent tenant
+            register_emails_at_ugent(emails)
 
-        return user
+            return user
+        except IntegrityError:
+            for email in emails:
+                existing_user = find_user_by_email(email)
+                if existing_user:
+                    return existing_user
+            raise
 
 
 def find_user_by_email(email: str) -> User | None:
-    """Find a user by email address."""
+    """Find a user by email address.
+
+    If multiple EmailAddress records exist with the same email,
+    prioritize verified ones over unverified ones.
+    """
     try:
         return EmailAddress.objects.get(email__iexact=email).user
     except EmailAddress.DoesNotExist:
         return None
+    except EmailAddress.MultipleObjectsReturned:
+        verified_email = EmailAddress.objects.filter(email__iexact=email, verified=True).first()
+
+        if verified_email:
+            return verified_email.user
+
+        unverified_email = EmailAddress.objects.filter(email__iexact=email, verified=False).first()
+
+        return unverified_email.user if unverified_email else None
 
 
 @receiver(pre_social_login)
