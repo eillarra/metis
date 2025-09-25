@@ -174,6 +174,14 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
+        <form-btn
+          v-if="obj.status === 'preplanning' && obj.project_place"
+          @click="deletePlaceAssignment"
+          :loading="deletingPlace"
+          outline
+          color="red"
+          :label="$t('form.internship.delete_place')"
+        />
         <q-space />
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.internship.save')" />
       </div>
@@ -187,6 +195,7 @@ import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
 import { api } from '@/axios';
+import { confirm } from '@/dialog';
 import { notify } from '@/notify';
 import { get_internship_auto_files } from '@/utils/files.js';
 
@@ -245,6 +254,7 @@ const internshipFileTypes = computed<FileTypeOption[]>(() => [
 const obj = ref<Internship>(props.obj);
 const tab = ref<string>('info');
 const saving = ref<boolean>(false);
+const deletingPlace = ref<boolean>(false);
 const projectName = computed<string>(() => (project.value ? project.value.name : ''));
 const internshipName = computed<string>(
   () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name || ''} (${obj.value.Discipline?.name})`,
@@ -303,6 +313,39 @@ function save() {
     .finally(() => {
       saving.value = false;
     });
+}
+
+function deletePlaceAssignment() {
+  if (deletingPlace.value) return;
+
+  confirm(t('form.internship.confirm_delete_place'), () => {
+    deletingPlace.value = true;
+
+    api
+      .put(obj.value.self, {
+        ...obj.value,
+        project_place: null,
+      })
+      .then((res) => {
+        obj.value.project_place = null;
+        obj.value.ProjectPlace = undefined;
+        obj.value.Place = undefined;
+        obj.value.updated_at = res.data.updated_at;
+        obj.value.updated_by = res.data.updated_by;
+        store.updateObj('projectInternship', obj.value);
+        notify.success(t('form.internship.place_removed'));
+      })
+      .catch((error) => {
+        console.error('Error removing place assignment:', error);
+        if (error.response?.data) {
+          console.error('Server response:', error.response.data);
+        }
+        notify.error('Failed to unassign place. Please try again.');
+      })
+      .finally(() => {
+        deletingPlace.value = false;
+      });
+  });
 }
 
 function updateObj(obj: Internship) {

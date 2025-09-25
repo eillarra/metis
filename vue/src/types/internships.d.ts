@@ -30,7 +30,7 @@ interface Internship extends ApiObject {
   discipline: number | null;
   start_date: string;
   end_date: string;
-  project_place: number;
+  project_place: number | null;
   status: string;
   is_approved: boolean;
   updated_at: string;
