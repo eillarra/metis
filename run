@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+# Exit immediately if a command fails
+set -e
+
+# Change to the script's directory to ensure .env is found correctly
+cd "$(dirname "$0")"
+
+# Export the environment variables from .env and then execute the given command
+# using `poetry run`. "$@" passes along all arguments to this script.
+exec env $(grep -v '^#' .env | xargs) poetry run "$@"

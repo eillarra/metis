@@ -47,11 +47,11 @@ Testing (pytest)
 Command execution (CRITICAL)
 ----------------------------
 
-- Rule: all Django and Python commands **must be prefixed with `./run.sh`**.
+- Rule: all Django and Python commands **must be prefixed with `./run`**.
 - This is a required executable script in the project root that sets up the environment and runs commands within it.
 
 - Correct examples:
   > ```bash
-  > ./run.sh python manage.py migrate
-  > ./run.sh pytest -k sessions
+  > ./run python manage.py migrate
+  > ./run pytest -k sessions
   > ```
