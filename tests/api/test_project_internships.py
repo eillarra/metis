@@ -122,6 +122,14 @@ class TestForStudent(TestForAuthenticated):
     def setup(self, api_client, internship):  # noqa: D102
         api_client.force_authenticate(user=internship.student.user)
 
+    def test_student_cannot_update_config(self, api_client, t_education, internship):
+        """Test that students cannot update internship config."""
+        url = reverse("v1:project-internship-detail", args=[t_education.id, internship.project_id, internship.id])
+
+        config_data = {"config": {"intermediate_evaluations": 3}}
+        response = api_client.patch(url, config_data, format="json")
+        assert response.status_code == status.FORBIDDEN
+
 
 class TestForOtherEducationOfficeMember(TestForAuthenticated):
     """Tests for an office member in another education."""
@@ -179,6 +187,52 @@ class TestForOfficeMember(TestForAuthenticated):
         response = api_client.delete(url)
         assert response.status_code == status.FORBIDDEN
 
+    def test_update_internship_config(self, api_client, t_education, internship):
+        """Test that office members can update internship config fields."""
+        url = reverse("v1:project-internship-detail", args=[t_education.id, internship.project_id, internship.id])
+
+        # Get base update data and add config
+        update_data = self._get_internship_update_data(internship)
+        update_data["config"] = {"intermediate_evaluations": 3}
+
+        response = api_client.patch(url, update_data, format="json")
+        assert response.status_code == status.OK
+
+        internship.refresh_from_db()
+        assert internship.config == {"intermediate_evaluations": 3}
+
+    def test_update_internship_config_zero_value(self, api_client, t_education, internship):
+        """Test that zero is a valid value for config fields."""
+        url = reverse("v1:project-internship-detail", args=[t_education.id, internship.project_id, internship.id])
+
+        # Get base update data and add config
+        update_data = self._get_internship_update_data(internship)
+        update_data["config"] = {"intermediate_evaluations": 0}
+
+        response = api_client.patch(url, update_data, format="json")
+        assert response.status_code == status.OK
+
+        internship.refresh_from_db()
+        assert internship.config == {"intermediate_evaluations": 0}
+
+    def test_update_internship_config_removes_key(self, api_client, t_education, internship):
+        """Test that removing config keys works (simulates frontend clearing field)."""
+        # First set a value
+        internship.config = {"intermediate_evaluations": 3}
+        internship.save()
+
+        url = reverse("v1:project-internship-detail", args=[t_education.id, internship.project_id, internship.id])
+
+        # Simulate frontend behavior: remove key entirely when cleared
+        update_data = self._get_internship_update_data(internship)
+        update_data["config"] = {}
+
+        response = api_client.patch(url, update_data, format="json")
+        assert response.status_code == status.OK
+
+        internship.refresh_from_db()
+        assert internship.config == {}
+
 
 class TestForProjectSupervisor(TestForAuthenticated):
     """Tests for a project supervisor."""
@@ -195,6 +249,14 @@ class TestForProjectSupervisor(TestForAuthenticated):
     @pytest.fixture(autouse=True)
     def setup(self, api_client, t_supervisor_user):  # noqa: D102
         api_client.force_authenticate(user=t_supervisor_user)
+
+    def test_supervisor_cannot_update_config(self, api_client, t_education, internship):
+        """Test that supervisors cannot update internship config."""
+        url = reverse("v1:project-internship-detail", args=[t_education.id, internship.project_id, internship.id])
+
+        config_data = {"config": {"intermediate_evaluations": 3}}
+        response = api_client.patch(url, config_data, format="json")
+        assert response.status_code == status.FORBIDDEN
 
 
 class TestForPlaceAdmin(TestForAuthenticated):

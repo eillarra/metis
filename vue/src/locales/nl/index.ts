@@ -4,8 +4,10 @@ export default {
   version: 'Versie',
   language: 'Taal',
   loading: 'Aan het laden...',
+  yes: 'Ja',
+  no: 'Nee',
   configuration: 'Configuratie',
-  progress: 'Verloop',
+  progress: 'Voortgang',
   settings: 'Instellingen',
   user_menu: {
     account: 'Account',
@@ -292,6 +294,9 @@ export default {
       approve_msg_admin: 'Je moet deze stage goedkeuren voor je alle informatie kan zien.',
       approve_msg_contact: 'Contacteer het stageplaats beheerder om deze stage goed te keuren',
       propose_place: 'Stageplaats voorstellen',
+      intermediate_evaluations: {
+        label: 'Aantal tussentijdse evaluaties',
+      },
     },
     mentor: {
       added: 'Mentor toegevoegd',

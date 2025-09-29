@@ -116,6 +116,18 @@
                   />
                   <date-select v-model="obj.end_date" :label="$t('field.end_date')" clearable class="col-12 col-md" />
                 </div>
+                <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
+                  <q-input
+                    v-model.number="obj.config.intermediate_evaluations"
+                    type="number"
+                    :label="evaluationLabel"
+                    min="0"
+                    max="10"
+                    clearable
+                    dense
+                    class="col-12 col-md"
+                  />
+                </div>
               </div>
               <breaks-list
                 v-model="obj.breaks"
@@ -190,7 +202,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
@@ -251,7 +263,10 @@ const internshipFileTypes = computed<FileTypeOption[]>(() => [
   },
 ]);
 
-const obj = ref<Internship>(props.obj);
+const obj = ref<Internship>({
+  ...props.obj,
+  config: props.obj.config || {},
+});
 const tab = ref<string>('info');
 const saving = ref<boolean>(false);
 const deletingPlace = ref<boolean>(false);
@@ -278,6 +293,11 @@ const autoFiles = computed<AutoFile[]>(() => {
 
 const hasCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 
+const evaluationLabel = computed(() => {
+  const defaultCount = obj.value.EvaluationForm?.definition?.intermediate_evaluations || 0;
+  return `${t('form.internship.intermediate_evaluations.label')} (default: ${defaultCount})`;
+});
+
 const filteredPeriods = computed(() => {
   if (!project.value) return [];
   if (!obj.value.Student?.Track) return (project.value as Project).periods;
@@ -289,6 +309,19 @@ const filteredPeriods = computed(() => {
     );
   });
 });
+
+// Clean up config when intermediate_evaluations is explicitly cleared to null
+watch(
+  () => obj.value.config?.intermediate_evaluations,
+  (newValue: number | null | undefined) => {
+    if (newValue === null) {
+      // Remove the key entirely when value is explicitly cleared
+      if (obj.value.config && 'intermediate_evaluations' in obj.value.config) {
+        delete obj.value.config.intermediate_evaluations;
+      }
+    }
+  },
+);
 
 function save() {
   if (saving.value) return;

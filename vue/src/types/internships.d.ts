@@ -13,6 +13,10 @@ interface InternshipBreak {
   id?: number; // Optional ID for existing breaks
 }
 
+interface InternshipConfig {
+  intermediate_evaluations?: number | null;
+}
+
 interface Internship extends ApiObject {
   self: ApiEndpoint;
   rel_absences: ApiEndpoint;
@@ -37,6 +41,7 @@ interface Internship extends ApiObject {
   updated_by: UserTiny | null;
   tags: Tags;
   breaks: InternshipBreak[];
+  config: InternshipConfig;
   // -----
   evaluation_periods?: [number, string, string, string][];
   // -----
