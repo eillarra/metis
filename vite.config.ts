@@ -1,19 +1,43 @@
-import fs from 'fs';
+import * as fs from 'fs';
 import { resolve } from 'path';
 
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { quasar, transformAssetUrls } from '@quasar/vite-plugin';
 
-// read apps folder and create a list of entries
-const apps = fs.readdirSync(resolve(__dirname, './vue/src/apps'));
-const appsToBuild = {};
-apps.forEach((app) => {
-  appsToBuild[app] = resolve(__dirname, `./vue/src/apps/${app}/main.ts`);
-});
+// Recursively find all main.ts files under ./vue/src/apps and build entries
+function findMainEntries(dir: string, entries: Record<string, string> = {}) {
+  const files = fs.readdirSync(dir, { withFileTypes: true });
+  for (const file of files) {
+    const fullPath = resolve(dir, file.name);
+    if (file.isDirectory()) {
+      findMainEntries(fullPath, entries);
+    } else if (file.name === 'main.ts') {
+      // Generate a unique key based on the full path relative to ./vue/src/apps
+      const relPath = fullPath.replace(resolve(__dirname, './vue/src/apps') + '/', '');
+      const pathParts = relPath.split('/');
+      // Remove the 'main.ts' part from the end
+      pathParts.pop();
+      // Create a key using the folder structure
+      const entryKey = pathParts.join('-');
+      entries[entryKey] = fullPath;
+    }
+  }
+  return entries;
+}
+
+const appsToBuild = findMainEntries(resolve(__dirname, './vue/src/apps'));
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue({
+      template: { transformAssetUrls }
+    }),
+    quasar({
+      sassVariables: resolve(__dirname, './vue/src/assets/quasar-variables.scss'),
+    })
+  ],
   root: resolve('./vue/src'),
   base: '/static/vite/',
   server: {
@@ -24,6 +48,10 @@ export default defineConfig({
       usePolling: true,
       disableGlobbing: false,
     },
+    fs: {
+      allow: ['..']
+    },
+    origin: 'http://localhost:5173'
   },
   resolve: {
     extensions: ['.vue', '.ts', '.js', '.json'],
