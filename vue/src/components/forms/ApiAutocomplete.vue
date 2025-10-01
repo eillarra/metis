@@ -40,6 +40,7 @@
 import { ref, watch } from 'vue';
 
 import { api } from '@/axios';
+import { normalizeForSearch } from '@/utils/text';
 
 import { iconTableBoolTrue } from '@/icons';
 
@@ -66,12 +67,15 @@ function search(q: string, update: (arg: () => void) => void, abort: () => void)
 
   if (Array.isArray(props.dataSource)) {
     const mappedData = props.mapper(props.dataSource);
-    const queryTerms = q.toLowerCase().split(' ');
+    const queryTerms = q
+      .split(' ')
+      .map((term) => normalizeForSearch(term))
+      .filter((term) => term.length > 0);
     update(function () {
       options.value = mappedData.filter((obj) => {
         let matches = 0;
         for (const queryTerm of queryTerms) {
-          if (obj.name.toLowerCase().includes(queryTerm) || obj.caption.toLowerCase().includes(queryTerm)) {
+          if (normalizeForSearch(obj.name).includes(queryTerm) || normalizeForSearch(obj.caption).includes(queryTerm)) {
             matches++;
           }
         }

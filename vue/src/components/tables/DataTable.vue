@@ -270,6 +270,7 @@ import { Md5 } from 'ts-md5';
 
 import { notify } from '@/notify';
 import { storage } from '@/storage';
+import { normalizeForSearch } from '@/utils/text';
 
 import NoResults from '@/components/NoResults.vue';
 import RemarksDialog from '@/components/rel/RemarksDialog.vue';
@@ -377,14 +378,18 @@ const queriedRows = computed(() => {
   // we split the query search and count the matches
   // if the number of matches is equal to the number of query terms, we have a match
 
-  const queryTerms = query.value.toLowerCase().split(' ');
+  const queryTerms = query.value
+    .split(' ')
+    .map((term) => normalizeForSearch(term))
+    .filter((term) => term.length > 0);
 
   return props.rows.filter((row) => {
     let matches = 0;
 
     for (const queryTerm of queryTerms) {
       for (const column of props.queryColumns as string[]) {
-        if (row[column]?.toLowerCase().includes(queryTerm)) {
+        const columnValue = row[column];
+        if (columnValue && typeof columnValue === 'string' && normalizeForSearch(columnValue).includes(queryTerm)) {
           matches++;
           break;
         }
