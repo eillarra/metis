@@ -24,6 +24,7 @@
             </div>
             <readonly-field :label="$t('student')" :value="studentUser.name" />
             <readonly-field :label="$t('field.email')" :value="studentUser.email" />
+            <q-input v-model="studentNumber" dense :label="$t('field.student_number')" type="text" />
           </div>
         </q-tab-panel>
         <q-tab-panel name="internships"> - TODO: Show internship info </q-tab-panel>
@@ -45,7 +46,6 @@
           :label="$t('form.student.delete')"
           :disable="projectStudentsWithInternships.has(obj.id)"
         />
-        <q-space />
         <form-btn
           v-if="!obj.is_active"
           @click="makeActive(true)"
@@ -61,6 +61,15 @@
           outline
           color="ugent"
           :label="$t('form.student.make_not_active')"
+        />
+        <q-space />
+        <form-btn
+          @click="saveStudentNumber"
+          :loading="updatingStudent"
+          unelevated
+          color="primary"
+          :label="$t('form.update')"
+          :disable="studentNumber === (obj.number || '')"
         />
       </div>
     </template>
@@ -101,6 +110,8 @@ const obj = ref<Student>(props.obj.student_set.find((obj) => obj.project == proj
 const tab = ref<string>('info');
 const deletingStudent = ref<boolean>(false);
 const makingActive = ref<boolean>(false);
+const updatingStudent = ref<boolean>(false);
+const studentNumber = ref<string>(obj.value.number || '');
 
 const remarkCount = computed<number>(() => {
   if (!props.obj) return 0;
@@ -124,6 +135,29 @@ function makeActive(active: boolean) {
     })
     .finally(() => {
       makingActive.value = false;
+    });
+}
+
+function saveStudentNumber() {
+  if (updatingStudent.value) return;
+
+  updatingStudent.value = true;
+  api
+    .patch(obj.value.self, {
+      number: studentNumber.value,
+    })
+    .then(() => {
+      notify.success(t('form.student.saved'));
+      obj.value.number = studentNumber.value;
+      store.updateObj('student', studentUser.value);
+    })
+    .catch((error) => {
+      const errorMessage = error.response?.data?.detail || error.response?.data?.number?.[0] || t('form.error');
+      notify.error(errorMessage);
+      studentNumber.value = obj.value.number || '';
+    })
+    .finally(() => {
+      updatingStudent.value = false;
     });
 }
 
