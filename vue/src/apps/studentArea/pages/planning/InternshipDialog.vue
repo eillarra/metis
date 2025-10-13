@@ -105,7 +105,7 @@
                   :label="$t('place_type')"
                   :value="((obj.Place as Place).Type as PlaceType)?.name || '-'"
                 />
-                <div v-if="!education?.configuration.student_update_dates" class="row q-col-gutter-x-lg q-pl-sm">
+                <div v-if="!education?.configuration.student_can_update_dates" class="row q-col-gutter-x-lg q-pl-sm">
                   <readonly-field :label="$t('field.start_date')" :value="obj.start_date" class="col-12 col-md" />
                   <readonly-field :label="$t('field.end_date')" :value="obj.end_date" class="col-12 col-md" />
                 </div>

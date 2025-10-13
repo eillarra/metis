@@ -10,6 +10,7 @@ from metis.services.mailer.internships import (
     schedule_internship_approve_email,
     schedule_internship_approved_email,
     schedule_internship_definitive_email,
+    schedule_internship_definitive_student_email,
 )
 
 from ...permissions import IsEducationOfficeMember, ProjectNestedPermission
@@ -101,6 +102,7 @@ class InternshipViewSet(ProjectNestedModelViewSet):
                 "internship.approve": schedule_internship_approve_email,
                 "internship.approved": schedule_internship_approved_email,
                 "internship.definitive": schedule_internship_definitive_email,
+                "internship.definitive.student": schedule_internship_definitive_student_email,
             }[email_code]
         except KeyError as exc:
             raise ValidationError({"code": "Invalid email code."}) from exc

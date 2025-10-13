@@ -6,9 +6,11 @@
     <q-item v-if="['preplanning', 'concept'].includes(obj.status)">
       <q-item-section class="q-py-sm">
         <q-item-label
-          >Deze stage is <strong class="text-red">nog niet definitief</strong>. Enkel definitieve en 'goedgekeurde'
-          stages zullen zichtbaar zijn voor studenten. Het wijzigen van de status naar definitief zal een
-          aanvaardingsmail sturen naar de stageplaats beheerder(s).</q-item-label
+          >Deze stage is <strong class="text-red">nog niet definitief</strong>.
+          <span v-if="studentSeesNonApproved"
+            >Definitieve stages zullen zichtbaar zijn voor studenten, zelfs indien ze nog niet zijn goedgekeurd.</span
+          ><span>Enkel definitieve en 'goedgekeurde' stages zullen zichtbaar zijn voor studenten.</span> Het wijzigen
+          van de status naar definitief zal een aanvaardingsmail sturen naar de stageplaats beheerder(s).</q-item-label
         >
       </q-item-section>
       <q-item-section side center class="q-py-sm">
@@ -119,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
@@ -146,6 +148,10 @@ const updatingStatus = ref<boolean>(false);
 const deletingStudent = ref<boolean>(false);
 const deletingInternship = ref<boolean>(false);
 
+const studentSeesNonApproved = computed<boolean>(
+  () => education.value?.configuration.student_sees_non_approved_internships ?? false,
+);
+
 function setStatus(status: string) {
   obj.value.status = status;
 
@@ -164,6 +170,10 @@ function setStatus(status: string) {
         sendEmail('internship.approved');
       } else if (!education.value?.configuration.automatic_internship_approval && !obj.value.is_approved) {
         sendEmail('internship.approve');
+      }
+
+      if (studentSeesNonApproved.value && !obj.value.is_approved) {
+        sendEmail('internship.definitive.student');
       }
     }
   });

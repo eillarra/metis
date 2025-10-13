@@ -80,7 +80,7 @@ class AuthStudentInternshipViewSet(UpdateModelMixin, ListModelMixin, GenericView
         instance = self.get_object()
         data = request.data
 
-        if not instance.education.configuration["student_update_dates"]:
+        if not instance.education.configuration["student_can_update_dates"]:
             raise PermissionDenied("This education does not allow students to update dates")
 
         try:

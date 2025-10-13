@@ -59,6 +59,11 @@
                   :label="$t('field.hour', 9)"
                   :value="internship._tags_dict?.['hours.total'] ?? '-'"
                   class="col-12 col-md"
+                  :control-class="
+                    internship._tags_dict?.['hours.approved'] != internship._tags_dict?.['hours.total']
+                      ? 'bg-yellow-2 text-orange-8 text-weight-bold'
+                      : ''
+                  "
                 />
               </div>
               <readonly-field

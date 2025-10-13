@@ -72,8 +72,10 @@ interface EducationConfig {
   project_text_types: ProjectTextEntryType[];
   place_contact_is_staff: boolean;
   send_welcome_email: boolean;
-  student_update_dates: boolean;
   has_certificate: boolean;
+
+  student_can_update_dates: boolean;
+  student_sees_non_approved_internships: boolean;
 
   places: PlacesConfig;
   students: StudentsConfig;

@@ -103,6 +103,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         project = Project.objects.get(id=self.kwargs.get("project_id"))
         projects = Project.objects.filter(id__in=self.get_project_ids(request.user))
         student = self.get_student(request.user)
+        education_configuration = self.get_education().configuration
 
         # get internships
 
@@ -112,8 +113,13 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             status=Internship.DEFINITIVE,
         )
 
-        if not self.get_education().configuration["require_introductory_interview"]:
-            internships.filter(is_approved=True)
+        if (
+            education_configuration["require_introductory_interview"]
+            or education_configuration["student_sees_non_approved_internships"]
+        ):
+            internships = internships.filter(is_approved=False)
+        else:
+            internships = internships.filter(is_approved=True)
 
         # get questionings
 

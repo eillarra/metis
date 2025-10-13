@@ -159,10 +159,6 @@ class EducationConfig(BaseModel):
         default=False,
         description="Whether mentors are automatically assigned to internships when they are created (all from place)",
     )
-    email_remind_before: list[int] = Field(
-        default=[0, 3],
-        description="The number of days before a deadline to send email reminders",
-    )
     project_text_types: list[ProjectTextEntryType]
     send_welcome_email: bool = Field(
         default=True,
@@ -172,9 +168,19 @@ class EducationConfig(BaseModel):
         default=False,
         description="Whether an introductory interview is required before an internship can be approved by the place",
     )
-    student_update_dates: bool = Field(
+
+    student_can_update_dates: bool = Field(
         default=False,
         description="Whether students can update their internship dates",
+    )
+    student_sees_non_approved_internships: bool = Field(
+        default=False,
+        description="Whether students can see their definitive internships (even if not approved yet)",
+    )
+
+    email_remind_before: list[int] = Field(
+        default=[0, 3],
+        description="The number of days before a deadline to send email reminders",
     )
 
     places: PlacesConfig = Field(
