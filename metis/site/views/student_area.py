@@ -113,12 +113,10 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             status=Internship.DEFINITIVE,
         )
 
-        if (
+        if not (
             education_configuration["require_introductory_interview"]
             or education_configuration["student_sees_non_approved_internships"]
         ):
-            internships = internships.filter(is_approved=False)
-        else:
             internships = internships.filter(is_approved=True)
 
         # get questionings
