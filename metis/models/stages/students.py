@@ -50,6 +50,12 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        """Save student instance, padding the student number with leading zeros."""
+        if self.number and self.number.isdigit():
+            self.number = self.number.zfill(8)
+        return super().save(*args, **kwargs)
+
     @classmethod
     def update_tags(cls, student: "Student", *, type: str = "all") -> None:
         """Update tags for a student, without calling clean() on the model."""
