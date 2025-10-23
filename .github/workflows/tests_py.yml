@@ -13,25 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Poetry
-        run: |
-          curl -sSL https://install.python-poetry.org | python3 -
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-          cache: 'poetry'
 
       - name: Install dependencies
         run: |
-          poetry install --no-root --with dev
+          uv sync --group dev
 
       - name: Test with pytest
         env:
           DJANGO_ENV: test
         run: |
-          poetry run pytest --cov=metis --cov-report=xml
+          uv run pytest --cov=metis --cov-report=xml
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v3

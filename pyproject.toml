@@ -1,68 +1,70 @@
-[tool.poetry]
+[project]
 name = "metis"
-version = "1.0.0"
-description = ""
-authors = ["Eneko Illarramendi <eneko@illarra.com>"]
-license = "MIT"
-package-mode = false
+version = "1.1.0"
+description = " Digital platform for the communication, organization and evaluation of internships within the faculty of Medicine and Health Sciences."
+authors = [
+    {name = "Eneko Illarramendi", email = "eneko@illarra.com"}
+]
+license = {text = "MIT"}
+requires-python = "~=3.13.0"
+dependencies = [
+    "cryptography",
+    "django[bcrypt]",
+    "djangorestframework",
+    "django-allauth",
+    "django-compressor",
+    "django-cors-headers",
+    "django-countries",
+    "django-ical",
+    "django-libsass",
+    "django-modeltranslation",
+    "django-storages[s3]",
+    "django-vite",
+    "drf-extensions",
+    "drf-writable-nested",
+    "gevent",
+    "gunicorn",
+    "hiredis",
+    "holidays",
+    "huey",
+    "inertia-django",
+    "markdown",
+    "mysqlclient",
+    "nh3",
+    "openpyxl",
+    "pandas",
+    "phonenumbers",
+    "polars",
+    "pydantic",
+    "pyyaml",
+    "redis",
+    "requests",
+    "scipy",
+    "sentry-sdk[django]",
+    "tzdata",
+    "uritemplate",
+    "weasyprint",
+    "whitenoise",
+    "xlsxwriter",
+    # this seems to be the latest valid version for UGent S3
+    "boto3~=1.35.0",
+    "botocore~=1.35.0",
+]
 
-[tool.poetry.dependencies]
-python = "~3.13.0"
-cryptography = "*"
-django = {version = "*", extras = ["bcrypt"]}
-djangorestframework = "*"
-django-allauth = "*"
-django-compressor = "*"
-django-cors-headers = "*"
-django-countries = "*"
-django-ical = "*"
-django-libsass = "*"
-django-modeltranslation = "*"
-django-storages = {version = "*", extras = ["s3"]}
-django-vite = "*"
-drf-extensions = "*"
-drf-writable-nested = "*"
-gevent = "*"
-gunicorn = "*"
-hiredis = "*"
-holidays = "*"
-huey = "*"
-inertia-django = "*"
-markdown = "*"
-mysqlclient = "*"
-nh3 = "*"
-openpyxl = "*"
-pandas = "*"
-phonenumbers = "*"
-polars = "*"
-pydantic = "*"
-pyyaml = "*"
-redis = "*"
-requests = "*"
-scipy = "*"
-sentry-sdk = {version = "*", extras = ["django"]}
-tzdata = "*"
-uritemplate = "*"
-weasyprint = "*"
-whitenoise = "*"
-xlsxwriter = "*"
-
-# this seems to be the latest valid version for UGent S3
-boto3 = "~1.35.0"
-botocore = "~1.35.0"
-
-[tool.poetry.group.dev.dependencies]
-arrow = "*"
-django-debug-toolbar = "*"
-factory-boy = "*"
-moto = {version = "*", extras = ["s3"]}
-pytest = "*"
-pytest-cov = "*"
-pytest-django = "*"
-pytest-xdist = "*"
-responses = "*"
-ruff = "*"
-sqlalchemy = "*"
+[dependency-groups]
+dev = [
+    "arrow",
+    "django-debug-toolbar",
+    "factory-boy",
+    "moto[s3]",
+    "pytest",
+    "pytest-cov",
+    "pytest-django",
+    "pytest-xdist",
+    "responses",
+    "ruff",
+    "sqlalchemy",
+]
 
 [tool.coverage.run]
 omit = [

@@ -9,30 +9,30 @@
 
 The Metis api/website uses [Django][django] and the [Django REST Framework][drf].
 
-### Application dependencies
+### Install the dependencies
 
-The application uses [Poetry][poetry] to manage application dependencies.
+The application uses [uv][uv] to manage application dependencies.
 
 ```bash
-poetry lock && poetry update && poetry sync
+uv sync --upgrade --group dev
 ```
 
 ### Run the app in development mode
 
 ```bash
-python manage.py runserver
+./run python manage.py runserver
 ```
 
 ### Run Huey worker
 
 ```bash
-python manage.py run_huey
+./run python manage.py run_huey
 ```
 
 ### Run the tests
 
 ```bash
-pytest --cov=metis --cov-report=term
+./run pytest --cov=metis --cov-report=term
 ```
 
 ### Style guide
@@ -40,7 +40,7 @@ pytest --cov=metis --cov-report=term
 Tab size is 4 spaces. Max line length is 120. You should run `ruff` before committing any change.
 
 ```bash
-ruff format . && ruff check metis
+./run ruff format . && ./run ruff check metis
 ```
 
 ## Frontend
@@ -64,5 +64,5 @@ yarn dev
 [django]: https://www.djangoproject.com/
 [drf]: https://www.django-rest-framework.org/
 [inertia]: https://inertiajs.com/
-[poetry]: https://python-poetry.org/
+[uv]: https://docs.astral.sh/uv/
 [vue]: https://vuejs.org/

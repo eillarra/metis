@@ -8,20 +8,26 @@ FROM develop-stage AS build-stage
 RUN yarn
 RUN yarn build
 
-FROM python:3.13.7-slim AS production-stage
+FROM python:3.13.8-slim AS production-stage
 
 EXPOSE 5000
 
 RUN apt-get update && \
   apt-get install -y build-essential default-libmysqlclient-dev pkg-config weasyprint && \
   rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir poetry
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+
+ENV UV_COMPILE_BYTECODE=1
+ENV UV_LINK_MODE=copy
 
 WORKDIR /app
-COPY poetry.lock pyproject.toml /app/
-RUN poetry config virtualenvs.create false && \
-  poetry install --no-root --no-interaction --no-ansi --without dev && \
-  rm -rf $(poetry config cache-dir)
+
+COPY uv.lock pyproject.toml /app/
+RUN uv sync --locked --no-install-project --no-dev
 
 COPY . /app
+RUN uv sync --locked --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
 COPY --from=build-stage /app/vue/dist /app/vue/dist
