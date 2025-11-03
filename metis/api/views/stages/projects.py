@@ -103,6 +103,12 @@ class ProjectNestedModelViewSet(BaseModelViewSet):
         """Validate model instance."""
         try:
             Model = serializer.Meta.model
-            Model(project=self.get_project(), **serializer.validated_data).clean()
+
+            if serializer.instance:
+                instance_data = self._get_instance_data_for_validation(serializer, exclude_fields=["project"])
+                instance_data.update(serializer.validated_data)
+                Model(project=self.get_project(), **instance_data).clean()
+            else:
+                Model(project=self.get_project(), **serializer.validated_data).clean()
         except Exception as exc:
             raise ValidationError(str(exc)) from exc

@@ -64,11 +64,17 @@ class TimesheetViewSet(InternshipNestedModelViewSet):
 
         Students can only update approved timesheets if they pass the "__reapprove" flag
         """
-        if serializer.instance.is_approved and not self.request.data.get("__reapprove", False):  # type: ignore
+        reapprove = self.request.data.get("__reapprove", False)  # type: ignore
+
+        if serializer.instance.is_approved and not reapprove:  # type: ignore
             raise PermissionDenied("Cannot update approved timesheet without reapproval request")
-        else:
-            self.request.data["is_approved"] = False  # type: ignore
-            self.request.data.pop("__reapprove", None)  # type: ignore
+
+        # Remove __reapprove from request data
+        self.request.data.pop("__reapprove", None)  # type: ignore
+
+        # For validation, treat as if not approved when reapproving
+        if reapprove:
+            serializer.validated_data["is_approved"] = False
 
         self.validate(serializer)
         serializer.save(internship=self.get_internship(), is_approved=False, updated_by=self.request.user)

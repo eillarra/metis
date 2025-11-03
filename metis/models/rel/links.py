@@ -4,9 +4,7 @@ from django.db import models
 
 
 class Link(models.Model):
-    """
-    Online accounts and other links.
-    """
+    """Online accounts and other links."""
 
     WEBSITE = "website"
     LINKEDIN = "linkedin"

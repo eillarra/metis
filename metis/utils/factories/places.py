@@ -33,8 +33,6 @@ class PlaceFactory(factory.django.DjangoModelFactory):
     education = factory.SubFactory(EducationFactory)
     name = factory.Sequence(lambda n: f"Place {n}")
     code = factory.Sequence(lambda n: f"placecode{n}")
-    location = factory.SubFactory(PlaceLocationFactory)
-    type = factory.SubFactory(PlaceTypeFactory)
 
 
 class ContactFactory(factory.django.DjangoModelFactory):

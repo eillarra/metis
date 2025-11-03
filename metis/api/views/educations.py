@@ -73,7 +73,13 @@ class EducationNestedModelViewSet(BaseModelViewSet):
         """Validate model instance."""
         try:
             Model = serializer.Meta.model
-            Model(education=self.get_education(), **serializer.validated_data).clean()
+
+            if serializer.instance:
+                instance_data = self._get_instance_data_for_validation(serializer, exclude_fields=["education"])
+                instance_data.update(serializer.validated_data)
+                Model(education=self.get_education(), **instance_data).clean()
+            else:
+                Model(education=self.get_education(), **serializer.validated_data).clean()
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
 

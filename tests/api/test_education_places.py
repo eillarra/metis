@@ -55,7 +55,7 @@ class TestForAnonymous:
         return {}
 
     def _get_place_partial_update_data(self):
-        return {}
+        return {"name": "Partially updated place name"}
 
     def _get_contact_create_data(self, place):
         return {}
@@ -88,7 +88,8 @@ class TestForAnonymous:
 
     def test_partial_update_place(self, api_client, t_education, t_place):  # noqa: D102
         url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
-        response = api_client.patch(url, self._get_place_partial_update_data())
+        data = self._get_place_partial_update_data()
+        response = api_client.patch(url, data)
         assert response.status_code == self.expected_status_codes["place_update"]
 
     def test_delete_place(self, api_client, t_education):  # noqa: D102

@@ -165,10 +165,20 @@ class InternshipNestedModelViewSet(BaseModelViewSet):
         :param check_is_approved: If True, extra checks for is_approved are performed, as this cannot be updated
         """
         try:
-            data = serializer.validated_data
-            if check_is_approved:
-                data["is_approved"] = self.get_object().is_approved
             Model = serializer.Meta.model
-            Model(internship=self.get_internship(), **data).clean()
+
+            if serializer.instance:
+                instance_data = self._get_instance_data_for_validation(serializer, exclude_fields=["internship"])
+                instance_data.update(serializer.validated_data)
+
+                if check_is_approved:
+                    instance_data["is_approved"] = self.get_object().is_approved
+
+                Model(internship=self.get_internship(), **instance_data).clean()
+            else:
+                data = serializer.validated_data.copy()
+                if check_is_approved:
+                    data["is_approved"] = self.get_object().is_approved
+                Model(internship=self.get_internship(), **data).clean()
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
