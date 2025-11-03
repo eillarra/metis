@@ -14,7 +14,12 @@ from metis.services.mailer.internships import (
 )
 
 from ...permissions import IsEducationOfficeMember, ProjectNestedPermission
-from ...serializers import InternshipSerializer, MentorTinySerializer, SupervisorTinySerializer
+from ...serializers import (
+    InternshipInertiaSerializer,
+    InternshipSerializer,
+    MentorTinySerializer,
+    SupervisorTinySerializer,
+)
 from ..base import BaseModelViewSet
 from .projects import ProjectNestedModelViewSet
 
@@ -36,6 +41,12 @@ class InternshipViewSet(ProjectNestedModelViewSet):
     pagination_class = None
     permission_classes = [ProjectNestedPermission]
     serializer_class = InternshipSerializer
+
+    def get_serializer_class(self):
+        """Return appropriate serializer class based on action."""
+        if self.action == "retrieve":
+            return InternshipInertiaSerializer
+        return self.serializer_class
 
     def _check_user_id(self, request) -> int:
         user_id = request.data.get("user_id", None)

@@ -202,7 +202,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
@@ -293,9 +293,33 @@ const autoFiles = computed<AutoFile[]>(() => {
 
 const hasCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
 
+const evaluationFormDefinition = ref<EvaluationFormDefinition | null>(null);
+
+const defaultIntermediateEvaluations = computed(() => {
+  // Get the default from the evaluation form definition
+  return evaluationFormDefinition.value?.intermediate_evaluations ?? 0;
+});
+
 const evaluationLabel = computed(() => {
-  const defaultCount = obj.value.EvaluationForm?.definition?.intermediate_evaluations || 0;
+  const defaultCount = defaultIntermediateEvaluations.value;
   return `${t('form.internship.intermediate_evaluations.label')} (default: ${defaultCount})`;
+});
+
+function fetchEvaluationFormDefinition() {
+  // NOTE: This makes an extra API call to fetch the internship detail just to get the evaluation form definition.
+  // This is needed because the list endpoint doesn't include EvaluationForm to keep the payload small.
+  // Future optimization: Add a lightweight property (e.g., `default_intermediate_evaluations`) to the
+  // InternshipSerializer so we don't need this extra request.
+  api.get(props.obj.self).then((response) => {
+    const internship = response.data as Internship;
+    if (internship.EvaluationForm) {
+      evaluationFormDefinition.value = internship.EvaluationForm.definition;
+    }
+  });
+}
+
+onMounted(() => {
+  fetchEvaluationFormDefinition();
 });
 
 const filteredPeriods = computed(() => {
