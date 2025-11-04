@@ -82,11 +82,15 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         return cls.objects.get(username="metis")
 
     @classmethod
-    def create_from_name_emails(cls, name: str, emails: list[str]) -> "User":
+    def create_from_name_emails(cls, name: str, emails: list[str], register_at_ugent: bool = True) -> "User":
         """Create a user from a name and a list of emails.
 
         Handles race conditions by checking if a user already exists
         with any of the provided emails before creating a new one.
+
+        :param name: The full name of the user.
+        :param emails: List of email addresses for the user.
+        :param register_at_ugent: Whether to register emails at UGent tenant (default True).
         """
         if not emails or not all(emails):
             raise ValueError("At least one email is required")
@@ -116,8 +120,8 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
             for email in emails:
                 EmailAddress.objects.create(user=user, email=email, verified=False, primary=email == primary_email)
 
-            # register the emails on the UGent tenant
-            register_emails_at_ugent(emails)
+            if register_at_ugent:
+                register_emails_at_ugent(emails)
 
             return user
         except IntegrityError:
