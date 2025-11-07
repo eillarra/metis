@@ -406,7 +406,9 @@ export const useStore = defineStore('educationOffice', () => {
         collection = questionings.value as Questioning[];
         break;
       case 'student':
-        if (action == 'insert') {
+        if (action == 'insert' || action == 'update') {
+          // Students have nested Student objects in student_set
+          // Instead of trying to update the complex structure, just refetch
           fetchStudents();
           return;
         }
