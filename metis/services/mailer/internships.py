@@ -146,7 +146,7 @@ def schedule_internship_definitive_student_email(internship: "Internship") -> No
     """Schedule an email for a definitive internship to the student.
 
     This is only sent to a student when an internship is marked as definitive
-    and EducationConfig includes the `student_sees_definitive_internships` flag.
+    and EducationConfig includes the `student_sees_non_approved_internships` flag.
 
     :param internship: The internship to communicate about.
     """
@@ -155,7 +155,7 @@ def schedule_internship_definitive_student_email(internship: "Internship") -> No
     template_code = "internship.definitive.student"
     template = get_template(education, template_code, language=place_language)
 
-    if not education.configuration["student_sees_definitive_internships"]:
+    if not education.configuration.get("student_sees_non_approved_internships", False):
         return
 
     user = _get_recipient(internship, "student")
