@@ -71,9 +71,8 @@ def test_reregister_inactive_users_non_production(db):
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
 @mock.patch("metis.services.graph.settings.ENV", "production")
-@mock.patch("metis.services.graph.send_email_to_admins")
 @responses.activate
-def test_reregister_inactive_users_production(mock_send_email, db):
+def test_reregister_inactive_users_production(db):
     """Test that reregister_inactive_users re-registers inactive users in production."""
     # Create inactive user (>3 months since last login)
     three_months_ago = timezone.now() - timedelta(days=91)
@@ -125,9 +124,8 @@ def test_reregister_inactive_users_production(mock_send_email, db):
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
 @mock.patch("metis.services.graph.settings.ENV", "production")
-@mock.patch("metis.services.graph.send_email_to_admins")
 @responses.activate
-def test_reregister_inactive_users_never_logged_in(mock_send_email, db):
+def test_reregister_inactive_users_never_logged_in(db):
     """Test that users who never logged in with expired invitations are re-registered."""
     # Create user who never logged in and invitation expired (>180 days)
     long_ago = timezone.now() - timedelta(days=200)
@@ -175,9 +173,8 @@ def test_reregister_inactive_users_never_logged_in(mock_send_email, db):
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
 @mock.patch("metis.services.graph.settings.ENV", "production")
-@mock.patch("metis.services.graph.send_email_to_admins")
 @responses.activate
-def test_reregister_inactive_users_already_enabled(mock_send_email, db):
+def test_reregister_inactive_users_already_enabled(db):
     """Test that users already enabled in Azure AD are not re-registered."""
     # Create inactive user
     three_months_ago = timezone.now() - timedelta(days=91)

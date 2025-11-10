@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING, Optional
 
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -5,12 +6,12 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.serializers import serialize
 from django.db import models
 
-from metis.services.mailer import send_email_to_admins
-
 
 if TYPE_CHECKING:
     from metis.models.base import BaseModel
     from metis.models.users import User
+
+logger = logging.getLogger(__name__)
 
 
 class Snapshot(models.Model):
@@ -56,7 +57,11 @@ def save_snapshot(sender: type["BaseModel"], instance: models.Model, *, user: Op
     try:
         snapshot.data = serialize("json", [instance])
     except Exception as e:
-        send_email_to_admins("Snapshot Error", f"Error while serializing {type(instance).__name__} #{instance.id}: {e}")
+        logger.error(
+            f"Error while serializing snapshot: {type(instance).__name__} #{instance.pk}: {e}",
+            exc_info=True,
+            extra={"model": type(instance).__name__, "instance_id": instance.pk},
+        )
         snapshot.data = None
 
     snapshot.save()

@@ -1,4 +1,5 @@
 import datetime
+import logging
 import os
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -7,11 +8,14 @@ from allauth.socialaccount.models import SocialApp
 from django.conf import settings
 from django.utils import timezone
 
-from metis.services.mailer import clean_shared_email, send_email_to_admins
+from metis.services.mailer import clean_shared_email
 
 
 if TYPE_CHECKING:
     from metis.models.users import User
+
+
+logger = logging.getLogger(__name__)
 
 
 class GraphToken(NamedTuple):
@@ -192,7 +196,7 @@ def register_emails_at_ugent(emails: list[str]) -> None:
             for email in emails:
                 _, _, enabled = graph.register_email(email)
                 if not enabled:
-                    send_email_to_admins(f"Email disabled at UGent: {email} EOM")
+                    logger.warning(f"Email disabled at UGent: {email}", extra={"email": email})
 
     else:
         print("Emails registered only on production:", emails)
@@ -236,12 +240,13 @@ def reregister_inactive_users(user_ids: list[int]) -> None:
                     continue
 
                 graph.register_email(user.email, send_invitation=False)
-                send_email_to_admins(
-                    "User re-registered",
-                    f"User {user.email} (ID: {user.pk}) was re-registered at UGent before sending email.",
+                logger.warning(
+                    f"User re-registered at UGent: {user.email} (ID: {user.pk})",
+                    extra={"user_id": user.pk, "email": user.email},
                 )
             except (requests.HTTPError, ValueError) as e:
-                send_email_to_admins(
-                    "User re-registration failed",
-                    f"Failed to re-register {user.email} (ID: {user.pk}): {e}",
+                logger.error(
+                    f"Failed to re-register user {user.email} (ID: {user.pk}): {e}",
+                    exc_info=True,
+                    extra={"user_id": user.pk, "email": user.email},
                 )

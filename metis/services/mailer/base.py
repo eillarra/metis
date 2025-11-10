@@ -1,13 +1,15 @@
+import logging
 from typing import TYPE_CHECKING, Optional
 
-from django.conf import settings
-from django.core.mail import send_mail as django_send_mail
 from django.template import Context, Template
 from django.utils import translation
 
 
 if TYPE_CHECKING:
     from metis.models import Education, EmailTemplate, Project, User
+
+
+logger = logging.getLogger(__name__)
 
 
 def clean_shared_email(fake_email: str) -> str:
@@ -53,24 +55,12 @@ def get_template(education: "Education", code: str, language: str = "nl") -> "Em
         try:
             return EmailTemplate.objects.get(code=code, education=None, language=language)
         except EmailTemplate.DoesNotExist:
-            send_email_to_admins(f"Email template not found for {education} EOM", f"{code} - {language}")
+            logger.error(
+                f"Email template not found for education={education}, code={code}, language={language}",
+                extra={"education": str(education), "code": code, "language": language},
+            )
 
     raise ValueError(f"Email template not found for {education} - {code} - {language}")
-
-
-def send_email_to_admins(subject: str, message: str = "") -> None:
-    """Send an email to the admins.
-
-    :param subject: The subject of the email.
-    :param message: The message of the email.
-    """
-    django_send_mail(
-        subject if subject.startswith("[METIS] ") else f"[METIS] {subject}",
-        message,
-        "UGent <metis@ugent.be>",
-        settings.ADMINS,
-        fail_silently=False,
-    )
 
 
 def schedule_email(
@@ -170,5 +160,5 @@ def schedule_template_email(
         translation.activate(active_language)
 
     except Exception as exc:
-        send_email_to_admins("Email error", f"Error while sending email: {exc}")
+        logger.error(f"Error while sending email: {exc}", exc_info=True, extra={"template": template.code})
         raise exc

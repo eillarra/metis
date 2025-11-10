@@ -1,9 +1,11 @@
+import logging
 import os
 import re
 
 import sentry_sdk
 from django.core.exceptions import DisallowedHost
 from sentry_sdk.integrations.django import DjangoIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from .base import *  # noqa
@@ -59,7 +61,17 @@ sentry_sdk.init(
     dsn=os.environ.get("SENTRY_DJANGO_DSN", None),
     release=os.environ.get("GIT_REV", None),
     environment=os.environ.get("DJANGO_ENV", "production"),
-    integrations=[DjangoIntegration(), RedisIntegration()],
+    integrations=[
+        DjangoIntegration(
+            cache_spans=True,
+            middleware_spans=True,
+            signals_spans=True,
+        ),
+        RedisIntegration(),
+        LoggingIntegration(
+            sentry_logs_level=logging.WARNING,
+        ),
+    ],
     before_send=before_send,
     traces_sample_rate=0.1,
     _experiments={

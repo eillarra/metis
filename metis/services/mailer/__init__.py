@@ -4,7 +4,6 @@ from .base import (
     render_context,
     schedule_email,
     schedule_template_email,
-    send_email_to_admins,
 )
 
 
@@ -14,5 +13,4 @@ __all__ = [
     "render_context",
     "schedule_email",
     "schedule_template_email",
-    "send_email_to_admins",
 ]

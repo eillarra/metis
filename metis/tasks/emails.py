@@ -1,4 +1,5 @@
 import datetime
+import logging
 import os
 from smtplib import SMTPRecipientsRefused
 from time import sleep
@@ -13,11 +14,12 @@ from markdown import markdown
 from metis.models.emails import EmailLog
 from metis.models.stages.questionings import Questioning
 from metis.services.graph import reregister_inactive_users
-from metis.services.mailer import render_context, schedule_email, send_email_to_admins
+from metis.services.mailer import render_context, schedule_email
 from metis.utils.dates import remind_deadline
 
 
 EMAILS_PER_MINUTE = int(os.getenv("UGENT_EMAILS_PER_MINUTE", 2))
+logger = logging.getLogger(__name__)
 
 
 def extract_and_reregister_users(emails: QuerySet[EmailLog]) -> None:
@@ -68,10 +70,18 @@ def send_email() -> None:
             # set sent at as epoch 0 to prevent retrying
             email.sent_at = datetime.datetime.fromtimestamp(0, datetime.UTC)
             email.save()
-            send_email_to_admins("Email error", f"Recipient refused: {e}")
+            logger.error(
+                f"Email recipient refused: {e}",
+                exc_info=True,
+                extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
+            )
             raise e
         except Exception as e:
-            send_email_to_admins("Email error", f"Error while sending email: {e}")
+            logger.error(
+                f"Error while sending email: {e}",
+                exc_info=True,
+                extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
+            )
             raise e
 
         sleep(60 / EMAILS_PER_MINUTE)
