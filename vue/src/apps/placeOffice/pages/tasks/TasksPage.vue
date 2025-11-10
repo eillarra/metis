@@ -14,18 +14,13 @@
     />
 
     <!-- Other tasks -->
-    <other-task-box class="q-mb-lg">
-      <!-- Info sheet task - always visible -->
-      <task-item
-        icon="description"
-        title="Infofiche controleren"
-        cta="Bijwerken"
-        @click="$router.push({ name: 'infoSheet' })"
-      />
-
+    <other-task-box
+      v-if="userIsAdmin && (internshipsWithoutMentors.length || internshipsNotApproved.length)"
+      class="q-mb-lg"
+    >
       <!-- Mentors missing task - admin only -->
       <task-item
-        v-if="userIsAdmin && internshipsWithoutMentors.length"
+        v-if="internshipsWithoutMentors.length"
         icon="person_add"
         :title="$t('tasks.place.internships_missing_mentors.text', { count: internshipsWithoutMentors.length })"
         :cta="$t('tasks.place.internships_missing_mentors.btn_label')"
@@ -34,13 +29,18 @@
 
       <!-- Internships not approved task - admin only -->
       <task-item
-        v-if="userIsAdmin && internshipsNotApproved.length"
+        v-if="internshipsNotApproved.length"
         icon="pending_actions"
         :title="$t('tasks.place.internships_not_approved.text', { count: internshipsNotApproved.length })"
         :cta="$t('tasks.place.internships_not_approved.btn_label')"
         @click="$router.push({ name: 'planning' })"
       />
     </other-task-box>
+
+    <!-- No tasks message -->
+    <no-tasks
+      v-if="!activeQuestionings.length && !internshipsWithoutMentors.length && !internshipsNotApproved.length"
+    />
   </div>
 </template>
 
@@ -53,6 +53,7 @@ import { useStore } from '../../store.js';
 import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
 import OtherTaskBox from '@/components/tasks/OtherTaskBox.vue';
 import TaskItem from '@/components/tasks/TaskItem.vue';
+import NoTasks from '@/components/tasks/NoTasks.vue';
 
 const { userIsAdmin, internships, project, projectPlace, activeQuestionings, formResponses } = storeToRefs(useStore());
 

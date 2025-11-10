@@ -7,14 +7,14 @@
         :cta="getCtaForQuestioning(questioning)"
         :deadline="questioning.end_at"
         :completed="isCompleted(questioning.id)"
-        :icon="iconQuestioning"
+        :icon="questioning.type === 'project_place_information' ? iconInfoSheet : iconQuestioning"
         @click="openForm(questioning)"
       />
     </template>
 
     <q-dialog v-if="selectedQuestioning && !previewMode" v-model="dialogVisible">
       <custom-form
-        v-if="selectedQuestioning.type === 'custom_form' || selectedQuestioning.type === 'project_place_information'"
+        v-if="selectedQuestioning.type === 'custom_form'"
         v-model="responses"
         :api-endpoint="projectPlace?.rel_form_responses || ''"
         :questioning="selectedQuestioning"
@@ -31,14 +31,16 @@
 
 <script setup lang="ts">
 import { ref, computed, getCurrentInstance } from 'vue';
+import { useRouter } from 'vue-router';
 import TaskItem from './TaskItem.vue';
 import CustomForm from '@/components/custom_forms/CustomForm.vue';
 import ProjectPlaceAvailabilityForm from '@/components/custom_forms/ProjectPlaceAvailabilityForm.vue';
 import QuestioningFormTester from '@/components/custom_forms/QuestioningFormTester.vue';
-import { iconQuestioning } from '@/icons';
+import { iconInfoSheet, iconQuestioning } from '@/icons';
 
 const instance = getCurrentInstance();
 const $lang = instance?.appContext.config.globalProperties.$lang;
+const router = useRouter();
 
 const props = withDefaults(
   defineProps<{
@@ -87,6 +89,11 @@ function getCtaForQuestioning(questioning: Questioning): string | undefined {
 }
 
 function openForm(questioning: Questioning): void {
+  if (!props.previewMode && questioning.type === 'project_place_information') {
+    router.push({ name: 'infoSheet' });
+    return;
+  }
+
   selectedQuestioning.value = questioning;
   dialogVisible.value = true;
 }

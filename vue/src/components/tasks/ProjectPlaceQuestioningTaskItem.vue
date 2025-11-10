@@ -9,7 +9,7 @@
   >
     <q-dialog v-if="questioning && responses" v-model="dialogVisible">
       <custom-form
-        v-if="questioning.type == 'custom_form' || questioning.type == 'project_place_information'"
+        v-if="questioning.type == 'custom_form'"
         v-model="responses"
         :api-endpoint="projectPlace.rel_form_responses"
         :questioning="questioning"
