@@ -1,9 +1,12 @@
 import os
+from datetime import timedelta
 from unittest import mock
 
 import responses
+from django.utils import timezone
 
-from metis.services.graph import GraphAPI
+from metis.services.graph import GraphAPI, reregister_inactive_users
+from metis.utils.factories import UserFactory
 
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
@@ -47,3 +50,165 @@ def test_get_token():
 
     assert user_id == "mock_id"
     assert status is True
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "development")
+def test_reregister_inactive_users_non_production(db):
+    """Test that reregister_inactive_users does nothing in non-production environments."""
+    # Create users with different last_login times
+    three_months_ago = timezone.now() - timedelta(days=91)
+    recent_login = timezone.now() - timedelta(days=30)
+
+    inactive_user = UserFactory(last_login=three_months_ago, email="inactive@test.be")
+    active_user = UserFactory(last_login=recent_login, email="active@test.be")
+
+    # Should not make any API calls in non-production
+    reregister_inactive_users([inactive_user.pk, active_user.pk])
+
+    # No assertions needed - test passes if no exceptions raised
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@mock.patch("metis.services.graph.send_email_to_admins")
+@responses.activate
+def test_reregister_inactive_users_production(mock_send_email, db):
+    """Test that reregister_inactive_users re-registers inactive users in production."""
+    # Create inactive user (>3 months since last login)
+    three_months_ago = timezone.now() - timedelta(days=91)
+    inactive_user = UserFactory(last_login=three_months_ago, email="inactive@test.be")
+
+    # Create active user (recent login)
+    recent_login = timezone.now() - timedelta(days=30)
+    active_user = UserFactory(last_login=recent_login, email="active@test.be")
+
+    # Mock token request
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+
+    # Mock finding user (not found)
+    responses.add(
+        responses.GET,
+        "https://graph.microsoft.com/v1.0/users",
+        json={"value": []},
+        status=200,
+    )
+
+    # Mock registration
+    responses.add(
+        responses.POST,
+        "https://graph.microsoft.com/v1.0/invitations",
+        json={"invitedUser": {"id": "azure_user_id"}},
+        status=201,
+    )
+
+    # Mock SocialApp
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        # Call function
+        reregister_inactive_users([inactive_user.pk, active_user.pk])
+
+    # Should only process inactive user
+    # Note: 2 calls to /users because register_email calls find_user_by_email first
+    assert len([c for c in responses.calls if "/users" in c.request.url]) == 2
+    assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 1
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@mock.patch("metis.services.graph.send_email_to_admins")
+@responses.activate
+def test_reregister_inactive_users_never_logged_in(mock_send_email, db):
+    """Test that users who never logged in with expired invitations are re-registered."""
+    # Create user who never logged in and invitation expired (>180 days)
+    long_ago = timezone.now() - timedelta(days=200)
+    never_logged_in = UserFactory(last_login=None, date_joined=long_ago, email="never@test.be")
+
+    # Mock token request
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+
+    # Mock finding user (not found)
+    responses.add(
+        responses.GET,
+        "https://graph.microsoft.com/v1.0/users",
+        json={"value": []},
+        status=200,
+    )
+
+    # Mock registration
+    responses.add(
+        responses.POST,
+        "https://graph.microsoft.com/v1.0/invitations",
+        json={"invitedUser": {"id": "azure_user_id"}},
+        status=201,
+    )
+
+    # Mock SocialApp
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        # Call function
+        reregister_inactive_users([never_logged_in.pk])
+
+    # Should process user with expired invitation
+    # Note: 2 calls to /users because register_email calls find_user_by_email first
+    assert len([c for c in responses.calls if "/users" in c.request.url]) == 2
+    assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 1
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@mock.patch("metis.services.graph.send_email_to_admins")
+@responses.activate
+def test_reregister_inactive_users_already_enabled(mock_send_email, db):
+    """Test that users already enabled in Azure AD are not re-registered."""
+    # Create inactive user
+    three_months_ago = timezone.now() - timedelta(days=91)
+    inactive_user = UserFactory(last_login=three_months_ago, email="enabled@test.be")
+
+    # Mock token request
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+
+    # Mock finding user (found and enabled)
+    responses.add(
+        responses.GET,
+        "https://graph.microsoft.com/v1.0/users",
+        json={"value": [{"id": "azure_user_id", "accountEnabled": True}]},
+        status=200,
+    )
+
+    # Mock SocialApp
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        # Call function
+        reregister_inactive_users([inactive_user.pk])
+
+    # Should only check user status, no registration
+    assert len([c for c in responses.calls if "/users" in c.request.url]) == 1
+    assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 0

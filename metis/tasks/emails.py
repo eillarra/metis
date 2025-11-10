@@ -4,6 +4,7 @@ from smtplib import SMTPRecipientsRefused
 from time import sleep
 
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import QuerySet
 from django.utils.timezone import now
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
@@ -11,11 +12,31 @@ from markdown import markdown
 
 from metis.models.emails import EmailLog
 from metis.models.stages.questionings import Questioning
+from metis.services.graph import reregister_inactive_users
 from metis.services.mailer import render_context, schedule_email, send_email_to_admins
 from metis.utils.dates import remind_deadline
 
 
 EMAILS_PER_MINUTE = int(os.getenv("UGENT_EMAILS_PER_MINUTE", 2))
+
+
+def extract_and_reregister_users(emails: QuerySet[EmailLog]) -> None:
+    """Extract user IDs from email logs and re-register inactive users.
+
+    :param emails: List of email logs to extract user IDs from.
+    """
+    user_ids = set()
+    for email in emails:
+        for tag in email.tags:
+            if tag.startswith("user.id:"):
+                try:
+                    user_id = int(tag.split(":")[1])
+                    user_ids.add(user_id)
+                except (ValueError, IndexError):
+                    continue
+
+    if user_ids:
+        reregister_inactive_users(list(user_ids))
 
 
 @db_periodic_task(crontab(minute="*"))
@@ -26,6 +47,7 @@ def send_email() -> None:
     TODO: see what should be done here and what in the service
     """
     emails = EmailLog.objects.filter(sent_at=None).order_by("created_at")[:EMAILS_PER_MINUTE]
+    extract_and_reregister_users(emails)
 
     for email in emails:
         try:

@@ -196,3 +196,52 @@ def register_emails_at_ugent(emails: list[str]) -> None:
 
     else:
         print("Emails registered only on production:", emails)
+
+
+def reregister_inactive_users(user_ids: list[int]) -> None:
+    """Re-register users who haven't logged in for more than 3 months.
+
+    Users who are inactive may have their email deactivated by UGent and need to be re-registered.
+
+    :param user_ids: List of user IDs to check and potentially re-register.
+    """
+    if not user_ids:
+        return
+
+    from metis.models.users import User
+
+    three_months_ago = timezone.now() - datetime.timedelta(days=90)
+    users_to_reregister = User.objects.filter(id__in=user_ids, last_login__lt=three_months_ago) | User.objects.filter(
+        id__in=user_ids,
+        last_login__isnull=True,
+        date_joined__lt=timezone.now() - datetime.timedelta(days=GraphAPI.pending_invitation_expiration),
+    )
+
+    if not users_to_reregister.exists():
+        return
+
+    if settings.ENV != "production":
+        print(f"Would re-register {users_to_reregister.count()} users:", [u.email for u in users_to_reregister])
+        return
+
+    with GraphAPI() as graph:
+        for user in users_to_reregister:
+            if not user.email:
+                continue
+
+            try:
+                user_id, enabled = graph.find_user_by_email(user.email)
+
+                if user_id and enabled:
+                    continue
+
+                graph.register_email(user.email, send_invitation=False)
+                send_email_to_admins(
+                    "User re-registered",
+                    f"User {user.email} (ID: {user.pk}) was re-registered at UGent before sending email.",
+                )
+            except (requests.HTTPError, ValueError) as e:
+                send_email_to_admins(
+                    "User re-registration failed",
+                    f"Failed to re-register {user.email} (ID: {user.pk}): {e}",
+                )
