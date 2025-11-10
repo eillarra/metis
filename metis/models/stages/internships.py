@@ -908,6 +908,15 @@ class Supervisor(BaseModel):
         db_table = "metis_internship_supervisors"
         unique_together = ["internship", "user"]
 
+    def clean(self) -> None:
+        """Validate the supervisor.
+
+        - The user must be a supervisor for the project of the internship.
+        """
+        if not self.internship.project.supervisors.filter(user_id=self.user_id).exists():  # type: ignore
+            raise ValidationError("The chosen user is not a valid supervisor for the chosen project.")
+        return super().clean()
+
 
 @receiver(post_save, sender=Internship)
 def post_save_internship(sender, instance: Internship, created: bool, **kwargs) -> None:
