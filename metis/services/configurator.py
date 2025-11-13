@@ -149,7 +149,11 @@ class EducationConfig(BaseModel):
 
     allow_different_blocks_per_user_in_project: bool = Field(
         default=True,
-        description="Whether a user can be in different Blocks for the same Project",
+        description=(
+            "Whether a user can be in different Blocks for the same Project. "
+            "When True, the same user can have multiple Student records for one project (one per block). "
+            "The Student model has unique_together constraint on (user, project, block)."
+        ),
     )
     automatic_internship_approval: bool = Field(
         default=True,

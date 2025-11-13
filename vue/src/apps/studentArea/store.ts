@@ -22,6 +22,8 @@ export const useStore = defineStore('studentArea', () => {
   });
 
   const student = computed<Student | undefined>(() => {
+    // If user has multiple blocks for the same project, return the first one by block position
+    // Backend already orders students by block__position
     return students.value.find((s) => s.Project?.id === project.value?.id) ?? undefined;
   });
 

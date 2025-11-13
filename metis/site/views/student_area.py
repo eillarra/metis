@@ -92,17 +92,11 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
-    def get_student(self, user) -> "Student":
-        """Get the student."""
-        if not hasattr(self, "student"):
-            self.student = self.get_student_set(user).get(project_id=self.kwargs.get("project_id"))
-        return self.student
-
     def get_props(self, request, *args, **kwargs):
         """Get the props for the Vue app."""
-        project = Project.objects.get(id=self.kwargs.get("project_id"))
+        project_id = self.kwargs.get("project_id")
+        project = Project.objects.get(id=project_id)
         projects = Project.objects.filter(id__in=self.get_project_ids(request.user))
-        student = self.get_student(request.user)
         education_configuration = self.get_education().configuration
 
         # get internships
@@ -120,17 +114,28 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             internships = internships.filter(is_approved=True)
 
         # get questionings
+        # If user has multiple blocks, get questionings for all their blocks
 
         questioning_target_groups = ["students"]
 
         if internships.exists():
             questioning_target_groups.append("students_with_internship")
 
+        user_blocks = (
+            self.get_student_set(request.user)
+            .filter(project_id=self.kwargs.get("project_id"))
+            .values_list("block_id", flat=True)
+        )
+
         questionings = project.questionings.filter(  # type: ignore
-            target_group__in=questioning_target_groups, period__program_internship__block=student.block
+            target_group__in=questioning_target_groups, period__program_internship__block_id__in=user_blocks
         )
 
         # props
+
+        # Get student records for this user in the current project
+        # Used for both serialization and internship history lookup
+        current_project_students = self.get_student_set(request.user).filter(project_id=project_id)
 
         base = {
             "user": AuthUserSerializer(request.user, context={"request": request}).data,
@@ -140,16 +145,38 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             "project": ProjectTinySerializer(project, context={"request": request}).data,
             "project_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,
             "project_document_types": DocumentTypeSerializer(project.document_types, many=True).data,  # type: ignore
+            # Only send students for projects the user has access to, ordered by block position for consistency
             "students": AuthStudentSerializer(
-                self.get_student_set(request.user), many=True, context={"request": request}
+                self.get_student_set(request.user)
+                .filter(project_id__in=self.get_project_ids(request.user))
+                .order_by("project_id", "block__position"),
+                many=True,
+                context={"request": request},
             ).data,
             "internships": InternshipFullInertiaSerializer(internships, many=True, context={"request": request}).data,
             "questionings": QuestioningTinySerializer(questionings, many=True, context={"request": request}).data,
-            # check if this can replace "internships" in the future, to provide better info
-            "internship_history": InternshipHistorySerializer(
-                student.get_internship_history(definitive_only=True), many=True, context={"request": request}
-            ).data,
         }
+
+        # Get internship history based on track
+        if current_project_students.exists():
+            student_track = current_project_students.first().track
+
+            if student_track:
+                internship_history = Internship.objects.filter(
+                    student__user=request.user, student__track=student_track, status=Internship.DEFINITIVE
+                ).order_by("start_date")
+            else:
+                internship_history = Internship.objects.filter(
+                    student__user=request.user,
+                    student__project__education=self.get_education(),
+                    status=Internship.DEFINITIVE,
+                ).order_by("start_date")
+        else:
+            internship_history = Internship.objects.none()
+
+        base["internship_history"] = InternshipHistorySerializer(
+            internship_history, many=True, context={"request": request}
+        ).data
 
         # --------------
         # PROVISIONAL
@@ -174,7 +201,6 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
 
         temp_props = {
             "academic_year": project.academic_year,
-            "student": AuthStudentSerializer(student, context={"request": request}).data,
             "required_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,
             "place_ids": place_ids,
             "discipline_ids": discipline_ids,
