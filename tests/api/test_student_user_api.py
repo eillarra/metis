@@ -7,7 +7,6 @@ from metis.models import Contact, Internship, Place
 from metis.utils.factories import ContactFactory, InternshipFactory, PlaceFactory, StudentFactory, UserFactory
 
 
-@pytest.mark.django_db
 @pytest.fixture
 def internship(t_project):  # noqa: D103
     student = StudentFactory.create(project=t_project)
@@ -24,14 +23,12 @@ def internship(t_project):  # noqa: D103
     return internship
 
 
-@pytest.mark.django_db
 @pytest.fixture
 def existing_place(t_project):  # noqa: D103
     """Create an existing place for testing place + mentor selection scenarios."""
     return PlaceFactory.create(education=t_project.education)
 
 
-@pytest.mark.django_db
 @pytest.fixture
 def existing_contact(existing_place):  # noqa: D103
     """Create an existing contact/mentor for testing."""
