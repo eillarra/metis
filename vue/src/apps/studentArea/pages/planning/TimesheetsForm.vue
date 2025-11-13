@@ -70,9 +70,10 @@
         <div v-if="internshipTimesheetForm" class="q-mt-xl">
           <custom-form-dos v-model="obj.data" :form-definition="internshipTimesheetForm" class="q-mt-md" />
         </div>
-        <q-btn
-          unelevated
+        <form-btn
           @click="createOrUpdateTimesheet"
+          :loading="submitting"
+          unelevated
           color="ugent"
           :label="obj.self ? $t('form.update') : $t('form.create')"
           :disable="
@@ -112,6 +113,7 @@ import { formatDate } from '@/utils/dates';
 import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 const props = defineProps<{
   internship: Internship;
@@ -131,6 +133,7 @@ const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
 
 const timesheets = ref<Timesheet[]>([]);
 const date = ref<string | null>(null);
+const submitting = ref(false);
 const obj = ref({
   id: null as number | null,
   self: null as ApiEndpoint | null,
@@ -191,6 +194,8 @@ function fetchTimesheets() {
 }
 
 function createTimesheet() {
+  submitting.value = true;
+
   api
     .post(props.internship.rel_timesheets, {
       date: date.value,
@@ -204,11 +209,16 @@ function createTimesheet() {
       timesheets.value.push(response.data);
       obj.value = response.data;
       notify.success(t('form.timesheet.create.success'));
+    })
+    .finally(() => {
+      submitting.value = false;
     });
 }
 
 function updateTimesheet() {
   if (!obj.value.self) return;
+
+  submitting.value = true;
 
   const updatedData = {
     date: obj.value.date as string,
@@ -225,13 +235,18 @@ function updateTimesheet() {
     updatedData.__reapprove = true;
   }
 
-  api.put(obj.value.self, updatedData).then((response) => {
-    const index = timesheets.value.findIndex((timesheet) => timesheet.id == obj.value.id);
-    timesheets.value[index] = response.data;
-    obj.value = response.data;
-    requestNewApproval.value = false;
-    notify.success(t('form.timesheet.saved'));
-  });
+  api
+    .put(obj.value.self, updatedData)
+    .then((response) => {
+      const index = timesheets.value.findIndex((timesheet) => timesheet.id == obj.value.id);
+      timesheets.value[index] = response.data;
+      obj.value = response.data;
+      requestNewApproval.value = false;
+      notify.success(t('form.timesheet.saved'));
+    })
+    .finally(() => {
+      submitting.value = false;
+    });
 }
 
 function createOrUpdateTimesheet() {
