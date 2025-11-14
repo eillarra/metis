@@ -4,7 +4,7 @@ import pytest
 
 from metis.models import Student
 from metis.site.views.student_area import StudentAreaView
-from metis.utils.factories import StudentFactory, UserFactory
+from tests._factories import StudentFactory, UserFactory
 
 
 @pytest.fixture

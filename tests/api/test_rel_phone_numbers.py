@@ -5,7 +5,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 
 from metis.models.rel.phone_numbers import PhoneNumber
-from metis.utils.factories import ContactFactory
+from tests._factories import ContactFactory
 
 
 @pytest.fixture

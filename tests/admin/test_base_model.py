@@ -4,7 +4,7 @@ from django.http import HttpRequest
 
 from metis.admin.educations import FacultyAdmin
 from metis.models.educations import Faculty
-from metis.utils.factories import AdminFactory, FacultyFactory
+from tests._factories import AdminFactory, FacultyFactory
 
 
 @pytest.fixture

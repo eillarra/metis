@@ -4,7 +4,7 @@ import pytest
 from django.urls import reverse
 
 from metis.models import Contact, Internship, Place
-from metis.utils.factories import ContactFactory, InternshipFactory, PlaceFactory, StudentFactory, UserFactory
+from tests._factories import ContactFactory, InternshipFactory, PlaceFactory, StudentFactory, UserFactory
 
 
 @pytest.fixture

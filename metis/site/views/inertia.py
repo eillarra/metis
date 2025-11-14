@@ -41,9 +41,10 @@ def render_inertia(request, vue_entry_point: str, *, props: dict | None = None, 
 
 
 class InertiaView(View):
-    """Base class for Inertia views.
+    """Base class for Inertia.js views.
 
-    It provides a way to render Vue components with Inertia and pass props to them.
+    Note: Inertia responses must never be cached due to dynamic CSRF tokens,
+    partial reload handling, and version-based cache busting.
     """
 
     page_title: str | None = None

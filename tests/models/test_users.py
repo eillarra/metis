@@ -7,7 +7,7 @@ from allauth.account.models import EmailAddress
 
 from metis.models import User
 from metis.models.users import find_user_by_email
-from metis.utils.factories import UserFactory
+from tests._factories import UserFactory
 
 
 @pytest.mark.django_db

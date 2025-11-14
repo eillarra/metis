@@ -6,7 +6,7 @@ import responses
 from django.utils import timezone
 
 from metis.services.graph import GraphAPI, reregister_inactive_users
-from metis.utils.factories import UserFactory
+from tests._factories import UserFactory
 
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})

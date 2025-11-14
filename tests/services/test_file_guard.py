@@ -1,8 +1,8 @@
 import pytest
 
 from metis.services.file_guard import check_file_access
-from metis.utils.factories import ContactFactory, StudentFactory
-from metis.utils.factories.rel import FileFactory
+from tests._factories import ContactFactory, StudentFactory
+from tests._factories.rel import FileFactory
 
 
 @pytest.fixture

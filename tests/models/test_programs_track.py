@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from metis.utils.factories import ProgramFactory, TrackFactory
+from tests._factories import ProgramFactory, TrackFactory
 
 
 @pytest.mark.django_db

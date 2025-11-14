@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from metis.utils.factories import EducationFactory
+from tests._factories import EducationFactory
 
 
 @pytest.mark.django_db

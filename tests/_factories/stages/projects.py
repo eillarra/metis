@@ -13,7 +13,7 @@ class ProjectFactory(factory.django.DjangoModelFactory):
         model = Project
 
     education = factory.SubFactory(EducationFactory)
-    program = factory.SubFactory("metis.utils.factories.ProgramFactory")
+    program = factory.SubFactory("tests._factories.ProgramFactory")
     name = factory.Sequence(lambda n: f"Project{n}")
 
 

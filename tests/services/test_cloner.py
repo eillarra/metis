@@ -2,7 +2,7 @@ import pytest
 
 from metis.models import ProgramInternship
 from metis.services.cloner import clone_project
-from metis.utils.factories import (
+from tests._factories import (
     DisciplineFactory,
     PeriodFactory,
     ProgramBlockFactory,

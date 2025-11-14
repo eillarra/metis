@@ -6,7 +6,7 @@ from metis.models.stages.constraints import (
     get_disciplines_from_constraints,
     validate_discipline_constraints,
 )
-from metis.utils.factories import DisciplineFactory, ProgramFactory, TrackFactory
+from tests._factories import DisciplineFactory, ProgramFactory, TrackFactory
 
 
 @pytest.fixture

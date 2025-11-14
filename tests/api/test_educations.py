@@ -3,7 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import EducationFactory, PlaceFactory, ProjectFactory, ProjectPlaceFactory, StudentFactory
+from tests._factories import EducationFactory, PlaceFactory, ProjectFactory, ProjectPlaceFactory, StudentFactory
 
 
 @pytest.mark.api

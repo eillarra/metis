@@ -1,8 +1,8 @@
 import pytest
 
 from metis.services.form_builder.tops import validate_tops_form_response
-from metis.utils.factories import PlaceFactory, ProjectFactory, ProjectPlaceFactory
-from metis.utils.factories.rel import AddressFactory
+from tests._factories import PlaceFactory, ProjectFactory, ProjectPlaceFactory
+from tests._factories.rel import AddressFactory
 
 
 @pytest.fixture

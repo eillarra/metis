@@ -3,7 +3,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from metis.models import Education, EmailTemplate, Place, Project, ProjectPlace, User
-from metis.utils.factories import (
+from tests._factories import (
     ContactFactory,
     EducationFactory,
     EmailTemplateFactory,
@@ -17,8 +17,8 @@ from metis.utils.factories import (
     StudentFactory,
     UserFactory,
 )
-from metis.utils.fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
-from metis.utils.fixtures.programs import create_audiology_program
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
+from tests._fixtures.programs import create_audiology_program
 
 
 @pytest.fixture()

@@ -2,7 +2,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from metis.models.stages.certificates import CertificateData
-from metis.utils.factories import InternshipFactory, MentorFactory, StudentFactory
+from tests._factories import InternshipFactory, MentorFactory, StudentFactory
 
 
 @pytest.fixture

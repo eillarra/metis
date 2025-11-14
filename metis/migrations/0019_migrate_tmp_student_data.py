@@ -2,7 +2,7 @@
 
 from django.db import migrations
 
-from metis.utils.fixtures.forms.students import get_audiologo_student_form
+from tests._fixtures.forms.students import get_audiologo_student_form
 
 
 def tmp_data_to_form_response(tmp_data) -> dict:

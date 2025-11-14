@@ -6,7 +6,7 @@ from metis.services.form_builder.evaluations import (
     validate_evaluation_form_definition,
     validate_evaluation_form_response,
 )
-from metis.utils.fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
 
 
 def map_score(score: int | float) -> str:

@@ -1,7 +1,7 @@
 import pytest
 from django.utils import timezone
 
-from metis.utils.factories import ProgramFactory
+from tests._factories import ProgramFactory
 
 
 @pytest.mark.django_db

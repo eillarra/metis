@@ -3,8 +3,8 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import ContactFactory, InternshipFactory, MentorFactory, StudentFactory
-from metis.utils.fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
+from tests._factories import ContactFactory, InternshipFactory, MentorFactory, StudentFactory
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
 
 
 @pytest.fixture

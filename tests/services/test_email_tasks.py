@@ -2,7 +2,7 @@ from unittest import mock
 
 from metis.models.emails import EmailLog
 from metis.tasks.emails import extract_and_reregister_users
-from metis.utils.factories import UserFactory
+from tests._factories import UserFactory
 
 
 @mock.patch("metis.tasks.emails.reregister_inactive_users")

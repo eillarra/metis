@@ -1,7 +1,7 @@
 import pytest
 
 from metis.services.form_builder.custom_forms import validate_form_definition, validate_form_response
-from metis.utils.fixtures.forms import get_audiology_place_form, get_logopedics_place_form
+from tests._fixtures.forms import get_audiology_place_form, get_logopedics_place_form
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 import pytest
 
 from metis.models import Link
-from metis.utils.factories import PlaceFactory, PlaceTypeFactory
+from tests._factories import PlaceFactory, PlaceTypeFactory
 
 
 @pytest.fixture

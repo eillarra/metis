@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from metis.models.stages.internships import InternshipDatePeriod
-from metis.utils.factories import (
+from tests._factories import (
     InternshipFactory,
     PeriodFactory,
     PlaceFactory,
@@ -13,7 +13,7 @@ from metis.utils.factories import (
     ProjectPlaceFactory,
     StudentFactory,
 )
-from metis.utils.fixtures.programs import create_audiology_program
+from tests._fixtures.programs import create_audiology_program
 
 
 @pytest.fixture

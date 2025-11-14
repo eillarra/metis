@@ -1,6 +1,6 @@
 import factory
 
-from metis.utils.fixtures.programs.config import get_basic_education_config
+from tests._fixtures.programs.config import get_basic_education_config
 
 
 class FacultyFactory(factory.django.DjangoModelFactory):

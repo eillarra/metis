@@ -2,8 +2,8 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from metis.models.stages import Evaluation
-from metis.utils.factories import InternshipFactory, StudentFactory
-from metis.utils.fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
+from tests._factories import InternshipFactory, StudentFactory
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
 
 
 @pytest.mark.django_db

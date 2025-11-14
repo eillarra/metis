@@ -3,7 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.utils.factories import EmailLogFactory
+from tests._factories import EmailLogFactory
 
 
 @pytest.fixture
