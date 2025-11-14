@@ -831,13 +831,24 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
 
         return Counter(self.get_covered_disciplines().values_list("id", flat=True))
 
-    def get_evaluation_periods(self, evaluation_form: "EvaluationForm") -> list[EvaluationPeriod]:
-        """Get the evaluation periods for the internship."""
+    def get_intermediate_evaluations_count(self, evaluation_form: "EvaluationForm") -> int:
+        """Get the number of intermediate evaluations for the internship.
+
+        Checks the custom configuration first, falls back to form default.
+
+        :param evaluation_form: The evaluation form to get the default count from.
+        :returns: The number of intermediate evaluations.
+        """
         intermediate_evaluations = self.configuration.intermediate_evaluations
 
         if intermediate_evaluations is None:
             intermediate_evaluations = evaluation_form.definition["intermediate_evaluations"]
 
+        return intermediate_evaluations
+
+    def get_evaluation_periods(self, evaluation_form: "EvaluationForm") -> list[EvaluationPeriod]:
+        """Get the evaluation periods for the internship."""
+        intermediate_evaluations = self.get_intermediate_evaluations_count(evaluation_form)
         return get_evaluation_periods(self.start_date, self.end_date, intermediate_evaluations, self.breaks)
 
     def get_total_minutes(self, *, approved_only: bool = False) -> int:

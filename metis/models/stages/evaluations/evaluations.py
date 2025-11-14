@@ -41,7 +41,7 @@ class Evaluation(RemarksMixin, SignaturesMixin, BaseModel):
             raise ValidationError("Cannot modify an approved evaluation.")
         if self.is_self_evaluation and not self.form.has_self_evaluations:
             raise ValidationError("This form does not support self evaluations.")
-        if self.intermediate > self.form.definition["intermediate_evaluations"]:
+        if self.intermediate > self.internship.get_intermediate_evaluations_count(self.form):
             raise ValidationError("Intermediate evaluation number is too high.")
         self.data = self.form.clean_response_data(self.data)
         return super().clean()
