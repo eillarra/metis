@@ -110,6 +110,17 @@ class TestForAnonymous:
 class TestForAuthenticated(TestForAnonymous):
     """Tests for authenticated users."""
 
+    # Random authenticated users (not supervisors, not place contacts) cannot see internships
+    # They get 403 FORBIDDEN for write operations (has_permission check) and 404 for actions
+    expected_status_codes: dict[str, status] = {
+        "internship_list": status.FORBIDDEN,
+        "internship_create": status.FORBIDDEN,
+        "internship_update": status.FORBIDDEN,  # Permission check happens first
+        "internship_delete": status.FORBIDDEN,
+        "internship_create_mentor": status.NOT_FOUND,  # Custom permission, so queryset filter applies
+        "internship_delete_mentor": status.NOT_FOUND,
+    }
+
     @pytest.fixture(autouse=True)
     def setup(self, api_client, t_random_user):  # noqa: D102
         api_client.force_authenticate(user=t_random_user)
@@ -240,10 +251,10 @@ class TestForProjectSupervisor(TestForAuthenticated):
     expected_status_codes = {
         "internship_list": status.OK,
         "internship_create": status.FORBIDDEN,
-        "internship_update": status.FORBIDDEN,
+        "internship_update": status.FORBIDDEN,  # Permission check happens before queryset filtering
         "internship_delete": status.FORBIDDEN,
-        "internship_create_mentor": status.FORBIDDEN,
-        "internship_delete_mentor": status.FORBIDDEN,
+        "internship_create_mentor": status.NOT_FOUND,  # 404 because internship is not in their filtered queryset
+        "internship_delete_mentor": status.NOT_FOUND,
     }
 
     @pytest.fixture(autouse=True)
@@ -256,7 +267,85 @@ class TestForProjectSupervisor(TestForAuthenticated):
 
         config_data = {"config": {"intermediate_evaluations": 3}}
         response = api_client.patch(url, config_data, format="json")
+        # 403 because permission check happens before queryset filtering for write operations
         assert response.status_code == status.FORBIDDEN
+
+    def test_supervisor_only_sees_supervised_internships(self, api_client, t_education, t_project, t_supervisor_user):
+        """Test that supervisors only see internships where they are assigned as supervisor."""
+        from tests._factories import InternshipFactory, StudentFactory, SupervisorFactory
+
+        # Create 3 internships in the same project
+        student1 = StudentFactory.create(project=t_project)
+        student2 = StudentFactory.create(project=t_project)
+        student3 = StudentFactory.create(project=t_project)
+
+        period = t_project.periods.first()
+        project_place = t_project.place_set.first()
+        discipline = period.program_internship.get_available_disciplines().first()
+
+        internship1 = InternshipFactory.create(
+            project=t_project, period=period, project_place=project_place, student=student1, discipline=discipline
+        )
+        internship2 = InternshipFactory.create(
+            project=t_project, period=period, project_place=project_place, student=student2, discipline=discipline
+        )
+        internship3 = InternshipFactory.create(
+            project=t_project, period=period, project_place=project_place, student=student3, discipline=discipline
+        )
+
+        # Assign supervisor to only 2 of the 3 internships
+        SupervisorFactory.create(internship=internship1, user=t_supervisor_user)
+        SupervisorFactory.create(internship=internship2, user=t_supervisor_user)
+        # internship3 has no supervisor assigned
+
+        # Test: supervisor should only see 2 internships
+        url = reverse("v1:project-internship-list", args=[t_education.id, t_project.id])
+        response = api_client.get(url)
+        assert response.status_code == status.OK
+        assert len(response.data) == 2
+        internship_ids = {i["id"] for i in response.data}
+        assert internship1.id in internship_ids
+        assert internship2.id in internship_ids
+        assert internship3.id not in internship_ids
+
+    def test_supervisor_can_retrieve_supervised_internship(self, api_client, t_education, t_project, t_supervisor_user):
+        """Test that supervisors can retrieve details of their supervised internships."""
+        from tests._factories import InternshipFactory, StudentFactory, SupervisorFactory
+
+        student = StudentFactory.create(project=t_project)
+        period = t_project.periods.first()
+        project_place = t_project.place_set.first()
+        discipline = period.program_internship.get_available_disciplines().first()
+
+        internship = InternshipFactory.create(
+            project=t_project, period=period, project_place=project_place, student=student, discipline=discipline
+        )
+        SupervisorFactory.create(internship=internship, user=t_supervisor_user)
+
+        url = reverse("v1:project-internship-detail", args=[t_education.id, t_project.id, internship.id])
+        response = api_client.get(url)
+        assert response.status_code == status.OK
+        assert response.data["id"] == internship.id
+
+    def test_supervisor_cannot_retrieve_non_supervised_internship(
+        self, api_client, t_education, t_project, t_supervisor_user
+    ):
+        """Test that supervisors cannot retrieve details of internships they don't supervise."""
+        from tests._factories import InternshipFactory, StudentFactory
+
+        student = StudentFactory.create(project=t_project)
+        period = t_project.periods.first()
+        project_place = t_project.place_set.first()
+        discipline = period.program_internship.get_available_disciplines().first()
+
+        internship = InternshipFactory.create(
+            project=t_project, period=period, project_place=project_place, student=student, discipline=discipline
+        )
+        # No supervisor assigned to this internship
+
+        url = reverse("v1:project-internship-detail", args=[t_education.id, t_project.id, internship.id])
+        response = api_client.get(url)
+        assert response.status_code == status.NOT_FOUND
 
 
 class TestForPlaceAdmin(TestForAuthenticated):

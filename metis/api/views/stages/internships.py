@@ -42,6 +42,36 @@ class InternshipViewSet(ProjectNestedModelViewSet):
     permission_classes = [ProjectNestedPermission]
     serializer_class = InternshipSerializer
 
+    def get_queryset(self):
+        """Get queryset for internships.
+
+        Returns internships that the user can access:
+        - Education office members: all internships for the project
+        - Project supervisors: only internships where they are assigned as a supervisor
+        - Place admins/contacts: only internships for places they can manage
+        """
+        from django.db.models import Q
+
+        queryset = super().get_queryset()
+
+        # Education office members see all internships
+        if self.get_project().education.can_be_managed_by(self.request.user):
+            return queryset
+
+        # Build filter conditions
+        filters = Q()
+
+        # Project supervisors see internships they supervise
+        if self.get_project().supervisors.filter(user=self.request.user).exists():
+            filters |= Q(supervisors__user=self.request.user)
+
+        # Place contacts/admins see internships for their places
+        place_ids = self.request.user.contact_set.values_list("place_id", flat=True)
+        if place_ids.exists():
+            filters |= Q(project_place__place_id__in=place_ids)
+
+        return queryset.filter(filters).distinct() if filters else queryset.none()
+
     def get_serializer_class(self):
         """Return appropriate serializer class based on action."""
         if self.action == "retrieve":

@@ -32,3 +32,13 @@ class MentorFactory(factory.django.DjangoModelFactory):
 
     internship = factory.SubFactory(InternshipFactory)
     user = factory.SubFactory(UserFactory)
+
+
+class SupervisorFactory(factory.django.DjangoModelFactory):
+    """Factory for Supervisor model."""
+
+    class Meta:  # noqa: D106
+        model = "metis.Supervisor"
+
+    internship = factory.SubFactory(InternshipFactory)
+    user = factory.SubFactory(UserFactory)
