@@ -5,6 +5,7 @@
     :query-columns="queryColumns"
     :hidden-columns="hiddenColumns"
     :form-component="EmailTemplateDialog"
+    :loading="loading"
     sort-by="name"
     open-dialog
   />
@@ -21,6 +22,7 @@ const { t } = useI18n();
 
 const props = defineProps<{
   emailTemplates: EmailTemplate[];
+  loading?: boolean;
 }>();
 
 const queryColumns = ['code', 'subject', 'description'];

@@ -5,6 +5,7 @@
     :query-columns="queryColumns"
     :form-component="ContactForm"
     :create-form-component="ContactCreateForm"
+    :loading="isLoading"
     sort-by="name"
   />
 </template>
@@ -24,7 +25,7 @@ import ContactForm from './ContactForm.vue';
 
 const { t } = useI18n();
 const store = useStore();
-const { education } = storeToRefs(store);
+const { education, isLoading } = storeToRefs(store);
 
 const props = defineProps<{
   contacts: Contact[];

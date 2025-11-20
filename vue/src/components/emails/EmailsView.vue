@@ -3,6 +3,7 @@
     :columns="columns"
     :rows="rows"
     :query-columns="queryColumns"
+    :loading="loading"
     sort-by="-sent_at"
     :form-component="EmailDialog"
     open-dialog
@@ -25,6 +26,7 @@ const props = defineProps<{
   emails: Email[];
   tags?: string[];
   inDialog?: boolean;
+  loading?: boolean;
 }>();
 
 const queryColumns = ['sent_to', 'subject', 'type'];

@@ -17,6 +17,7 @@ export const useStore = defineStore('supervisorArea', () => {
   const supervisors = ref<ProjectSupervisor[]>([]);
 
   const selectedProjectId = ref<number | null>(null);
+  const isLoading = ref<boolean>(false);
 
   const programInternshipMap = computed<Map<number, ProgramInternship>>(() => {
     if (!programs.value) {
@@ -217,9 +218,11 @@ export const useStore = defineStore('supervisorArea', () => {
   });
 
   async function init() {
+    isLoading.value = true;
     await fetchStudents();
     await fetchProjectPlaces();
     await fetchInternships();
+    isLoading.value = false;
   }
 
   async function fetchInternships() {
@@ -288,6 +291,11 @@ export const useStore = defineStore('supervisorArea', () => {
 
     const selectedProjectStorageKey = `metis.${education.value.code}.selectedProjectId`;
     selectedProjectId.value = storage.get(selectedProjectStorageKey) || djangoProjects[0]?.id || null;
+
+    // Call init() on initial load to fetch data for the selected project
+    if (selectedProjectId.value) {
+      init();
+    }
   }
 
   watch(selectedProjectId, (val, oldVal) => {
@@ -305,6 +313,7 @@ export const useStore = defineStore('supervisorArea', () => {
     setData,
     education,
     internships,
+    isLoading,
     programs,
     projects,
     project,

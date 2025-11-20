@@ -116,6 +116,12 @@ $in-table-dense-field-height: 28px;
       v-model:selected="selected"
       @row-click="onRowClick"
     >
+      <template #loading>
+        <div class="flex items-center">
+          <q-spinner color="grey-6" size="48px" />
+          <span class="q-ml-sm text-grey-6">{{ $t('loading') }}...</span>
+        </div>
+      </template>
       <template #no-data>
         <no-results v-if="!loading" />
       </template>

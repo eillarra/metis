@@ -6,6 +6,7 @@
     :hidden-columns="hiddenColumns"
     :form-component="PlaceDialog"
     :create-form-component="ProjectPlaceCreateForm"
+    :loading="isLoading"
     sort-by="name"
     open-dialog
   />
@@ -14,12 +15,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { storeToRefs } from 'pinia';
 
 import DataTable from '@/components/tables/DataTable.vue';
 import PlaceDialog from './PlaceDialog.vue';
 import ProjectPlaceCreateForm from './ProjectPlaceCreateForm.vue';
+import { useStore } from '../../store.js';
 
 const { t } = useI18n();
+const { isLoading } = storeToRefs(useStore());
 
 const props = defineProps<{
   projectPlaces: ProjectPlace[];

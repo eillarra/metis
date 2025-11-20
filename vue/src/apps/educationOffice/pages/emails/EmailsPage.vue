@@ -2,7 +2,7 @@
   <div class="row q-col-gutter-sm q-mb-lg">
     <h3 class="text-ugent col-12 col-md-3 q-mb-none">{{ $t('field.email', 9) }}</h3>
   </div>
-  <emails-view :emails="emails" />
+  <emails-view :emails="emails" :loading="isLoading" />
 </template>
 
 <script setup lang="ts">
@@ -14,7 +14,7 @@ import EmailsView from '@/components/emails/EmailsView.vue';
 
 const store = useStore();
 
-const { emails } = storeToRefs(store);
+const { emails, isLoading } = storeToRefs(store);
 
 store.fetchEmails();
 </script>

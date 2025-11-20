@@ -4,6 +4,7 @@
     :rows="rows"
     :query-columns="queryColumns"
     :form-component="InternshipDialog"
+    :loading="isLoading"
     sort-by="start_date"
     open-dialog
   />
@@ -12,13 +13,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { storeToRefs } from 'pinia';
 
 import { getEvaluationSteps } from '@/utils/evaluations';
 
 import DataTable from '@/components/tables/DataTable.vue';
 import InternshipDialog from './InternshipDialog.vue';
+import { useStore } from '../../store.js';
 
 const { t } = useI18n();
+const { isLoading } = storeToRefs(useStore());
 
 const props = defineProps<{
   internships: Internship[];

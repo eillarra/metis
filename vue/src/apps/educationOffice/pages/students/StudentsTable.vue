@@ -5,6 +5,7 @@
     :query-columns="queryColumns"
     :form-component="StudentForm"
     :create-form-component="StudentCreateForm"
+    :loading="isLoading"
     sort-by="name"
   />
 </template>
@@ -23,7 +24,7 @@ import StudentCreateForm from './StudentCreateForm.vue';
 import StudentForm from './StudentForm.vue';
 
 const { t } = useI18n();
-const { project } = storeToRefs(useStore());
+const { project, isLoading } = storeToRefs(useStore());
 
 const props = defineProps<{
   students: StudentUser[];

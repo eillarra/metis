@@ -3,6 +3,7 @@
     :columns="columns"
     :rows="rows"
     :form-component="QuestioningDialog"
+    :loading="loading"
     sort-by="-start_at"
     hide-toolbar
     open-dialog
@@ -22,6 +23,7 @@ const { t, locale } = useI18n();
 
 const props = defineProps<{
   questionings: Questioning[];
+  loading?: boolean;
 }>();
 
 const columns = [
