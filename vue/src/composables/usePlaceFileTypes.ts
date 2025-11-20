@@ -29,12 +29,12 @@ export function usePlaceFileTypes(
     if (configuredFileTypes.length > 0) {
       const configuredTypes = configuredFileTypes
         .filter((fileType) => {
-          if (userRole && !fileType.uploadable.includes(userRole)) {
+          if (userRole && fileType.uploadable && !fileType.uploadable.includes(userRole)) {
             return false;
           }
 
           if (userRole === 'student') {
-            return fileType.extra_tags.includes('_allow_from:internship');
+            return fileType.extra_tags?.includes('_allow_from:internship') || false;
           }
 
           return true;

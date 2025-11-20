@@ -30,7 +30,7 @@ export function useProjectFileTypes(
     if (configuredFileTypes.length > 0) {
       const configuredTypes = configuredFileTypes
         .filter((fileType: FileTypeConfig) => {
-          if (userRole && !fileType.uploadable.includes(userRole)) {
+          if (userRole && fileType.uploadable && !fileType.uploadable.includes(userRole)) {
             return false;
           }
 

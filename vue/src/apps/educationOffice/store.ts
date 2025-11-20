@@ -386,11 +386,6 @@ export const useStore = defineStore('educationOffice', () => {
 
     const selectedProjectStorageKey = `metis.${education.value.code}.selectedProjectId`;
     selectedProjectId.value = storage.get(selectedProjectStorageKey) || djangoProjects[0]?.id || null;
-
-    // Call init() on initial load to fetch data for the selected project
-    if (selectedProjectId.value) {
-      init();
-    }
   }
 
   function updateCollection(type: string, action: string, obj: ApiObject) {

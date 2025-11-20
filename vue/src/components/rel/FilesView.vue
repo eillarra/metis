@@ -154,12 +154,12 @@ const loading = ref<boolean>(true);
 const dialogVisible = ref<boolean>(false);
 const files = ref<RelatedFile[]>([]);
 const file = ref<File | null>(null);
-const fileType = ref<string | null>(props.typeOptions ? props.typeOptions[0].value : null);
+const fileType = ref<string | null>(props.typeOptions?.[0]?.value ?? null);
 const fileStartDate = ref<string | null>(null);
 const fileEndDate = ref<string | null>(null);
 const formData = ref({
-  description: props.typeOptions && props.typeOptions[0].value ? props.typeOptions[0].label : null,
-  tags: props.typeOptions && props.typeOptions[0].value ? getDefaultTags(props.typeOptions[0].value as string) : [],
+  description: props.typeOptions?.[0]?.label ?? null,
+  tags: props.typeOptions?.[0]?.value !== undefined ? getDefaultTags(props.typeOptions[0].value) : [],
 });
 
 const filteredFiles = computed<RelatedFile[]>(() => {
@@ -195,8 +195,9 @@ async function fetchRelatedFiles() {
 async function addRelatedFile() {
   if (!props.apiEndpoint || !formData.value.description || !file.value) return;
 
-  if (selectedTypeOption.value) {
-    formData.value.tags = getDefaultTags(fileType.value as string);
+  // Only regenerate tags for predefined file types (not "Other")
+  if (selectedTypeOption.value && fileType.value) {
+    formData.value.tags = getDefaultTags(fileType.value);
 
     if (showDateSelects.value && fileStartDate.value && fileEndDate.value) {
       const df = 'MM-DD';
@@ -205,6 +206,8 @@ async function addRelatedFile() {
       formData.value.description += ` (${formatDate(fileStartDate.value, df)}/${formatDate(fileEndDate.value, df)})`;
     }
   }
+  // For "Other" files (fileType === null), formData.value.tags already contains
+  // the visibility tags set by the VisibilityOptions component
 
   const multipartFormData = new FormData();
   multipartFormData.append('file', file.value);
@@ -224,7 +227,7 @@ async function addRelatedFile() {
     });
 }
 
-async function deleteRelatedFile(file: RelatedFile) {
+function deleteRelatedFile(file: RelatedFile) {
   confirm(t('form.file.confirm_delete'), () => {
     api.delete(file.self).then(() => {
       notify.success(t('form.file.deleted'));
@@ -255,9 +258,11 @@ function reset() {
   dialogVisible.value = false;
 }
 
-function getDefaultTags(fileType: string): Tags {
+function getDefaultTags(fileType: string | null): Tags {
+  if (!fileType) return [];
+
   const selected = props.typeOptions?.find((type) => type.value === fileType);
-  const tags = selected?.visibility.map((vis) => `_visible:${vis}`) || [];
+  const tags = selected?.visibility?.map((vis) => `_visible:${vis}`) || [];
 
   tags.push(`_type:${fileType}`);
 

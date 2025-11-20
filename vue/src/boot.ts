@@ -140,25 +140,6 @@ const bootApp = (routes: RouteRecordRaw[]) => {
         }
       }
 
-      // Global error handler for Inertia navigation issues
-      app.config.errorHandler = (err, _instance, info) => {
-        // Handle specific Inertia URL parsing errors during navigation
-        if (err instanceof TypeError && (err.message.includes('toString') || err.message.includes('t is undefined'))) {
-          console.warn('Inertia navigation error caught and handled:', err.message);
-          // Prevent app crash, let navigation continue
-          return;
-        }
-
-        // Handle other navigation-related errors
-        if (info === 'errorCaptured' && err.message.includes('router')) {
-          console.warn('Router error caught:', err.message);
-          return;
-        }
-
-        // Log other errors but don't crash the app
-        console.error('Unhandled Vue error:', err, info);
-      };
-
       // mount
       app.mount(el);
     },

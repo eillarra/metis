@@ -292,21 +292,11 @@ export const useStore = defineStore('supervisorArea', () => {
     const selectedProjectStorageKey = `metis.${education.value.code}.selectedProjectId`;
     selectedProjectId.value = storage.get(selectedProjectStorageKey) || djangoProjects[0]?.id || null;
 
-    // Call init() on initial load to fetch data for the selected project
+    // Project switching uses full page reload, so we call init() directly here
     if (selectedProjectId.value) {
       init();
     }
   }
-
-  watch(selectedProjectId, (val, oldVal) => {
-    if (val && val !== oldVal) {
-      if (education.value) {
-        const selectedProjectStorageKey = `metis.${education.value?.code}.selectedProjectId`;
-        storage.set(selectedProjectStorageKey, val);
-      }
-      init();
-    }
-  });
 
   return {
     init,

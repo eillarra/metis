@@ -117,13 +117,7 @@ async function copySharedUrl() {
 
 function confirmDelete() {
   if (!props.file) return;
-
-  confirm(t('form.file.confirm_delete'), () => {
-    api.delete(props.file!.self).then(() => {
-      notify.success(t('form.file.deleted'));
-      emit('delete', props.file!);
-    });
-  });
+  emit('delete', props.file);
 }
 </script>
 
