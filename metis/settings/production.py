@@ -61,6 +61,7 @@ sentry_sdk.init(
     dsn=os.environ.get("SENTRY_DJANGO_DSN", None),
     release=os.environ.get("GIT_REV", None),
     environment=os.environ.get("DJANGO_ENV", "production"),
+    enable_logs=True,
     integrations=[
         DjangoIntegration(
             cache_spans=True,
@@ -74,9 +75,6 @@ sentry_sdk.init(
     ],
     before_send=before_send,
     traces_sample_rate=0.1,
-    _experiments={
-        "profiles_sample_rate": 0.1,
-    },
     # pii
     send_default_pii=True,
 )
@@ -107,15 +105,6 @@ EMAIL_SUBJECT_PREFIX = "[METIS] "
 
 EMAIL_HOST = "smtprelay.ugent.be"
 EMAIL_PORT = 25
-
-
-# https://docs.djangoproject.com/en/dev/topics/logging/#django-security
-# https://docs.sentry.io/platforms/python/?platform=python
-
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": True,
-}
 
 
 # https://huey.readthedocs.io/en/latest/django.html
