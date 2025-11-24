@@ -100,6 +100,31 @@ const bootApp = (routes: RouteRecordRaw[]) => {
       api.interceptors.response.use(
         (res) => res,
         (error) => {
+          // Handle authentication errors (401 Unauthorized or 403 with authentication message)
+          const authMessages = ['Authenticatiegegevens', 'Authentication credentials'];
+          const isAuthError =
+            error.response?.status === 401 ||
+            (error.response?.status === 403 && authMessages.some((msg) => error.response?.data?.detail?.includes(msg)));
+
+          if (isAuthError) {
+            notify.create({
+              type: 'warning',
+              message:
+                error.response?.data?.detail || 'Your session has expired. Please reload the page to log in again.',
+              timeout: 0,
+              actions: [
+                {
+                  label: 'Reload',
+                  color: 'grey-8',
+                  handler: () => {
+                    window.location.reload();
+                  },
+                },
+              ],
+            });
+            return Promise.reject(error);
+          }
+
           notify.apiError(error);
           return Promise.reject(error);
         },
