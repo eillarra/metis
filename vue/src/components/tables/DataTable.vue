@@ -117,9 +117,9 @@ $in-table-dense-field-height: 28px;
       @row-click="onRowClick"
     >
       <template #loading>
-        <div class="flex items-center">
-          <q-spinner color="grey-6" size="48px" />
-          <span class="q-ml-sm text-grey-6">{{ $t('loading') }}...</span>
+        <div class="flex items-center text-body2 q-pl-md">
+          <q-spinner color="grey-6" size="32px" />
+          <span class="q-ml-sm text-grey-6">{{ $t('loading') }}</span>
         </div>
       </template>
       <template #no-data>
