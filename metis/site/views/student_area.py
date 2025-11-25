@@ -188,12 +188,14 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
 
             if self.get_education().code != "geneeskunde":
                 place_ids = list(
-                    Internship.objects.filter(student__in=self.student_set).values_list(
+                    Internship.objects.filter(status=Internship.DEFINITIVE, student__in=self.student_set).values_list(
                         "project_place__place_id", flat=True
                     )
                 )
                 discipline_ids = list(
-                    Internship.objects.filter(student__in=self.student_set).values_list("discipline_id", flat=True)
+                    Internship.objects.filter(status=Internship.DEFINITIVE, student__in=self.student_set).values_list(
+                        "discipline_id", flat=True
+                    )
                 )
         except Exception:
             place_ids = []
