@@ -34,7 +34,7 @@
                 <q-item v-bind="scope.itemProps">
                   <q-item-section>
                     <q-item-label>{{ scope.opt.label }}</q-item-label>
-                    <q-item-label caption>{{ scope.opt.disciplines }}</q-item-label>
+                    <q-item-label caption>{{ scope.opt.caption }}</q-item-label>
                   </q-item-section>
                   <q-item section side v-if="scope.opt.disable || scope.opt.disciplineDisable">
                     <q-badge v-if="skipPlaceIds.includes(scope.opt.place_id)" color="ugent">Geweest</q-badge>
