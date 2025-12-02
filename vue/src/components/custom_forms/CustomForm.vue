@@ -114,8 +114,9 @@
           </div>
         </div>
         <div class="col-12 col-md-4">
-          <q-btn
+          <form-btn
             @click="save"
+            :loading="saving"
             unelevated
             color="ugent"
             :label="existingResponse ? $t('form.update') : $t('form.save')"
@@ -139,6 +140,7 @@ import { notify } from '@/notify';
 import MarkedDiv from '../MarkedDiv.vue';
 import FullDialog from '../FullDialog.vue';
 import DateSelect from '../forms/DateSelect.vue';
+import FormBtn from '../buttons/FormBtn.vue';
 
 import { iconNotifyWarning, iconQuestioning } from '@/icons';
 
@@ -157,6 +159,7 @@ const props = defineProps<{
 }>();
 
 const processing = ref(false);
+const saving = ref(false);
 const responses = ref<CustomFormResponse[]>(props.modelValue);
 const definition = ref<CustomFormDefinition>(props.questioning.form_definition as CustomFormDefinition);
 const mutable = ref<CustomFormData>(
@@ -293,6 +296,7 @@ const visibleFieldsets = computed<Fieldset[]>(() => {
 });
 
 function save(): void {
+  saving.value = true;
   if (existingResponse.value) {
     api
       .put(existingResponse.value.self, { data: mutable.value, questioning: existingResponse.value.questioning })
@@ -301,13 +305,21 @@ function save(): void {
         responses.value[idx] = res.data;
         notify.success(t('form.updated'));
         emit('update:modelValue', responses.value);
+      })
+      .finally(() => {
+        saving.value = false;
       });
   } else {
-    api.post(props.apiEndpoint, { data: mutable.value, questioning: props.questioning.id }).then((res) => {
-      responses.value.push(res.data);
-      notify.success(t('form.saved'));
-      emit('update:modelValue', responses.value);
-    });
+    api
+      .post(props.apiEndpoint, { data: mutable.value, questioning: props.questioning.id })
+      .then((res) => {
+        responses.value.push(res.data);
+        notify.success(t('form.saved'));
+        emit('update:modelValue', responses.value);
+      })
+      .finally(() => {
+        saving.value = false;
+      });
   }
 }
 

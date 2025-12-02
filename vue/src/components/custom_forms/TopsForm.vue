@@ -59,8 +59,9 @@
       <div class="row q-ma-lg">
         <div class="col-12 col-md text-dark">
           <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
-          <q-btn
+          <form-btn
             @click="save"
+            :loading="saving"
             unelevated
             color="ugent"
             :label="existingResponse ? $t('form.update') : $t('form.save')"
@@ -82,6 +83,7 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import DialogForm from '../forms/DialogForm.vue';
+import FormBtn from '../buttons/FormBtn.vue';
 
 import { iconQuestioning, iconTableBoolTrue } from '@/icons';
 
@@ -101,6 +103,7 @@ const props = defineProps<{
 }>();
 
 const choices = [...Array((props.questioning.form_definition as TopsFormDefinition).num_tops).keys()];
+const saving = ref(false);
 const responses = ref<CustomFormResponse[]>(props.modelValue);
 const response = computed<TopsFormResponse | undefined>(() => {
   return responses.value.find((response) => response.questioning === props.questioning.id) as
@@ -161,6 +164,7 @@ const formIsValid = computed<boolean>(() => {
 });
 
 function save(): void {
+  saving.value = true;
   let massagedData = {};
 
   if (mutableTriage.value === true) {
@@ -193,13 +197,21 @@ function save(): void {
         responses.value[idx] = res.data;
         notify.success(t('form.updated'));
         emit('update:modelValue', responses.value);
+      })
+      .finally(() => {
+        saving.value = false;
       });
   } else {
-    api.post(props.apiEndpoint, { data: massagedData, questioning: props.questioning.id }).then((res) => {
-      responses.value.push(res.data);
-      notify.success(t('form.saved'));
-      emit('update:modelValue', responses.value);
-    });
+    api
+      .post(props.apiEndpoint, { data: massagedData, questioning: props.questioning.id })
+      .then((res) => {
+        responses.value.push(res.data);
+        notify.success(t('form.saved'));
+        emit('update:modelValue', responses.value);
+      })
+      .finally(() => {
+        saving.value = false;
+      });
   }
 }
 

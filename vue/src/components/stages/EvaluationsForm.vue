@@ -174,9 +174,10 @@
                 :disable="evaluation.is_approved || sectionsWithLowScore > 0"
                 @click="signatureVisible = true"
               />
-              <q-btn
+              <form-btn
                 @click="saveEvaluation"
-                :disable="sending || !evaluation.data.global_score || evaluation.is_approved"
+                :loading="sending"
+                :disable="!evaluation.data.global_score || evaluation.is_approved"
                 unelevated
                 color="ugent"
                 :label="$t('form.save')"
@@ -207,6 +208,7 @@ import { formatDate } from '@/utils/dates';
 
 import SignatureDialog from '@/components/SignatureDialog.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconCheckDouble, iconExpandLess, iconHelp } from '@/icons';
 
