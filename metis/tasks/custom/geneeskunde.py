@@ -77,7 +77,7 @@ def sync_huisartsen_internships_with_sparta() -> None:
     """Sync huisartsen internships with Sparta."""
     education_code = "geneeskunde"
 
-    for year in [2024, 2025]:
+    for year in [2025, 2026]:
         project_id, block_id, track_id, period_id = SPARTA_PROJECTS[str(year)]
 
         metis_bot = User.objects.get(username="metis")
@@ -144,7 +144,7 @@ def sync_huisartsen_students_with_sparta() -> None:
 
     education_code = "geneeskunde"
 
-    for year in [2024, 2025]:
+    for year in [2025, 2026]:
         project_id, _, _, _ = SPARTA_PROJECTS[str(year)]
         deamon = Lacedeamon(education_code, year)
 
