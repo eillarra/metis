@@ -99,6 +99,19 @@ class Questioning(RemarksMixin, BaseModel):
         except (KeyError, TypeError):
             return self.type.replace("_", " ").capitalize()
 
+    def get_places_pdf(self) -> str:
+        """Returns the URL for the project places PDF."""
+        if not self.period:
+            return ""
+        return reverse(
+            "student_area_report",
+            kwargs={
+                "education_code": self.project.education.code,
+                "period_id": self.period.id,
+                "file_type": "pdf",
+            },
+        )
+
     @property
     def file_url(self) -> str:
         return reverse("questioning_file", kwargs={"questioning_id": self.id, "file_type": "pdf"})
