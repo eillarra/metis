@@ -159,10 +159,11 @@ class EducationConfig(BaseModel):
         default=True,
         description="Whether internships are automatically approved when they are created",
     )
-    automatic_mentor_assignment: bool = Field(
-        default=False,
-        description="Whether mentors are automatically assigned to internships when they are created (all from place)",
+    automatic_mentor_assignment: Literal["all", "admin", "none"] = Field(
+        default="none",
+        description="Whether mentors are automatically assigned to internships when they are created",
     )
+
     project_text_types: list[ProjectTextEntryType]
     send_welcome_email: bool = Field(
         default=True,

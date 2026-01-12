@@ -935,9 +935,16 @@ def post_save_internship(sender, instance: Internship, created: bool, **kwargs) 
 
     This function automatically assigns mentors.
     """
-    if created and instance.place and instance.education.configuration["automatic_mentor_assignment"]:
-        user_ids = instance.place.contacts.filter(is_mentor=True).values_list("user_id", flat=True)  # type: ignore
-        Mentor.objects.bulk_create(
-            [Mentor(internship=instance, user_id=user_id) for user_id in user_ids],
-            ignore_conflicts=True,
-        )
+    if created and instance.place:
+        assignment_mode = instance.education.configuration.get("automatic_mentor_assignment", "none")
+
+        if assignment_mode != "none":
+            qs = instance.place.contacts.filter(is_mentor=True)
+            if assignment_mode == "admin":
+                qs = qs.filter(is_admin=True)
+
+            user_ids = qs.values_list("user_id", flat=True)  # type: ignore
+            Mentor.objects.bulk_create(
+                [Mentor(internship=instance, user_id=user_id) for user_id in user_ids],
+                ignore_conflicts=True,
+            )
