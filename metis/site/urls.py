@@ -50,4 +50,9 @@ urlpatterns = [
         views.StudentAreaProjectPlacesPdfView.as_view(),
         name="student_area_report",
     ),
+    path(
+        "questionings/confirm-uptodate/<str:token>/",
+        views.QuestioningUpdateInfoSheetConfirmationView.as_view(),
+        name="questioning_confirm_uptodate",
+    ),
 ]

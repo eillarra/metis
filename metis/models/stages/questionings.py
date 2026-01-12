@@ -112,6 +112,21 @@ class Questioning(RemarksMixin, BaseModel):
             },
         )
 
+    def get_confirm_uptodate_url(self, target: models.Model) -> str:
+        """Returns the URL for the 'up to date' confirmation link."""
+        from django.core.signing import Signer
+
+        target_id = target.pk
+        # If the target is a Place, we need to find the ProjectPlace.
+        if target._meta.model_name == "place":
+            project_place = self.project.place_set.filter(place_id=target.pk).first()
+            if project_place:
+                target_id = project_place.pk
+
+        signer = Signer()
+        token = signer.sign(f"{self.id}:{target_id}")
+        return reverse("questioning_confirm_uptodate", args=[token])
+
     @property
     def file_url(self) -> str:
         return reverse("questioning_file", kwargs={"questioning_id": self.id, "file_type": "pdf"})

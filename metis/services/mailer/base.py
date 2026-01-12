@@ -34,6 +34,12 @@ def render_context(body: str, context: dict) -> str:
     :param context: The context to render the body with.
     :returns: The rendered body.
     """
+    from django.contrib.sites.models import Site
+
+    if "base_url" not in context:
+        domain = Site.objects.get_current().domain
+        context["base_url"] = f"https://{domain}"
+
     templ = Template(body)
     return templ.render(Context(context))
 

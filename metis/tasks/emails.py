@@ -142,6 +142,7 @@ def schedule_project_place_information_email(questioning: Questioning, filtered_
             "project": questioning.project,
             "questioning": questioning,
             "place": place,
+            "confirm_uptodate_url": questioning.get_confirm_uptodate_url(place),
         }
 
         if admins:
