@@ -6,6 +6,7 @@ export default {
   loading: 'Loading...',
   yes: 'Yes',
   no: 'No',
+  none: 'None',
   configuration: 'Configuration',
   progress: 'Progress',
   settings: 'Settings',

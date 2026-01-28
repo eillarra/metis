@@ -6,6 +6,7 @@ export default {
   loading: 'Aan het laden...',
   yes: 'Ja',
   no: 'Nee',
+  none: 'Geen',
   configuration: 'Configuratie',
   progress: 'Voortgang',
   settings: 'Instellingen',

@@ -27,7 +27,7 @@
       v-if="education?.place_locations.length"
       as-filter
       :label="$t('place_location')"
-      :place-types="education?.place_locations as PlaceLocation[]"
+      :place-types="placeLocationOptions"
       v-model="selectedPlaceLocation"
       class="col-6 col-md-2"
     />
@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
 
 import { useStore } from '../../store.js';
@@ -74,12 +75,18 @@ import ProjectPlacesTable from './ProjectPlacesTable.vue';
 
 import { iconDownloadExcel } from '@/icons';
 
+const { t } = useI18n();
 const { education, project, projectPlaces } = storeToRefs(useStore());
 
 const selectedDiscipline = ref<number | null>(null);
 const selectedPeriod = ref<number | null>(null);
 const selectedPlaceLocation = ref<number | null>(null);
 const selectedPlaceType = ref<number | null>(null);
+
+const placeLocationOptions = computed<PlaceLocation[]>(() => {
+  if (!education.value?.place_locations) return [];
+  return [...education.value.place_locations, { id: -1, name: t('none'), code: 'none' } as PlaceLocation];
+});
 
 const disciplineOptions = computed(() => {
   const ids: Set<number> = new Set();
@@ -99,8 +106,8 @@ const disciplineOptions = computed(() => {
     ...disciplines.map((discipline) => ({ label: discipline.name, value: discipline.id })),
     ...[
       {
-        label: '-',
-        value: 0,
+        label: t('none'),
+        value: -1,
       },
     ],
   ];
@@ -134,12 +141,17 @@ const periodOptions = computed(() => {
 const filteredPlaces = computed<ProjectPlace[]>(() => {
   return projectPlaces.value
     .filter((obj) =>
-      selectedDiscipline.value === 0
+      selectedDiscipline.value === -1
         ? !obj.disciplines.length
         : !selectedDiscipline.value || obj.disciplines.some((id: number) => id === selectedDiscipline.value),
     )
     .filter((obj) => !selectedPeriod.value || (obj._periods && obj._periods.has(selectedPeriod.value)))
-    .filter((obj) => !selectedPlaceLocation.value || obj.place.location === selectedPlaceLocation.value)
+    .filter((obj) => {
+      if (selectedPlaceLocation.value === -1) {
+        return !obj.place.location;
+      }
+      return !selectedPlaceLocation.value || obj.place.location === selectedPlaceLocation.value;
+    })
     .filter((obj) => !selectedPlaceType.value || obj.place.type === selectedPlaceType.value);
 });
 
