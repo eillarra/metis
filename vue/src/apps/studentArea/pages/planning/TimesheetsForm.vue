@@ -79,10 +79,10 @@
           :disable="
             Boolean(
               (obj.is_approved && !requestNewApproval) ||
-                !date ||
-                (!obj.start_time_am && !obj.start_time_pm) ||
-                (obj.start_time_am && !obj.end_time_am) ||
-                (obj.start_time_pm && !obj.end_time_pm),
+              !date ||
+              (!obj.start_time_am && !obj.start_time_pm) ||
+              (obj.start_time_am && !obj.end_time_am) ||
+              (obj.start_time_pm && !obj.end_time_pm),
             )
           "
           class="q-mt-lg"

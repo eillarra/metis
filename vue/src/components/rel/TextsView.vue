@@ -1,12 +1,3 @@
-<style lang="scss">
-.metis__dialog-editor {
-  .q-dialog__inner--minimized > & {
-    width: 900px !important;
-    max-width: 100vw;
-  }
-}
-</style>
-
 <template>
   <div v-if="loading" class="flex flex-center q-mt-xl">
     <q-spinner color="grey-3" size="4em" />
@@ -66,75 +57,15 @@
       </div>
     </div>
   </div>
-  <q-dialog v-model="dialogVisible">
-    <q-layout v-if="obj" view="hHh lpR fFf" container class="bg-white metis__dialog-editor" style="height: 600px">
-      <q-header class="bg-white q-pt-sm">
-        <q-toolbar class="text-primary q-pl-lg q-pr-sm">
-          <q-icon :name="iconNotes" />
-          <q-toolbar-title v-if="selectedTextType">{{
-            locale === 'en' ? selectedTextType.title.en : selectedTextType.title.nl
-          }}</q-toolbar-title>
-          <q-space />
-          <q-btn flat dense v-close-popup :icon="iconClose" style="padding: 8px" />
-        </q-toolbar>
-        <q-toolbar class="text-dark text-body1 q-px-lg" style="min-height: auto">
-          <q-tabs v-model="tab" dense shrink inline-label no-caps>
-            <q-tab name="nl" label="Nederlands" :icon="iconTranslate" />
-            <q-tab name="en" label="English" :icon="iconTranslate" />
-          </q-tabs>
-          <q-space />
-          <q-tabs v-if="obj.id" v-model="tab" dense shrink inline-label no-caps>
-            <q-tab name="updated_by" :icon="iconTimeDashed" class="q-px-none" />
-          </q-tabs>
-        </q-toolbar>
-      </q-header>
-      <q-page-container>
-        <q-page>
-          <q-tab-panels v-model="tab" class="q-px-sm">
-            <q-tab-panel name="nl">
-              <q-input v-model="obj.title_nl" dense :label="$t('field.title')" class="q-mb-md col-12 col-md-8" />
-              <markdown-toast-editor v-model="obj.text_nl" />
-            </q-tab-panel>
-            <q-tab-panel name="en">
-              <q-input v-model="obj.title_en" dense :label="$t('field.title')" class="q-mb-md col-12 col-md-8" />
-              <markdown-toast-editor v-model="obj.text_en" />
-            </q-tab-panel>
-            <q-tab-panel name="updated_by">
-              <updated-by-view :obj="obj" />
-            </q-tab-panel>
-          </q-tab-panels>
-        </q-page>
-      </q-page-container>
-      <q-footer class="bg-white">
-        <div class="flex q-gutter-sm q-pa-lg">
-          <q-btn
-            @click="deleteText"
-            unelevated
-            outline
-            color="red"
-            :label="$t('form.text_entry.delete')"
-            :disable="!obj.id"
-          />
-          <q-space />
-          <q-btn
-            v-if="obj.id"
-            @click="updateText"
-            unelevated
-            color="ugent"
-            :label="$t('form.text_entry.save')"
-            :disable="!obj.title_en || !obj.title_nl || !obj.text_en || !obj.text_nl"
-          />
-          <q-btn
-            v-else
-            @click="createText"
-            unelevated
-            color="ugent"
-            :label="$t('form.text_entry.save')"
-            :disable="!obj.title_en || !obj.title_nl || !obj.text_en || !obj.text_nl"
-          />
-        </div>
-      </q-footer>
-    </q-layout>
+  <q-dialog v-model="dialogVisible" position="bottom">
+    <text-entry-form
+      v-if="obj"
+      :model-value="obj"
+      :api-endpoint="apiEndpoint"
+      :text-type="selectedTextType"
+      @saved="onSaved"
+      @deleted="onDeleted"
+    />
   </q-dialog>
 </template>
 
@@ -143,15 +74,12 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { api } from '@/axios';
-import { confirm } from '@/dialog';
-import { notify } from '@/notify';
 
-import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
-import UpdatedByView from '@/components/forms/UpdatedByView.vue';
+import TextEntryForm from './TextEntryForm.vue';
 
-import { iconAdd, iconClose, iconEdit, iconNotes, iconTimeDashed, iconTranslate } from '@/icons';
+import { iconAdd, iconEdit } from '@/icons';
 
-const { t, locale } = useI18n();
+const { locale } = useI18n();
 
 const props = defineProps<{
   apiEndpoint: ApiEndpoint | null;
@@ -159,7 +87,6 @@ const props = defineProps<{
   container?: boolean;
 }>();
 
-const tab = ref<string>('nl');
 const obj = ref<TextEntry | null>(null);
 const loading = ref<boolean>(true);
 const texts = ref<TextEntry[]>([]);
@@ -204,34 +131,22 @@ async function addText(textType: TextEntryType) {
   };
 }
 
-async function createText() {
-  if (!props.apiEndpoint || !obj.value) return;
-  await api.post(props.apiEndpoint, obj.value).then((res) => {
-    texts.value.push(res.data);
-    notify.success(t('form.text_entry.create.success'));
-    obj.value = null;
-  });
+function onSaved(data: TextEntry) {
+  const idx = texts.value.findIndex((c) => c.id === data.id);
+  if (idx >= 0) {
+    texts.value.splice(idx, 1, data);
+  } else {
+    texts.value.push(data);
+  }
+  obj.value = null;
 }
 
-async function updateText() {
-  if (!obj.value) return;
-  api.put((obj.value as TextEntry).self, obj.value).then((res) => {
-    const idx = texts.value.findIndex((c) => c.id === (obj.value as TextEntry).id);
-    texts.value.splice(idx, 1, res.data);
-    notify.success(t('form.text_entry.update.saved'));
-    obj.value = null;
-  });
-}
-
-async function deleteText() {
-  if (!obj.value) return;
-  confirm(t('form.text_entry.confirm_delete'), () => {
-    api.delete((obj.value as TextEntry).self).then(() => {
-      texts.value.splice(texts.value.indexOf(obj.value as TextEntry), 1);
-      notify.success(t('form.text_entry.deleted'));
-      obj.value = null;
-    });
-  });
+function onDeleted(deletedObj: TextEntry) {
+  const idx = texts.value.findIndex((c) => c.id === deletedObj.id);
+  if (idx >= 0) {
+    texts.value.splice(idx, 1);
+  }
+  obj.value = null;
 }
 
 fetchTexts();

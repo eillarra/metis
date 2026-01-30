@@ -54,7 +54,7 @@ def clone_project(project: Project, name: str) -> Project:
     last_block = project.program.blocks.last()
 
     for student in project.students.all():  # type: ignore
-        if student.block.position is not last_block.position:
+        if student.block.position != last_block.position:
             student.pk = None
             student.project = new_project
             student.block = (

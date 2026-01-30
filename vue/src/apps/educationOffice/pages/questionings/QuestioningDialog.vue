@@ -198,7 +198,22 @@
       <q-separator />
       <div v-if="tab == 'email'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
-        <form-btn @click="saveEmail" :loading="savingEmail" unelevated color="ugent" :label="$t('form.save')" />
+        <q-btn
+          @click="previewEmail"
+          unelevated
+          outline
+          color="ugent"
+          :icon="iconEye"
+          :label="$t('form.preview_random')"
+          class="q-mr-sm"
+        />
+        <form-btn
+          @click="saveEmail"
+          :loading="savingEmail"
+          unelevated
+          color="ugent"
+          :label="$t('form.email_template.save')"
+        />
       </div>
       <div v-if="tab == 'preview'" class="flex q-gutter-sm q-pa-lg">
         <q-space />
@@ -212,6 +227,21 @@
       </div>
     </template>
   </full-dialog>
+
+  <q-dialog v-model="previewVisible" position="bottom">
+    <full-dialog :title="previewSubject" :icon="iconEye" class="small" hide-drawer>
+      <template #page>
+        <div class="q-pa-lg">
+          <div v-if="previewLoading" class="flex flex-center" style="min-height: 200px">
+            <q-spinner color="ugent" size="3em" />
+          </div>
+          <div v-else>
+            <markdown-toast-viewer :source-text="previewBody" model-value="" />
+          </div>
+        </div>
+      </template>
+    </full-dialog>
+  </q-dialog>
 </template>
 
 <script setup lang="ts">
@@ -226,6 +256,7 @@ import { useStore } from '../../store.js';
 import FullDialog from '@/components/FullDialog.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
+import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 import AutoFileCards from '@/components/rel/AutoFileCards.vue';
 import PendingProjectPlacesTable from './sections/PendingProjectPlacesTable.vue';
 import PendingStudentsTable from './sections/PendingStudentsTable.vue';
@@ -241,6 +272,7 @@ import FormBtn from '@/components/buttons/FormBtn.vue';
 import {
   iconEmails,
   iconEmailSettings,
+  iconEye,
   iconFiles,
   iconFormDefinition,
   iconResponsesPending,
@@ -263,6 +295,11 @@ const tab = ref('responses');
 const obj = ref<Questioning>(props.obj);
 const savingEmail = ref<boolean>(false);
 const savingFormDefinition = ref<boolean>(false);
+
+const previewVisible = ref<boolean>(false);
+const previewSubject = ref<string>('');
+const previewBody = ref<string>('');
+const previewLoading = ref<boolean>(false);
 
 const activeLang = ref(locale.value);
 
@@ -328,6 +365,39 @@ const targetObjectsLength = computed(() => props.obj.target_object_ids?.length);
 const objectsPendingResponse = computed(() => {
   return targetObjects.value.filter((object) => !responseObjectIds.value.has(object.id));
 });
+
+function previewEmail() {
+  if (!obj.value || !obj.value.id) return;
+  previewVisible.value = true;
+  previewLoading.value = true;
+
+  const endpoint = obj.value.self + 'render_email/';
+
+  const payload: any = { email_subject: obj.value.email_subject, email_body: obj.value.email_body };
+
+  if (obj.value.target_group?.includes('students') && projectStudents.value?.length) {
+    const student = projectStudents.value[Math.floor(Math.random() * projectStudents.value.length)];
+    payload.student_id = student.id;
+  } else if (obj.value.target_group?.includes('project_places') && projectPlaces.value?.length) {
+    const place = projectPlaces.value[Math.floor(Math.random() * projectPlaces.value.length)];
+    payload.project_place_id = place.id;
+  }
+
+  api
+    .post(endpoint, payload)
+    .then((res) => {
+      previewSubject.value = res.data.rendered_subject;
+      previewBody.value = res.data.rendered_body;
+    })
+    .catch((err) => {
+      notify.error('Error rendering preview: ' + err);
+      previewSubject.value = '';
+      previewBody.value = '';
+    })
+    .finally(() => {
+      previewLoading.value = false;
+    });
+}
 
 function saveEmail() {
   if (savingEmail.value) return;

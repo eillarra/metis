@@ -42,6 +42,21 @@
   .toastui-editor-tabs .tab-item {
     font-size: 16px !important;
   }
+
+  .mustache-tag,
+  .mustache-logic-tag {
+    color: inherit;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .mustache-tag {
+    background-color: #fcf8e3;
+  }
+
+  .mustache-logic-tag {
+    background-color: #e9f0fa;
+  }
 }
 </style>
 
@@ -80,6 +95,52 @@ const options = {
   previewStyle: 'vertical',
   previewHighlight: false,
   toolbarItems: [['bold', 'italic', 'link'], ['ul', 'ol'], ['quote']],
+  customHTMLRenderer: {
+    text(node: any) {
+      if (!node.literal) return;
+      const text = node.literal;
+
+      // Fast check: if no mustache tags, explicitly return text to ensure it renders
+      if (text.indexOf('{{') === -1 && text.indexOf('{%') === -1) {
+        return { type: 'text', content: text };
+      }
+
+      // Split by {{...}} or {%...%}
+      // Use [^}]+/[^%]+ to match content, prevent greedy matching issues
+      const parts = text.split(/({{[^}]+}}|{%[^%]+%})/g);
+      const result: any[] = [];
+
+      parts.forEach((part: string) => {
+        if (!part) return;
+
+        const isVariable = part.startsWith('{{') && part.endsWith('}}');
+        const isLogic = part.startsWith('{%') && part.endsWith('%}');
+
+        if (isVariable || isLogic) {
+          result.push({
+            type: 'openTag',
+            tagName: 'code',
+            classNames: [isLogic ? 'mustache-logic-tag' : 'mustache-tag'],
+          });
+          result.push({
+            type: 'text',
+            content: part,
+          });
+          result.push({
+            type: 'closeTag',
+            tagName: 'code',
+          });
+        } else {
+          result.push({
+            type: 'text',
+            content: part,
+          });
+        }
+      });
+
+      return result;
+    },
+  },
 };
 
 onMounted(() => {

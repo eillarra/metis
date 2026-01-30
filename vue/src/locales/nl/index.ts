@@ -177,6 +177,8 @@ export default {
     add_to_project: 'Voeg toe aan project',
     pending_fields: 'Velden die nog ingevuld moeten worden',
     preview_form: 'Voorbeeld formulier',
+    preview: 'Voorbeeld',
+    preview_random: 'Willekeurig voorbeeld',
     required: 'Verplicht',
     address: {
       fields: {

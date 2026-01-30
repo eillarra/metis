@@ -1,8 +1,9 @@
 import logging
 from typing import TYPE_CHECKING, Optional
 
-from django.template import Context, Template
 from django.utils import translation
+
+from metis.services.templating import render_context
 
 
 if TYPE_CHECKING:
@@ -25,23 +26,6 @@ def clean_shared_email(fake_email: str) -> str:
         return fake_email
 
     return fake_email.split("++")[0] + "@" + fake_email.split("@")[1]
-
-
-def render_context(body: str, context: dict) -> str:
-    """Render a body with a context.
-
-    :param body: The body to render.
-    :param context: The context to render the body with.
-    :returns: The rendered body.
-    """
-    from django.contrib.sites.models import Site
-
-    if "base_url" not in context:
-        domain = Site.objects.get_current().domain
-        context["base_url"] = f"https://{domain}"
-
-    templ = Template(body)
-    return templ.render(Context(context))
 
 
 def get_template(education: "Education", code: str, language: str = "nl") -> "EmailTemplate":

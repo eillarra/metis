@@ -19,6 +19,34 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = QuestioningSerializer
 
+    @action(detail=True, methods=["post"])
+    def render_email(self, request, *args, **kwargs):
+        """Render the questioning email with sample context."""
+        questioning = self.get_object()
+
+        from metis.services.templating import get_preview_context, render_context
+
+        context = get_preview_context(
+            questioning=questioning,
+            user=request.user,
+            student_id=request.data.get("student_id"),
+            internship_id=request.data.get("internship_id"),
+            project_place_id=request.data.get("project_place_id"),
+            evaluation_id=request.data.get("evaluation_id"),
+        )
+
+        subject_content = request.data.get("email_subject", questioning.email_subject)
+        body_content = request.data.get("email_body", questioning.email_body)
+
+        try:
+            rendered_subject = render_context(subject_content, context)
+            rendered_body = render_context(body_content, context)
+        except Exception as e:
+            rendered_subject = f"Error rendering subject: {e}"
+            rendered_body = f"Error rendering body: {e}"
+
+        return Response({"rendered_subject": rendered_subject, "rendered_body": rendered_body})
+
     @action(detail=True, methods=["get"])
     def responses(self, request, *args, **kwargs):
         """Get the responses for this questioning."""

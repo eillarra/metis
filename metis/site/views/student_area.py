@@ -202,7 +202,6 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
             discipline_ids = []
 
         temp_props = {
-            "academic_year": project.academic_year,
             "required_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,
             "place_ids": place_ids,
             "discipline_ids": discipline_ids,

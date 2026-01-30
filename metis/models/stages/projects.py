@@ -170,7 +170,7 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
         return f"{self.education.short_name} / {self.name}"
 
     @property
-    def academic_year(self) -> str:
+    def year(self) -> str:
         try:
             return f"{self.start_date.year}-{self.end_date.strftime('%y')}"
         except Exception:

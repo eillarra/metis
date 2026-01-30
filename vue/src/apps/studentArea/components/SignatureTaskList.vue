@@ -14,11 +14,14 @@
       <dialog-form v-if="selectedText" :icon="iconSignature" :title="selectedText[`title_${$lang}`]">
         <template #page>
           <markdown-toast-viewer
+            v-if="!loadingRender"
             v-model="finalText"
-            :source-text="selectedText[`text_${$lang}`]"
-            :data="replaceData"
+            :source-text="renderedContent"
             class="q-px-lg"
           />
+          <q-inner-loading :showing="loadingRender">
+            <q-spinner-gears size="50px" color="ugent" />
+          </q-inner-loading>
         </template>
         <template #footer>
           <div class="text-dark q-pa-lg">
@@ -55,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 
@@ -72,11 +75,13 @@ import { iconSignature } from '@/icons';
 const { t } = useI18n();
 const store = useStore();
 
-const { education, student, signatures, textsToSign } = storeToRefs(store);
+const { student, signatures, textsToSign } = storeToRefs(store);
 
 const acceptanceChecked = ref<boolean>(false);
 const selectedText = ref<TextEntry | null>(null);
 const finalText = ref<string>('');
+const renderedContent = ref<string>('');
+const loadingRender = ref<boolean>(false);
 
 const dialogVisible = computed<boolean>({
   get() {
@@ -89,13 +94,22 @@ const dialogVisible = computed<boolean>({
   },
 });
 
-const replaceData = computed(() => ({
-  education_name: education.value?.short_name,
-  project_academic_year: student.value?.Project?.name,
-  block_name: student.value?.Block?.name,
-  student_name: student.value?.User?.name,
-  student_number: student.value?.number,
-}));
+watch(selectedText, async (newVal) => {
+  if (newVal) {
+    loadingRender.value = true;
+    try {
+      const res = await api.post(newVal.self + 'render/');
+      renderedContent.value = res.data.rendered_text;
+    } catch (e) {
+      notify.error('Error rendering text');
+      renderedContent.value = '';
+    } finally {
+      loadingRender.value = false;
+    }
+  } else {
+    renderedContent.value = '';
+  }
+});
 
 const signedTextIds = computed<Set<number>>(() => {
   if (signatures.value === undefined) return new Set();

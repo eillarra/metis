@@ -178,6 +178,8 @@ export default {
     add_to_project: 'Add to project',
     pending_fields: 'Pending fields',
     preview_form: 'Preview form',
+    preview: 'Preview',
+    preview_random: 'Random preview',
     required: 'Required',
     address: {
       fields: {

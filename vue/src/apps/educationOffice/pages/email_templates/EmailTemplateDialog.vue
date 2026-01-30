@@ -42,10 +42,35 @@
     </template>
     <template #footer>
       <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
+        <q-space />
+        <q-btn
+          @click="preview"
+          unelevated
+          outline
+          color="ugent"
+          :icon="iconEye"
+          :label="$t('form.preview_random')"
+          class="q-mr-sm"
+        />
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.email_template.save')" />
       </div>
     </template>
   </full-dialog>
+
+  <q-dialog v-model="previewVisible" position="bottom">
+    <full-dialog :title="previewSubject" :icon="iconEye" class="small" hide-drawer>
+      <template #page>
+        <div class="q-pa-lg">
+          <div v-if="previewLoading" class="flex flex-center" style="min-height: 200px">
+            <q-spinner color="ugent" size="3em" />
+          </div>
+          <div v-else>
+            <markdown-toast-viewer v-model="previewBody" :source-text="previewBody" />
+          </div>
+        </div>
+      </template>
+    </full-dialog>
+  </q-dialog>
 </template>
 
 <script setup lang="ts">
@@ -61,13 +86,14 @@ import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
+import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
-import { iconChat, iconChatBadge, iconEmailSettings, iconInfo } from '@/icons';
+import { iconChat, iconChatBadge, iconEmailSettings, iconEye, iconInfo } from '@/icons';
 
-const emit = defineEmits(['delete:obj']);
+const emit = defineEmits(['delete:obj', 'saved']);
 
 const props = defineProps<{
   obj: EmailTemplate;
@@ -80,6 +106,10 @@ const { education } = storeToRefs(store);
 const tab = ref<string>('info');
 const obj = ref<EmailTemplate>(props.obj);
 const saving = ref<boolean>(false);
+const previewVisible = ref<boolean>(false);
+const previewSubject = ref<string>('');
+const previewBody = ref<string>('');
+const previewLoading = ref<boolean>(false);
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
 
@@ -103,6 +133,29 @@ function save() {
     })
     .finally(() => {
       saving.value = false;
+    });
+}
+
+function preview() {
+  if (!obj.value || !obj.value.id) return;
+  previewVisible.value = true;
+  previewLoading.value = true;
+
+  const endpoint = obj.value.self + 'render/';
+
+  api
+    .post(endpoint, { subject: obj.value.subject, body: obj.value.body })
+    .then((res) => {
+      previewSubject.value = res.data.rendered_subject;
+      previewBody.value = res.data.rendered_body;
+    })
+    .catch((err) => {
+      notify.error('Error rendering preview: ' + err);
+      previewSubject.value = '';
+      previewBody.value = '';
+    })
+    .finally(() => {
+      previewLoading.value = false;
     });
 }
 
