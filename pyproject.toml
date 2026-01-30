@@ -64,6 +64,8 @@ dev = [
 ]
 
 [tool.coverage.run]
+data_file = ".coverage_py/data"
+
 omit = [
   "*/management/**",
   "*/migrations/**",
@@ -74,6 +76,9 @@ omit = [
   "*wsgi.py",
   "manage.py",
 ]
+
+[tool.coverage.html]
+directory = ".coverage_py"
 
 [tool.coverage.report]
 exclude_lines = [

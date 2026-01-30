@@ -17,11 +17,10 @@ __pycache__
 .ruff_cache
 .vscode
 
-.coverage
+.coverage_py
 .env
 .pytest_cache
 dev.db
-htmlcov
 test-reports
 
 # Vue / TypeScript
