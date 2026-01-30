@@ -43,8 +43,9 @@
     "vue-tsc": "^2.0.29"
   },
   "engines": {
-    "node": "^22",
+    "node": "^24",
     "npm": ">= 6.13.4",
     "yarn": ">= 1.21.1"
-  }
+  },
+  "packageManager": "yarn@4.12.0"
 }
