@@ -24,7 +24,7 @@
           </q-inner-loading>
         </template>
         <template #footer>
-          <div class="text-dark q-pa-lg">
+          <div class="text-dark q-pa-lg ugent__footer-btns">
             <q-list class="q-mb-md">
               <q-item tag="label" v-ripple>
                 <q-item-section avatar top>

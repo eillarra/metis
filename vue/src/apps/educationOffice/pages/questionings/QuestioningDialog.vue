@@ -128,7 +128,7 @@
               </q-btn>
             </div>
           </div>
-          <q-input v-model="obj.email_subject" :label="$t('field.subject')" class="q-mb-md" />
+          <q-input v-model="obj.email_subject" dense :label="$t('field.subject')" class="q-mb-md" />
           <markdown-toast-editor v-model="obj.email_body" />
         </q-tab-panel>
         <q-tab-panel name="preview">
@@ -195,9 +195,7 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <q-separator />
-      <div v-if="tab == 'email'" class="flex q-gutter-sm q-pa-lg">
-        <q-space />
+      <dialog-footer v-if="tab == 'email'">
         <q-btn
           @click="previewEmail"
           unelevated
@@ -205,7 +203,6 @@
           color="ugent"
           :icon="iconEye"
           :label="$t('form.preview_random')"
-          class="q-mr-sm"
         />
         <form-btn
           @click="saveEmail"
@@ -214,9 +211,8 @@
           color="ugent"
           :label="$t('form.email_template.save')"
         />
-      </div>
-      <div v-if="tab == 'preview'" class="flex q-gutter-sm q-pa-lg">
-        <q-space />
+      </dialog-footer>
+      <dialog-footer v-if="tab == 'preview'">
         <form-btn
           @click="saveFormDefinition"
           :loading="savingFormDefinition"
@@ -224,7 +220,7 @@
           color="ugent"
           :label="$t('form.form_definition.save')"
         />
-      </div>
+      </dialog-footer>
     </template>
   </full-dialog>
 
@@ -254,6 +250,7 @@ import { notify } from '@/notify';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
@@ -284,6 +281,11 @@ import {
 
 const props = defineProps<{
   obj: Questioning;
+}>();
+
+const emit = defineEmits<{
+  'delete:obj': [];
+  saved: [];
 }>();
 
 const { t, locale } = useI18n();

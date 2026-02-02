@@ -102,29 +102,27 @@
       </div>
     </template>
     <template #footer>
-      <q-separator />
-      <div class="row q-ma-lg">
-        <div class="col-12 col-md text-grey-8 text-caption">
-          <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
-          <div v-if="!preview && pendingFields.length && pendingFields.length < 5">
-            <span class="bg-yellow-2">{{ $t('form.pending_fields') }}:</span><br />
-            <ul>
-              <li v-for="field in pendingFields" :key="field" class="ellipsis">{{ field }}</li>
-            </ul>
+      <dialog-footer>
+        <template #left>
+          <div class="text-grey-8 text-caption">
+            <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
+            <div v-if="!preview && pendingFields.length && pendingFields.length < 5">
+              <span class="bg-yellow-2">{{ $t('form.pending_fields') }}:</span><br />
+              <ul>
+                <li v-for="field in pendingFields" :key="field" class="ellipsis">{{ field }}</li>
+              </ul>
+            </div>
           </div>
-        </div>
-        <div class="col-12 col-md-4">
-          <form-btn
-            @click="save"
-            :loading="saving"
-            unelevated
-            color="ugent"
-            :label="existingResponse ? $t('form.update') : $t('form.save')"
-            :disable="preview || !formIsValid"
-            class="float-right"
-          />
-        </div>
-      </div>
+        </template>
+        <form-btn
+          @click="save"
+          :loading="saving"
+          unelevated
+          color="ugent"
+          :label="existingResponse ? $t('form.update') : $t('form.save')"
+          :disable="preview || !formIsValid"
+        />
+      </dialog-footer>
     </template>
   </full-dialog>
 </template>
@@ -140,6 +138,7 @@ import { notify } from '@/notify';
 import MarkedDiv from '../MarkedDiv.vue';
 import FullDialog from '../FullDialog.vue';
 import DateSelect from '../forms/DateSelect.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import FormBtn from '../buttons/FormBtn.vue';
 
 import { iconNotifyWarning, iconQuestioning } from '@/icons';

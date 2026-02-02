@@ -1,6 +1,10 @@
-from typing import TYPE_CHECKING, Optional
+from datetime import timedelta
+from typing import TYPE_CHECKING, Literal, Optional
 
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
+from pydantic import BaseModel as PydanticBaseModel
 
 from .base import BaseModel, TagsMixin
 from .rel import RemarksMixin, append_remarks_tags
@@ -8,6 +12,7 @@ from .rel import RemarksMixin, append_remarks_tags
 
 if TYPE_CHECKING:
     from .stages.internships import Internship
+    from .users import User
 
 
 def get_email_template_tags(obj: "EmailTemplate", *, type: str = "all") -> list[str]:
@@ -61,6 +66,7 @@ class EmailTemplate(RemarksMixin, TagsMixin, BaseModel):
         cls.objects.filter(id=email_template.id).update(tags=tags)  # type: ignore
 
     def can_be_managed_by(self, user) -> bool:
+        """Check if user can manage this email template."""
         return self.education.can_be_managed_by(user) if self.education else False
 
     @property
@@ -76,6 +82,137 @@ class EmailTemplate(RemarksMixin, TagsMixin, BaseModel):
     def reply_to(self) -> list[str]:
         """Get reply-to email address."""
         return [self.education.office_email] if self.education and self.education.office_email else [self.HELPDESK]
+
+
+class EmailPlanFilters(PydanticBaseModel):
+    """Pydantic model for email plan recipient filters."""
+
+    target_type: Literal[
+        "students",
+        "students_with_internship",
+        "contacts",
+        "contacts_with_availability",
+        "contacts_with_internship",
+        "supervisors",
+    ]
+
+    # Filters within the project scope
+    block_ids: list[int] | None = None
+    period_ids: list[int] | None = None
+    discipline_ids: list[int] | None = None
+
+    # Contact specific filters
+    contact_types: list[Literal["mentor", "admin"]] | None = None
+
+    # Status-based filters
+    missing_self_evaluation: bool | None = None
+    pending_hour_approval: bool | None = None
+    internship_tags: list[str] | None = None
+
+    # Direct recipient override (for direct messages)
+    custom_recipient_ids: list[int] | None = None
+
+    @property
+    def has_valid_filters(self) -> bool:
+        """Check if at least one filter is applied correctly based on type."""
+        # Students: Must have Block selection
+        if self.target_type == "students":
+            if self.block_ids is not None and len(self.block_ids) == 0:
+                raise ValueError("At least one block must be selected.")
+
+        # Students with Internship: Must have Internship Period selection
+        elif self.target_type == "students_with_internship":
+            if self.period_ids is not None and len(self.period_ids) == 0:
+                raise ValueError("At least one period must be selected.")
+
+        # Contacts: General selection, no mandatory sub-filters
+        elif self.target_type == "contacts":
+            pass
+
+        # Contacts with Availability OR Contacts with Internship: Must have Period selection
+        elif (
+            self.target_type in ("contacts_with_availability", "contacts_with_internship")
+            and self.period_ids is not None
+            and len(self.period_ids) == 0
+        ):
+            raise ValueError("At least one period must be selected.")
+
+        return True
+
+
+class EmailPlan(BaseModel):
+    """Email plan for scheduled group/individual communications.
+
+    EmailPlans define the intent to send emails to a group of recipients or specific individuals.
+    They get processed into individual EmailLog entries when sent.
+    """
+
+    project = models.ForeignKey("metis.Project", related_name="email_plans", on_delete=models.CASCADE)
+    subject = models.CharField(max_length=255)
+    content = models.TextField()
+
+    # Recipient configuration stored as JSON
+    recipient_filters = models.JSONField()  # Stores EmailPlanFilters dict
+
+    # Scheduling
+    send_at = models.DateTimeField()
+
+    # Status and type flags
+    is_draft = models.BooleanField(default=True)
+    is_direct = models.BooleanField(default=False)  # Hide from planned emails list
+
+    # Tracking
+    created_by = models.ForeignKey("metis.User", related_name="email_plans", on_delete=models.CASCADE)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:  # noqa: D106
+        db_table = "metis_email_plan"
+        ordering = ["-send_at", "-created_at"]
+
+    def __str__(self) -> str:
+        draft_indicator = " (draft)" if self.is_draft else ""
+        direct_indicator = " (direct)" if self.is_direct else ""
+        return f"{self.subject}{draft_indicator}{direct_indicator} - {self.send_at}"
+
+    def clean(self) -> None:
+        """Validate the EmailPlan instance."""
+        super().clean()
+
+        # Automatically adjust send_at if it's too soon (less than 5 minutes from now)
+        if not self.processed_at and self.send_at and self.send_at <= timezone.now() + timedelta(minutes=5):
+            self.send_at = timezone.now() + timedelta(minutes=5)
+
+        # Validate recipient filters using Pydantic
+        if self.recipient_filters is not None:
+            try:
+                filters = EmailPlanFilters(**self.recipient_filters)
+                # Run custom validation logic
+                _ = filters.has_valid_filters
+            except Exception as e:
+                raise ValidationError(f"Invalid recipient filters: {e}") from e
+
+    def save(self, *args, **kwargs):
+        """Save the EmailPlan instance."""
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def can_be_managed_by(self, user) -> bool:
+        """Check if user can manage this email plan."""
+        return self.project.education.can_be_managed_by(user)
+
+    def get_recipient_filters(self) -> EmailPlanFilters:
+        """Get validated recipient filters."""
+        if self.recipient_filters is None:
+            # Return default filters if none are set
+            return EmailPlanFilters(target_type="students")
+        return EmailPlanFilters(**self.recipient_filters)
+
+    def get_recipients(self) -> list["User"]:
+        """Get the actual recipients based on filters."""
+        from ..services.email_recipients import EmailRecipientService
+
+        filters = self.get_recipient_filters()
+        return EmailRecipientService.get_recipients(self.project, filters)
 
 
 class EmailLog(TagsMixin, models.Model):

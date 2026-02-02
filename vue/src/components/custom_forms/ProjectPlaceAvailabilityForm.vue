@@ -14,14 +14,9 @@
       </div>
     </template>
     <template #footer>
-      <form-btn
-        @click="save"
-        :loading="saving"
-        unelevated
-        color="ugent"
-        :label="$t('form.update')"
-        class="float-right q-ma-lg"
-      />
+      <dialog-footer>
+        <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.update')" />
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -30,6 +25,7 @@
 import { computed, ref } from 'vue';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconNumbers } from '@/icons';

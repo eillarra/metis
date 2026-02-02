@@ -6,6 +6,7 @@
     sort-by="-updated_at"
     :rows-per-page="10"
     in-dialog
+    hide-column-selector
   />
 </template>
 

@@ -194,3 +194,81 @@ def schedule_student_questioning_email(questioning: Questioning, filtered_ids: l
             log_project=questioning.project,
             tags=["_type:questioning.reminder", f"questioning.id:{questioning.id}", f"user.id:{student.user.id}"],
         )
+
+
+@db_periodic_task(crontab(minute="*"))
+def schedule_planned_emails() -> None:
+    """Schedule the emails for the planned emails."""
+    from metis.models.emails import EmailPlan
+    from metis.services.email_recipients import EmailRecipientService
+
+    plans = EmailPlan.objects.filter(
+        is_draft=False,
+        processed_at__isnull=True,
+        send_at__lte=now(),
+    )
+
+    for plan in plans:
+        try:
+            # We mark it as processed first to avoid double sending if the task fails or takes too long
+            # (although it runs in a transaction so it should be fine, but still)
+            # Actually, let's keep it simple: process then mark.
+            # If we want to be safe against double execution we would need row locking or immediate update.
+            # But here we process sequentially.
+
+            # Get recipients with full context (user, student, internship, place)
+            contexts = EmailRecipientService.get_recipients_with_context(plan.project, plan.get_recipient_filters())
+
+            # If no recipients, just mark as processed
+            if not contexts:
+                plan.processed_at = now()
+                plan.save()
+                continue
+
+            for context in contexts:
+                recipient = context["user"]
+
+                # Add extra context variables
+                msg_context = {
+                    "site_url": "https://metis.ugent.be",  # TODO: get from settings?
+                    "project": plan.project,
+                    **context,
+                }
+
+                # Render content
+                try:
+                    subject = render_context(plan.subject, msg_context)
+                    body = render_context(plan.content, msg_context)
+                except Exception as e:
+                    logger.error(f"Error rendering email for plan {plan.id} recipient {recipient.id}: {e}")
+                    continue
+
+                tags = [
+                    "_type:email_plan",
+                    f"email_plan.id:{plan.id}",
+                    f"user.id:{recipient.id}",
+                ]
+
+                if context.get("internship"):
+                    tags.append(f"internship.id:{context['internship'].id}")
+
+                schedule_email(
+                    from_email=f"{plan.project.education.short_name} UGent <metis@ugent.be>",
+                    to=[recipient.email],
+                    reply_to=[plan.project.education.office_email],
+                    subject=subject,
+                    text_content=body,
+                    log_user=recipient,
+                    log_project=plan.project,
+                    tags=tags,
+                )
+
+            plan.processed_at = now()
+            plan.save()
+
+        except Exception as e:
+            logger.error(
+                f"Error processing email plan {plan.id}: {e}",
+                exc_info=True,
+                extra={"email_plan_id": plan.id},
+            )

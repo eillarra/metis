@@ -84,9 +84,10 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <form-btn @click="removeContact" :loading="deleting" outline color="red" :label="$t('form.contact.delete')" />
-        <q-space />
+      <dialog-footer v-if="tab == 'info'">
+        <template #left>
+          <form-btn @click="removeContact" :loading="deleting" outline color="red" :label="$t('form.contact.delete')" />
+        </template>
         <form-btn
           @click="welcomeContact"
           :loading="sendingWelcome"
@@ -95,7 +96,7 @@
           :label="$t('form.send_welcome_email')"
         />
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.contact.save')" />
-      </div>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -112,6 +113,7 @@ import { notify } from '@/notify';
 import { useStore } from '../../store.js';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';

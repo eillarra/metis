@@ -1,10 +1,11 @@
 from rest_framework import serializers
 
-from metis.models.emails import EmailLog, EmailTemplate
+from metis.models.emails import EmailLog, EmailPlan, EmailTemplate
 
 from .base import NestedHyperlinkField
 from .rel import RemarksMixin
 from .stages.internships import InternshipWithStudentSerializer
+from .users import UserTinySerializer
 
 
 education_lookup_fields = {
@@ -69,3 +70,108 @@ class EmailSerializer(serializers.ModelSerializer):
     class Meta:  # noqa: D106
         model = EmailLog
         fields = "__all__"
+
+
+class EmailPlanTinySerializer(serializers.ModelSerializer):
+    """Email plan tiny serializer for list view."""
+
+    self = NestedHyperlinkField("v1:project-email-plan-detail", nested_lookup=project_lookup_fields)
+    created_by = UserTinySerializer(read_only=True)
+    recipient_count = serializers.SerializerMethodField()
+
+    class Meta:  # noqa: D106
+        model = EmailPlan
+        fields = [
+            "id",
+            "self",
+            "subject",
+            "content",
+            "recipient_filters",
+            "send_at",
+            "is_draft",
+            "is_direct",
+            "created_by",
+            "created_at",
+            "processed_at",
+            "recipient_count",
+        ]
+
+    def get_recipient_count(self, obj):
+        """Get count of recipients without serializing all users."""
+        if hasattr(obj, "_recipient_count"):
+            return obj._recipient_count
+        try:
+            return len(obj.get_recipients())
+        except Exception:
+            # If there's an error getting recipients (e.g., invalid filters), return 0
+            return 0
+
+
+class EmailPlanSerializer(serializers.ModelSerializer):
+    """Email plan serializer for detail view and creation."""
+
+    self = NestedHyperlinkField("v1:project-email-plan-detail", nested_lookup=project_lookup_fields)
+    created_by = UserTinySerializer(read_only=True)
+    recipients = UserTinySerializer(many=True, read_only=True)
+    recipient_count = serializers.SerializerMethodField()
+
+    class Meta:  # noqa: D106
+        model = EmailPlan
+        fields = [
+            "id",
+            "self",
+            "subject",
+            "content",
+            "recipient_filters",
+            "send_at",
+            "is_draft",
+            "is_direct",
+            "created_by",
+            "created_at",
+            "processed_at",
+            "recipients",
+            "recipient_count",
+        ]
+        read_only_fields = ["id", "created_by", "created_at", "processed_at"]
+
+    def validate_recipient_filters(self, value):
+        """Validate recipient filters using Pydantic."""
+        from metis.models.emails import EmailPlanFilters
+
+        # Allow None value (for partial updates or if not set)
+        if value is None:
+            return value
+
+        try:
+            EmailPlanFilters(**value)
+        except Exception as e:
+            raise serializers.ValidationError(f"Invalid recipient filters: {e}") from e
+        return value
+
+    def validate_send_at(self, value):
+        """Validate send_at is not None."""
+        if value is None:
+            raise serializers.ValidationError("Send time is required")
+        return value
+
+    def get_recipient_count(self, obj):
+        """Get count of recipients without serializing all users."""
+        if hasattr(obj, "_recipient_count"):
+            return obj._recipient_count
+        try:
+            return len(obj.get_recipients())
+        except Exception:
+            # If there's an error getting recipients (e.g., invalid filters), return 0
+            return 0
+
+    def to_representation(self, instance):
+        """Optimize recipient loading for detail views."""
+        ret = super().to_representation(instance)
+        # Only include full recipient details if explicitly requested
+        request = self.context.get("request")
+        if request and request.query_params.get("include_recipients") == "true":
+            ret["recipients"] = UserTinySerializer(instance.get_recipients(), many=True).data
+        else:
+            # Remove recipients field for performance in list views
+            ret.pop("recipients", None)
+        return ret

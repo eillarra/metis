@@ -47,9 +47,10 @@
       </q-stepper>
     </template>
     <template #footer>
-      <div v-if="step == 2" class="flex q-gutter-sm q-pa-lg">
-        <q-btn unelevated @click="step = 1" color="blue-1" text-color="ugent" :label="$t('form.back')" />
-        <q-space />
+      <dialog-footer v-if="step == 2">
+        <template #left>
+          <q-btn unelevated @click="step = 1" color="blue-1" text-color="ugent" :label="$t('form.back')" />
+        </template>
         <q-btn
           unelevated
           @click="createSupervisor"
@@ -57,7 +58,7 @@
           :label="$t('form.create')"
           :disable="!formData.name || !formData.email"
         />
-      </div>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -74,6 +75,7 @@ import { useStore } from '../../store.js';
 
 import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 
 import { iconAdd, iconEmail, iconSearch } from '@/icons';
 

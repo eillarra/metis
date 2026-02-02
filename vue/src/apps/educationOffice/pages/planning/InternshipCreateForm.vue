@@ -36,8 +36,7 @@
       </q-stepper>
     </template>
     <template #footer>
-      <div class="flex q-gutter-sm q-pa-lg">
-        <q-space />
+      <dialog-footer>
         <q-btn
           unelevated
           @click="createInternship"
@@ -45,7 +44,7 @@
           :label="$t('form.add_to_project')"
           :disable="!obj.Student || !obj.discipline || !obj.start_date || !obj.end_date"
         />
-      </div>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -63,6 +62,7 @@ import { useStore } from '../../store.js';
 import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import PeriodSelect from '../../components/PeriodSelect.vue';
 

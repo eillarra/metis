@@ -83,6 +83,12 @@ class Router(NestedRouterMixin, DefaultRouter):
             parents_query_lookups=["education_id", "project_id"],
         )
         project_routes.register(
+            "email-plans",
+            views.ProjectEmailPlanViewSet,
+            basename="project-email-plan",
+            parents_query_lookups=["education_id", "project_id"],
+        )
+        project_routes.register(
             "places",
             views.ProjectPlaceViewSet,
             basename="project-place",

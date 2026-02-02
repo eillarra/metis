@@ -37,32 +37,33 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <form-btn
-          @click="deleteStudent"
-          :loading="deletingStudent"
-          outline
-          color="red"
-          :label="$t('form.student.delete')"
-          :disable="projectStudentsWithInternships.has(obj.id)"
-        />
-        <form-btn
-          v-if="!obj.is_active"
-          @click="makeActive(true)"
-          :loading="makingActive"
-          unelevated
-          color="ugent"
-          :label="$t('form.student.make_active')"
-        />
-        <form-btn
-          v-else
-          @click="makeActive(false)"
-          :loading="makingActive"
-          outline
-          color="ugent"
-          :label="$t('form.student.make_not_active')"
-        />
-        <q-space />
+      <dialog-footer v-if="tab == 'info'">
+        <template #left>
+          <form-btn
+            @click="deleteStudent"
+            :loading="deletingStudent"
+            outline
+            color="red"
+            :label="$t('form.student.delete')"
+            :disable="projectStudentsWithInternships.has(obj.id)"
+          />
+          <form-btn
+            v-if="!obj.is_active"
+            @click="makeActive(true)"
+            :loading="makingActive"
+            unelevated
+            color="ugent"
+            :label="$t('form.student.make_active')"
+          />
+          <form-btn
+            v-else
+            @click="makeActive(false)"
+            :loading="makingActive"
+            outline
+            color="ugent"
+            :label="$t('form.student.make_not_active')"
+          />
+        </template>
         <form-btn
           @click="saveStudentNumber"
           :loading="updatingStudent"
@@ -71,7 +72,7 @@
           :label="$t('form.update')"
           :disable="studentNumber === (obj.number || '')"
         />
-      </div>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -88,6 +89,7 @@ import { notify } from '@/notify';
 import { useStore } from '../../store.js';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';

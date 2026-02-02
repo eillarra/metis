@@ -41,19 +41,10 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <q-space />
-        <q-btn
-          @click="preview"
-          unelevated
-          outline
-          color="ugent"
-          :icon="iconEye"
-          :label="$t('form.preview_random')"
-          class="q-mr-sm"
-        />
+      <dialog-footer v-if="tab == 'info'">
+        <q-btn @click="preview" unelevated outline color="ugent" :icon="iconEye" :label="$t('form.preview_random')" />
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.email_template.save')" />
-      </div>
+      </dialog-footer>
     </template>
   </full-dialog>
 
@@ -85,6 +76,7 @@ import { formatDate } from '@/utils/dates';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';

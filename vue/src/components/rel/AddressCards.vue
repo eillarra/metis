@@ -79,9 +79,10 @@
           </q-stepper>
         </template>
         <template #footer>
-          <div v-if="step == 2" class="flex q-gutter-sm q-pa-lg">
-            <q-btn unelevated @click="step = 1" color="blue-1" text-color="ugent" :label="$t('form.back')" />
-            <q-space />
+          <dialog-footer v-if="step == 2">
+            <template #left>
+              <q-btn unelevated @click="step = 1" color="blue-1" text-color="ugent" :label="$t('form.back')" />
+            </template>
             <q-btn
               unelevated
               color="ugent"
@@ -89,7 +90,7 @@
               @click="save"
               :disable="!selectedFeature"
             />
-          </div>
+          </dialog-footer>
         </template>
       </dialog-form>
     </q-dialog>
@@ -98,6 +99,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import { useI18n } from 'vue-i18n';
 import { usePage } from '@inertiajs/vue3';
 

@@ -39,16 +39,17 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <form-btn
-          @click="removeSupervisor"
-          :loading="deleting"
-          outline
-          color="red"
-          :label="$t('form.supervisor.delete')"
-        />
-        <q-space />
-      </div>
+      <dialog-footer v-if="tab == 'info'">
+        <template #left>
+          <form-btn
+            @click="removeSupervisor"
+            :loading="deleting"
+            outline
+            color="red"
+            :label="$t('form.supervisor.delete')"
+          />
+        </template>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -64,6 +65,7 @@ import { notify } from '@/notify';
 import { useStore } from '../../store.js';
 
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';

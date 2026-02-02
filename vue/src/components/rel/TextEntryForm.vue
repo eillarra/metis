@@ -34,16 +34,17 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div class="flex q-gutter-sm q-pa-lg">
-        <q-btn
-          @click="deleteText"
-          unelevated
-          outline
-          color="red"
-          :label="$t('form.text_entry.delete')"
-          :disable="!obj.id"
-        />
-        <q-space />
+      <dialog-footer>
+        <template #left>
+          <q-btn
+            @click="deleteText"
+            unelevated
+            outline
+            color="red"
+            :label="$t('form.text_entry.delete')"
+            :disable="!obj.id"
+          />
+        </template>
         <q-btn
           v-if="obj.id"
           @click="preview"
@@ -52,7 +53,6 @@
           color="ugent"
           :icon="iconEye"
           :label="$t('form.preview_random')"
-          class="q-mr-sm"
         />
         <q-btn
           v-if="obj.id"
@@ -70,7 +70,7 @@
           :label="$t('form.text_entry.save')"
           :disable="!obj.title_en || !obj.title_nl || !obj.text_en || !obj.text_nl"
         />
-      </div>
+      </dialog-footer>
     </template>
   </full-dialog>
 
@@ -97,6 +97,7 @@ import { useStore } from '@/apps/educationOffice/store';
 import { api } from '@/axios';
 import { confirm } from '@/dialog';
 import { notify } from '@/notify';
+import DialogFooter from '@/components/DialogFooter.vue';
 
 import FullDialog from '@/components/FullDialog.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';

@@ -10,6 +10,7 @@ export const useStore = defineStore('educationOffice', () => {
   const education = ref<Education | null>(null);
   const emailTemplates = ref<EmailTemplate[]>([]);
   const emails = ref<Email[]>([]);
+  const emailPlans = ref<EmailPlan[]>([]);
   const programs = ref<Program[]>([]);
   const projects = ref<Project[]>([]);
   const projectInternships = ref<Internship[]>([]);
@@ -252,6 +253,7 @@ export const useStore = defineStore('educationOffice', () => {
     await fetchInternships();
     await fetchSupervisors();
     await fetchEmails();
+    await fetchEmailPlans();
     isLoading.value = false;
   }
 
@@ -282,6 +284,18 @@ export const useStore = defineStore('educationOffice', () => {
         // -----
         _tags_dict: tags_to_dict(obj.tags),
       }));
+    });
+  }
+
+  async function fetchEmailPlans() {
+    emailPlans.value = [];
+
+    if (!project.value) {
+      return;
+    }
+
+    await api.get(project.value.rel_email_plans).then((res) => {
+      emailPlans.value = res.data;
     });
   }
 
@@ -399,6 +413,9 @@ export const useStore = defineStore('educationOffice', () => {
       case 'emailTemplate':
         collection = emailTemplates.value as EmailTemplate[];
         break;
+      case 'emailPlan':
+        collection = emailPlans.value as EmailPlan[];
+        break;
       case 'projectInternship':
         collection = projectInternships.value as Internship[];
         break;
@@ -471,6 +488,7 @@ export const useStore = defineStore('educationOffice', () => {
     init,
     fetchEmailTemplates,
     fetchEmails,
+    fetchEmailPlans,
     fetchQuestionings,
     fetchSupervisors,
     setData,
@@ -481,6 +499,7 @@ export const useStore = defineStore('educationOffice', () => {
     contacts,
     emailTemplates,
     emails,
+    emailPlans,
     internships,
     isLoading,
     places,

@@ -99,8 +99,7 @@
           </div>
         </template>
         <template #footer>
-          <div class="flex q-gutter-sm q-pa-lg">
-            <q-space />
+          <dialog-footer>
             <q-btn
               unelevated
               @click="addRelatedFile"
@@ -108,7 +107,7 @@
               :label="$t('form.file.create.new')"
               :disable="!file || !formData.description || (showDateSelects && (!fileStartDate || !fileEndDate))"
             />
-          </div>
+          </dialog-footer>
         </template>
       </dialog-form>
     </q-dialog>
@@ -128,6 +127,7 @@ import FileCard from '@/components/FileCard.vue';
 import NoResults from '@/components/NoResults.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import VisibilityBadges from '@/components/forms/VisibilityBadges.vue';
 import VisibilityOptions from '@/components/forms/VisibilityOptions.vue';
 import AutoFileCards from './AutoFileCards.vue';

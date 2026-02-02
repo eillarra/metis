@@ -112,7 +112,6 @@ const page = usePage();
 
 // Get props from Inertia page instead of direct props
 const django_csrf_token = computed(() => (page.props?.django_csrf_token as string) || '');
-const django_debug = computed(() => (page.props?.django_debug as boolean) || false);
 const django_env = computed(() => (page.props?.django_env as string) || 'production');
 const django_locale = computed(() => (page.props?.django_locale as string) || 'en');
 const django_user = computed(() => (page.props?.django_user as DjangoAuthenticatedUser | null) || null);

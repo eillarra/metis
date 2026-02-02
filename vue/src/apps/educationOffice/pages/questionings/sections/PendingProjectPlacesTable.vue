@@ -6,6 +6,7 @@
     sort-by="name"
     :rows-per-page="10"
     in-dialog
+    hide-column-selector
     :selection="questioningIsOpen && showActions ? 'multiple' : 'none'"
     v-model:selected="selected"
   >

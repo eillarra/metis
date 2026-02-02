@@ -56,20 +56,19 @@
       </div>
     </template>
     <template #footer>
-      <div class="row q-ma-lg">
-        <div class="col-12 col-md text-dark">
+      <dialog-footer>
+        <template #left>
           <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
-          <form-btn
-            @click="save"
-            :loading="saving"
-            unelevated
-            color="ugent"
-            :label="existingResponse ? $t('form.update') : $t('form.save')"
-            :disable="preview || !formIsValid"
-            class="float-right"
-          />
-        </div>
-      </div>
+        </template>
+        <form-btn
+          @click="save"
+          :loading="saving"
+          unelevated
+          color="ugent"
+          :label="existingResponse ? $t('form.update') : $t('form.save')"
+          :disable="preview || !formIsValid"
+        />
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -83,6 +82,7 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import DialogForm from '../forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import FormBtn from '../buttons/FormBtn.vue';
 
 import { iconQuestioning, iconTableBoolTrue } from '@/icons';

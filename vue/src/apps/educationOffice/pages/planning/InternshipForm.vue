@@ -39,25 +39,26 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <form-btn
-          @click="deleteInternship"
-          :loading="deletingInternship"
-          outline
-          color="red"
-          :label="$t('form.internship.delete')"
-        />
-        <form-btn
-          v-if="obj.student"
-          @click="deleteStudent"
-          :loading="deletingStudent"
-          outline
-          color="red"
-          :label="$t('form.student.delete')"
-        />
-        <q-space />
+      <dialog-footer v-if="tab == 'info'">
+        <template #left>
+          <form-btn
+            @click="deleteInternship"
+            :loading="deletingInternship"
+            outline
+            color="red"
+            :label="$t('form.internship.delete')"
+          />
+          <form-btn
+            v-if="obj.student"
+            @click="deleteStudent"
+            :loading="deletingStudent"
+            outline
+            color="red"
+            :label="$t('form.student.delete')"
+          />
+        </template>
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.internship.save')" />
-      </div>
+      </dialog-footer>
     </template>
   </dialog-form>
 </template>
@@ -75,6 +76,7 @@ import { useStore } from '../../store.js';
 
 import DateSelect from '@/components/forms/DateSelect.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import UpdatedByView from '@/components/forms/UpdatedByView.vue';

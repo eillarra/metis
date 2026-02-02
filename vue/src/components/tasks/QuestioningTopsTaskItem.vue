@@ -69,8 +69,8 @@
           </div>
         </template>
         <template #footer>
-          <div class="row q-mt-lg q-mx-lg q-mb-sm text-dark">
-            <div class="col-12 col-md">
+          <dialog-footer>
+            <template #left>
               <div v-if="locationsConstraints && locationsConstraints.length">
                 <strong>{{ $t('questionings.constraints.tops_locations') }}</strong>
                 <p v-for="constraint in locationsConstraints" class="q-pa-none">
@@ -78,18 +78,15 @@
                   {{ $t('questionings.constraints.max_choices', { count: constraint.limit }) }}
                 </p>
               </div>
-            </div>
-            <div class="col-12 col-md">
-              <q-btn
-                @click="save"
-                unelevated
-                color="ugent"
-                :label="response ? $t('form.update') : $t('form.save')"
-                :disable="!formIsValid"
-                class="float-right"
-              />
-            </div>
-          </div>
+            </template>
+            <q-btn
+              @click="save"
+              unelevated
+              color="ugent"
+              :label="response ? $t('form.update') : $t('form.save')"
+              :disable="!formIsValid"
+            />
+          </dialog-footer>
         </template>
       </dialog-form>
     </q-dialog>
@@ -106,7 +103,8 @@ import { notify } from '@/notify';
 
 import MarkedDiv from '@/components/MarkedDiv.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
-import TaskItem from './TaskItem.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
+import TaskItem from '@/components/tasks/TaskItem.vue';
 
 import { iconTableBoolTrue, iconTableBoolFalse, iconTops } from '@/icons';
 

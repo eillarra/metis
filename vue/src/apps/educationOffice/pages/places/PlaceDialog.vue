@@ -162,16 +162,17 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="['info'].includes(tab)" class="flex q-gutter-sm q-pl-md q-pr-lg q-py-lg">
-        <form-btn
-          @click="deletePlace"
-          :loading="deletingPlace"
-          outline
-          color="red"
-          :label="$t('form.place.delete')"
-          :disable="projectPlacesWithInternships.has(obj.id)"
-        />
-        <q-space />
+      <dialog-footer v-if="['info'].includes(tab)">
+        <template #left>
+          <form-btn
+            @click="deletePlace"
+            :loading="deletingPlace"
+            outline
+            color="red"
+            :label="$t('form.place.delete')"
+            :disable="projectPlacesWithInternships.has(obj.id)"
+          />
+        </template>
         <form-btn
           @click="save"
           :loading="savingPlace"
@@ -180,9 +181,8 @@
           :label="$t('form.place.save')"
           :disable="!obj.place.name || !obj.place.code || !obj.disciplines.length"
         />
-      </div>
-      <div v-else-if="tab == 'availability'" class="flex q-gutter-sm q-pa-lg">
-        <q-space />
+      </dialog-footer>
+      <dialog-footer v-else-if="tab == 'availability'">
         <form-btn
           @click="updateAvailability"
           :loading="updatingAvailability"
@@ -190,7 +190,7 @@
           color="ugent"
           :label="$t('form.update')"
         />
-      </div>
+      </dialog-footer>
     </template>
   </full-dialog>
 </template>
@@ -207,6 +207,7 @@ import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';

@@ -185,18 +185,19 @@
       </q-tab-panels>
     </template>
     <template #footer>
-      <div v-if="tab == 'info'" class="flex q-gutter-sm q-pa-lg">
-        <form-btn
-          v-if="obj.status === 'preplanning' && obj.project_place"
-          @click="deletePlaceAssignment"
-          :loading="deletingPlace"
-          outline
-          color="red"
-          :label="$t('form.internship.delete_place')"
-        />
-        <q-space />
+      <dialog-footer v-if="tab == 'info'">
+        <template #left>
+          <form-btn
+            v-if="obj.status === 'preplanning' && obj.project_place"
+            @click="deletePlaceAssignment"
+            :loading="deletingPlace"
+            outline
+            color="red"
+            :label="$t('form.internship.delete_place')"
+          />
+        </template>
         <form-btn @click="save" :loading="saving" unelevated color="ugent" :label="$t('form.internship.save')" />
-      </div>
+      </dialog-footer>
     </template>
   </full-dialog>
 </template>
@@ -214,6 +215,7 @@ import { get_internship_auto_files } from '@/utils/files.js';
 import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 import PlaceBox from '@/components/PlaceBox.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';

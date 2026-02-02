@@ -53,6 +53,12 @@
           </q-item-section>
           <q-item-section>{{ $t('email_template', 9) }}</q-item-section>
         </q-item>
+        <q-item clickable :to="{ name: 'email_plans' }" active-class="bg-ugent text-white">
+          <q-item-section avatar>
+            <q-icon :name="iconEmailPlan" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('email_plan', 9) }}</q-item-section>
+        </q-item>
         <q-item-label header>{{ $t('settings') }}</q-item-label>
         <q-item clickable :to="{ name: 'project' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
@@ -83,6 +89,7 @@ import {
   iconCalendar,
   iconContacts,
   iconEmails,
+  iconEmailPlan,
   iconEmailSettings,
   iconFiles,
   iconPlace,

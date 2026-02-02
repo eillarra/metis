@@ -39,14 +39,9 @@
           </div>
         </template>
         <template #footer>
-          <q-btn
-            unelevated
-            @click="sendEmail"
-            color="ugent"
-            :label="$t('form.send_email')"
-            :disable="!email"
-            class="float-right q-ma-lg"
-          />
+          <dialog-footer>
+            <q-btn unelevated @click="sendEmail" color="ugent" :label="$t('form.send_email')" :disable="!email" />
+          </dialog-footer>
         </template>
       </dialog-form>
     </q-dialog>
@@ -64,6 +59,7 @@ import { useStore } from '../../store.js';
 
 import ContactsTable from './ContactsTable.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 
 import { iconEmail } from '@/icons';
 

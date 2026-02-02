@@ -13,6 +13,20 @@ $in-table-dense-field-height: 28px;
     }
   }
 
+  // Only show pointer cursor if the row is clickable
+  .q-table tbody tr {
+    cursor: default;
+    &.cursor-pointer {
+      cursor: pointer;
+    }
+  }
+
+  &.no-row-click {
+    .q-table tbody tr {
+      cursor: default !important;
+    }
+  }
+
   .q-table {
     max-width: 100%;
 
@@ -102,19 +116,20 @@ $in-table-dense-field-height: 28px;
     </div>
     <q-table
       class="ugent__data-table q-mb-xl"
+      :class="{ 'no-row-click': !isRowClickable }"
       flat
       dense
       :rows="queriedRows"
       :columns="extendedColumns"
-      :visible-columns="visibleColumns.concat(['edit', 'remove'])"
+      :visible-columns="activeColumns.concat(['edit', 'remove'])"
       :row-key="(row) => row._self.id"
-      :loading="loading"
+      :loading="loading && queriedRows.length === 0"
       :hide-pagination="hidePagination"
       :pagination="initialPagination"
       binary-state-sort
       :selection="selection || 'none'"
       v-model:selected="selected"
-      @row-click="onRowClick"
+      @row-click="(evt, row) => isRowClickable && onRowClick(evt, row)"
     >
       <template #loading>
         <div class="flex items-center text-body2 q-pl-md">
@@ -155,7 +170,7 @@ $in-table-dense-field-height: 28px;
             props.col.name == 'last_login' ||
             props.col.autoWidth
           "
-          :class="props.row._class || ''"
+          :class="(props.row._class || '') + (isRowClickable ? ' cursor-pointer' : '')"
         >
           <span v-if="props.col.name.startsWith('is_') || props.col.name.startsWith('has_')">
             <q-icon v-if="props.value" :name="iconTableBoolTrue" color="green" :size="iconSize" />
@@ -224,6 +239,12 @@ $in-table-dense-field-height: 28px;
           />
         </q-td>
       </template>
+      <template #body-cell-actions="props">
+        <!-- Actions -->
+        <q-td :props="props" auto-width :class="props.row._class || ''">
+          <slot name="actions" :row="props.row"></slot>
+        </q-td>
+      </template>
       <template #body-cell-remove="props">
         <!-- Remove icon -->
         <q-td :props="props" auto-width :class="props.row._class || ''">
@@ -260,7 +281,7 @@ $in-table-dense-field-height: 28px;
     <q-dialog v-if="formComponent" v-model="dialogVisible" :position="openDialog ? 'bottom' : 'standard'">
       <component :is="formComponent" :obj="selectedObj" @delete:obj="() => (selectedObj = null)" @saved="handleSaved" />
     </q-dialog>
-    <q-dialog v-if="createFormComponent" v-model="createDialogVisible">
+    <q-dialog v-if="createFormComponent" v-model="createDialogVisible" :position="openDialog ? 'bottom' : 'standard'">
       <component :is="createFormComponent" @create:obj="handleCreateObj" @saved="handleSaved" :parent="createParent" />
     </q-dialog>
   </div>
@@ -298,7 +319,7 @@ import {
   iconTableCheckPending,
 } from '@/icons';
 
-const emit = defineEmits(['update:selected', 'remove:row', 'saved']);
+const emit = defineEmits(['update:selected', 'remove:row', 'saved', 'row-click']);
 
 const router = useRouter();
 const route = useRoute();
@@ -323,6 +344,7 @@ const props = defineProps<{
   selected?: QuasarTableRow[];
   openDialog?: boolean /* TODO: this can be solved in another way, as it is only for custom open icon */;
   removable?: boolean;
+  rowClickable?: boolean;
 }>();
 
 const openDialog = ref<boolean>(props.openDialog || false);
@@ -339,13 +361,13 @@ const iconSizeToolbar = '18px';
 const iconSize = '16px';
 
 const extendedColumns = computed(() => {
-  const columns = [...props.columns];
+  const columns: any[] = [...props.columns];
 
   // add custom edit field
   if (props.formComponent) {
     columns.push({
       name: 'edit',
-      label: null,
+      label: '',
       field: 'edit',
       align: 'center',
       headerClasses: 'sticky-right',
@@ -357,7 +379,7 @@ const extendedColumns = computed(() => {
   if (props.removable) {
     columns.push({
       name: 'remove',
-      label: null,
+      label: '',
       field: 'remove',
       align: 'center',
       headerClasses: 'sticky-right',
@@ -368,7 +390,7 @@ const extendedColumns = computed(() => {
   return columns;
 });
 
-const selectableColumns = computed(() => props.columns.filter((c) => c.label));
+const selectableColumns = computed(() => props.columns.filter((c: any) => c.label));
 
 const parentName = (getCurrentInstance()?.parent?.type.__name || '') + (props.inDialog ? '-dialog' : '');
 const fullPath = `${window.location.href.split('#')[0]}#${route.path}&component=${parentName}`;
@@ -407,6 +429,17 @@ const queriedRows = computed(() => {
 
 const visibleColumnsStorageKey = Md5.hashStr(`data_table.visible_columns.${fullPath}`);
 const visibleColumns = ref<string[]>(props.hideToolbar ? [] : storage.get(visibleColumnsStorageKey) || []);
+const activeColumns = computed<string[]>(() => {
+  if (props.hideColumnSelector) {
+    return props.columns.map((c: any) => c.name);
+  }
+  // Ensure "actions" column is always visible if it exists in definition, since it is structural
+  const actionsCol = props.columns.find((c: any) => c.name === 'actions');
+  if (actionsCol && !visibleColumns.value.includes('actions')) {
+    return [...visibleColumns.value, 'actions'];
+  }
+  return visibleColumns.value;
+});
 
 const createDialogVisible = ref<boolean>(false);
 const selectedObj = ref<object | null>(null);
@@ -419,6 +452,14 @@ const dialogVisible = computed<boolean>({
       selectedObj.value = null;
     }
   },
+});
+
+const isRowClickable = computed(() => {
+  if (props.rowClickable) return true;
+  // Checking for formComponent existence might not be enough if it is passed but null/undefined,
+  // but prop type says ComponentOptions | undefined.
+  // We use !! to coerce to boolean.
+  return !!props.formComponent;
 });
 
 function copyText(text: string) {
@@ -447,13 +488,22 @@ function selectObj(row: { _self: object }) {
 }
 
 function onRowClick(_evt: Event, row: { _self: object }) {
-  if (!props.formComponent) return;
-  selectObj(row);
+  // If explicitly clickable via prop or if there is a form component to open
+  if (props.rowClickable) {
+    emit('row-click', row);
+  }
+
+  // If there is a form component, we also select the object to open the dialog
+  if (props.formComponent) {
+    selectObj(row);
+  }
 }
 
 onMounted(() => {
   if (visibleColumns.value.length === 0) {
-    visibleColumns.value = props.columns.filter((c) => !props.hiddenColumns?.includes(c.name)).map((c) => c.name);
+    visibleColumns.value = props.columns
+      .filter((c: any) => !props.hiddenColumns?.includes(c.name))
+      .map((c: any) => c.name);
   }
 });
 
