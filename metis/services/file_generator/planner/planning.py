@@ -151,6 +151,8 @@ class PlanningExcel(Excel):
         df = pd.DataFrame(
             [
                 ["created_at", str(self.created_at)],
+                ["project_id", self.questioning.project_id],
+                ["period_id", self.questioning.period_id],
                 ["period", self.questioning.period.full_name if self.questioning.period else ""],
                 ["questioning", self.questioning.title],
                 ["type", self.questioning.type],
@@ -168,11 +170,11 @@ class PlanningExcel(Excel):
 
     def get_planning_sheet(self) -> ExcelSheet:
         """Generate an Excel sheet with the planning proposal."""
-        columns = ["student_id", "student", "place", "top", "preassigned"]
+        columns = ["student_id", "student", "project_place_id", "place", "top", "preassigned"]
         rows = []
 
         for student, project_place, top, preassigned in self.planning:
-            rows.append([student.id, student.reverse_name, project_place.name, top, preassigned])
+            rows.append([student.id, student.reverse_name, project_place.id, project_place.name, top, preassigned])
 
         df = pd.DataFrame(rows, columns=columns)
         df = df.set_index(["student_id"])
