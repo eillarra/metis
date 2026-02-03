@@ -547,7 +547,9 @@ watch(
     // Since options are stable, we can set them immediately
     if (newType === 'students') {
       form.value.recipient_filters.block_ids = blockOptions.value.map((o) => o.value);
-    } else if (['students_with_internship', 'contacts_with_internship', 'contacts_with_availability'].includes(newType)) {
+    } else if (
+      ['students_with_internship', 'contacts_with_internship', 'contacts_with_availability'].includes(newType)
+    ) {
       form.value.recipient_filters.period_ids = periodOptions.value.map((o) => o.value);
       if (newType === 'students_with_internship') {
         form.value.recipient_filters.discipline_ids = disciplineOptions.value.map((o) => o.value);

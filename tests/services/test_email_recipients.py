@@ -3,6 +3,7 @@
 import pytest
 
 from metis.models.emails import EmailPlanFilters
+from metis.models.stages.internships import Internship
 from metis.services.email_recipients import EmailRecipientService
 from tests._factories import (
     ContactFactory,
@@ -68,7 +69,9 @@ class TestEmailRecipientService:
     def test_get_recipients_students_with_internship(self, project, student_in_block, internship_period):
         """Test students with internship filtered by period."""
         # Create internship
-        InternshipFactory(student=student_in_block, project=project, period=internship_period)
+        InternshipFactory(
+            student=student_in_block, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
 
         filters = EmailPlanFilters(target_type="students_with_internship", period_ids=[internship_period.id])
         recipients = EmailRecipientService.get_recipients(project, filters)
@@ -152,7 +155,7 @@ class TestEmailRecipientService:
         mentor_contact = ContactFactory(place=place, is_mentor=True)
 
         # Internship in period
-        internship = InternshipFactory(project=project, period=internship_period)
+        internship = InternshipFactory(project=project, period=internship_period, status=Internship.DEFINITIVE)
         MentorFactory(internship=internship, user=mentor_contact.user)
 
         filters = EmailPlanFilters(

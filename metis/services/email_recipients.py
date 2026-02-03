@@ -76,7 +76,7 @@ class EmailRecipientService:
         contexts = []
         for user in users:
             # Re-fetch the internship for context
-            qs = Internship.objects.filter(student__user=user, project=project)
+            qs = Internship.objects.filter(student__user=user, project=project, status=Internship.DEFINITIVE)
             if filters.period_ids:
                 qs = qs.filter(period_id__in=filters.period_ids)
             if filters.discipline_ids:
@@ -125,7 +125,9 @@ class EmailRecipientService:
             from metis.models.stages.internships import Internship, Mentor
 
             qs_mentorships = Mentor.objects.filter(
-                internship__project=project, internship__student__is_active=True
+                internship__project=project,
+                internship__student__is_active=True,
+                internship__status=Internship.DEFINITIVE,
             ).select_related("user", "internship", "internship__student")
 
             if filters.period_ids:
@@ -139,9 +141,11 @@ class EmailRecipientService:
             # We need: Internships -> ProjectPlace -> Place -> Contacts(Admin)
             from metis.models.stages.internships import Internship
 
-            qs_internships = Internship.objects.filter(project=project, student__is_active=True).select_related(
-                "student", "project_place__place"
-            )
+            qs_internships = Internship.objects.filter(
+                project=project,
+                student__is_active=True,
+                status=Internship.DEFINITIVE,
+            ).select_related("student", "project_place__place")
 
             if filters.period_ids:
                 qs_internships = qs_internships.filter(period_id__in=filters.period_ids)
@@ -198,6 +202,7 @@ class EmailRecipientService:
             "student_set__project": project,
             "student_set__is_active": True,
             "student_set__internships__project": project,
+            "student_set__internships__status": Internship.DEFINITIVE,
         }
 
         if filters.period_ids:
@@ -343,7 +348,9 @@ class EmailRecipientService:
         if "mentor" in types:
             # Mentors linked to internships in the filtered periods
             queryset = User.objects.filter(
-                mentorships__internship__project=project, mentorships__internship__student__is_active=True
+                mentorships__internship__project=project,
+                mentorships__internship__student__is_active=True,
+                mentorships__internship__status=Internship.DEFINITIVE,
             )
             if filters.period_ids:
                 queryset = queryset.filter(mentorships__internship__period_id__in=filters.period_ids)
@@ -355,7 +362,9 @@ class EmailRecipientService:
             # User said: "contacts_with_internship".
             # Probably means: Admins of places where a student is currently doing an internship in that period.
             queryset = User.objects.filter(
-                contact_set__place__project_place_set__internships__project=project, contact_set__is_admin=True
+                contact_set__place__project_place_set__internships__project=project,
+                contact_set__is_admin=True,
+                contact_set__place__project_place_set__internships__status=Internship.DEFINITIVE,
             )
             if filters.period_ids:
                 queryset = queryset.filter(
