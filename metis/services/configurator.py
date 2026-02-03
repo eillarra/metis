@@ -264,6 +264,7 @@ class ProjectConfig(BaseModel):
                 title=Translation(nl="Stagegids", en="Internship guide"),
                 visibility=["place", "student"],
                 uploadable=["office"],
+                allow_public_access=True,
             ),
         ],
         description="The types of files that can be added to a project",

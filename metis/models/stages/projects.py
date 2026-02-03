@@ -126,9 +126,6 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
     name = models.CharField(max_length=32)
 
     is_active = models.BooleanField(default=True)
-    is_visible_to_planner = models.BooleanField(default=True)
-    is_visible_to_contacts = models.BooleanField(default=True)
-    is_visible_to_students = models.BooleanField(default=False)
     config = models.JSONField(default=dict)
 
     uuid = models.UUIDField(default=uuid4, editable=False, unique=True)

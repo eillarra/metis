@@ -22,9 +22,6 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
 
     is_active = models.BooleanField(default=True)
 
-    # TODO: planner
-    # is_visible_to_planner = models.BooleanField(default=True)
-
     class Meta:  # noqa: D106
         db_table = "metis_project_places"
         unique_together = ["project", "place"]
