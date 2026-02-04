@@ -53,6 +53,7 @@ dev = [
   "arrow",
   "django-debug-toolbar",
   "factory-boy",
+  "memray",
   "moto[s3]",
   "pytest",
   "pytest-cov",
