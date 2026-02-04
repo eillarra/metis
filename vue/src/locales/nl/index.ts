@@ -467,6 +467,9 @@ export default {
       approved: 'Stagedagboek(en) goedgekeurd',
       edit: 'Stagedagboek bijwerken',
       saved: 'Stagedagboek informatie opgeslagen',
+      delete: 'Stagedagboek verwijderen',
+      confirm_delete: 'Ben je zeker dat je dit stagedagboek wil verwijderen?',
+      deleted: 'Stagedagboek verwijderd',
     },
   },
   questionings: {

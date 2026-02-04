@@ -29,7 +29,7 @@
           :loading="saving"
           unelevated
           color="orange"
-          :label="preview ? 'Preview' : (existingResponse ? $t('form.update') : $t('form.save'))"
+          :label="preview ? 'Preview' : existingResponse ? $t('form.update') : $t('form.save')"
           :disable="preview || !formIsValid"
         />
       </dialog-footer>

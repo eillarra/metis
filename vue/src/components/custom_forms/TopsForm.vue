@@ -68,8 +68,7 @@
             </p>
           </div>
         </div>
-        <div class="col-12 col-md">
-        </div>
+        <div class="col-12 col-md"></div>
       </div>
       <div class="flex q-gutter-sm q-pa-lg ugent__footer-btns bg-white">
         <q-space />
@@ -78,7 +77,7 @@
           :loading="saving"
           unelevated
           color="orange"
-          :label="preview ? 'Preview' : (existingResponse ? $t('form.update') : $t('form.save'))"
+          :label="preview ? 'Preview' : existingResponse ? $t('form.update') : $t('form.save')"
           :disable="preview || !formIsValid"
         />
       </div>

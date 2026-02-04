@@ -70,23 +70,6 @@
         <div v-if="internshipTimesheetForm" class="q-mt-xl">
           <embedded-form v-model="obj.data" :form-definition="internshipTimesheetForm" class="q-mt-md" />
         </div>
-        <form-btn
-          @click="createOrUpdateTimesheet"
-          :loading="submitting"
-          unelevated
-          color="ugent"
-          :label="obj.self ? $t('form.update') : $t('form.create')"
-          :disable="
-            Boolean(
-              (obj.is_approved && !requestNewApproval) ||
-              !date ||
-              (!obj.start_time_am && !obj.start_time_pm) ||
-              (obj.start_time_am && !obj.end_time_am) ||
-              (obj.start_time_pm && !obj.end_time_pm),
-            )
-          "
-          class="q-mt-lg"
-        />
         <q-checkbox
           v-if="obj.is_approved"
           v-model="requestNewApproval"
@@ -94,6 +77,27 @@
           class="q-mt-md"
           color="ugent"
         />
+        <dialog-footer class="q-mt-lg">
+          <template #left>
+            <q-btn v-if="obj.self" outline @click="removeTimesheet" color="red" :label="$t('form.delete')" />
+          </template>
+          <form-btn
+            @click="createOrUpdateTimesheet"
+            :loading="submitting"
+            unelevated
+            color="ugent"
+            :label="obj.self ? $t('form.update') : $t('form.create')"
+            :disable="
+              Boolean(
+                (obj.is_approved && !requestNewApproval) ||
+                !date ||
+                (!obj.start_time_am && !obj.start_time_pm) ||
+                (obj.start_time_am && !obj.end_time_am) ||
+                (obj.start_time_pm && !obj.end_time_pm),
+              )
+            "
+          />
+        </dialog-footer>
       </div>
     </div>
   </div>
@@ -107,6 +111,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from '../../store.js';
 
 import { api } from '@/axios';
+import { confirm } from '@/dialog';
 import { notify } from '@/notify';
 import { formatDate } from '@/utils/dates';
 
@@ -114,6 +119,7 @@ import EmbeddedForm from '@/components/custom_forms/EmbeddedForm.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
+import DialogFooter from '@/components/DialogFooter.vue';
 
 const props = defineProps<{
   internship: Internship;
@@ -252,6 +258,24 @@ function updateTimesheet() {
 function createOrUpdateTimesheet() {
   if (obj.value.self) updateTimesheet();
   else createTimesheet();
+}
+
+function removeTimesheet() {
+  if (!obj.value.self) return;
+
+  confirm(t('form.timesheet.confirm_delete'), () => {
+    api.delete(obj.value.self).then(() => {
+      timesheets.value = timesheets.value.filter((timesheet) => timesheet.id !== obj.value.id);
+      obj.value = {
+        self: null,
+        start_time_am: null,
+        end_time_am: null,
+        start_time_pm: null,
+        end_time_pm: null,
+      };
+      notify.success(t('form.timesheet.deleted'));
+    });
+  });
 }
 
 onMounted(() => {

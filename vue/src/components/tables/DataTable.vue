@@ -281,7 +281,7 @@ $in-table-dense-field-height: 28px;
     <q-dialog v-if="formComponent" v-model="dialogVisible" :position="openDialog ? 'bottom' : 'standard'">
       <component :is="formComponent" :obj="selectedObj" @delete:obj="() => (selectedObj = null)" @saved="handleSaved" />
     </q-dialog>
-    <q-dialog v-if="createFormComponent" v-model="createDialogVisible" :position="openDialog ? 'bottom' : 'standard'">
+    <q-dialog v-if="createFormComponent" v-model="createDialogVisible" position="standard">
       <component :is="createFormComponent" @create:obj="handleCreateObj" @saved="handleSaved" :parent="createParent" />
     </q-dialog>
   </div>

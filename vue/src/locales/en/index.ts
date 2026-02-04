@@ -466,6 +466,9 @@ export default {
       approved: 'Timesheet approved',
       edit: 'Edit timesheet',
       saved: 'Timesheet information saved',
+      delete: 'Delete timesheet',
+      confirm_delete: 'Are you sure you want to delete this timesheet?',
+      deleted: 'Timesheet deleted',
     },
   },
   questionings: {
