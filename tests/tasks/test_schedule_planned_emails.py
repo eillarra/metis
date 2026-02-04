@@ -12,7 +12,7 @@ from tests._factories import EmailPlanFactory, ProjectFactory, StudentFactory, U
 def test_schedule_planned_emails_processes_due_plans():
     """Test that due email plans are processed."""
     # Setup
-    user = UserFactory()
+    UserFactory()
     project = ProjectFactory()
 
     # Create a student in the project to be a recipient
@@ -99,7 +99,7 @@ def test_schedule_planned_emails_ignores_processed_plans():
     project = ProjectFactory()
     StudentFactory(project=project)
 
-    plan = EmailPlanFactory(
+    EmailPlanFactory(
         project=project,
         is_draft=False,
         processed_at=timezone.now(),

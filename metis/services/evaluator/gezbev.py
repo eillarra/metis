@@ -47,7 +47,7 @@ class GezbevEvaluator(Evaluator):
 
             for section in self.evaluation_form.definition["sections"]:
                 for item in section["items"]:
-                    p = evaluation_scores.get((section["code"], item["value"]), None)
+                    p = evaluation_scores.get((section["code"], item["value"]))
 
                     if p is not None:  # ignore 'nvt' scores
                         max_points += max_score
@@ -68,7 +68,7 @@ class GezbevEvaluator(Evaluator):
                 section_points = 0
 
                 for item in section["items"]:
-                    p = evaluation_scores.get((section["code"], item["value"]), None)
+                    p = evaluation_scores.get((section["code"], item["value"]))
 
                     if p is not None:  # ignore 'nvt' scores
                         section_max_points += max_score

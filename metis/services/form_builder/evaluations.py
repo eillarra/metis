@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 from pydantic.types import conlist
@@ -6,14 +6,14 @@ from pydantic.types import conlist
 from .custom_forms import Translation
 
 
-class FinalScoreStrategy(str, Enum):
+class FinalScoreStrategy(StrEnum):
     """A final score strategy."""
 
     AVERAGE_ITEMS = "average_items"
     AVERAGE_SECTIONS_FIRST = "average_sections_first"
 
 
-class EvaluationType(str, Enum):
+class EvaluationType(StrEnum):
     """An evaluation type."""
 
     SCORE = "score"

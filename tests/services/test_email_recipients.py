@@ -137,7 +137,7 @@ class TestEmailRecipientService:
         # Avail is setup for internship_period
         ProjectPlaceAvailabilityFactory(project_place=pp, period=internship_period, min=1, max=2)
 
-        admin_contact = ContactFactory(place=place, is_admin=True)
+        ContactFactory(place=place, is_admin=True)
 
         # Create another period
         from tests._factories import PeriodFactory

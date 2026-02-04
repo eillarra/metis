@@ -124,7 +124,7 @@ def test_get_preview_context_overrides():
 
     # Scenario: Student A and B
     student_a = StudentFactory(project=project)
-    internship_a = InternshipFactory(student=student_a, period=period)
+    InternshipFactory(student=student_a, period=period)
 
     student_b = StudentFactory(project=project)
     internship_b = InternshipFactory(student=student_b, period=period)

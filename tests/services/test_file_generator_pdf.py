@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from django.http import HttpRequest
@@ -6,7 +6,7 @@ from django.template import Template
 from django.template.backends.django import Template as BackendTemplate
 from weasyprint import CSS
 
-from metis.services.file_generator.pdf import PdfDocument, PdfResponse
+from metis.services.file_generator.pdf import PdfDocument, PdfResponse, PdfView
 
 
 @pytest.fixture
@@ -56,3 +56,25 @@ def test_pdf_document_response(pdf_document):  # noqa: D103
     response = pdf_document.response
     assert isinstance(response, PdfResponse)
     assert response.content.startswith(b"%PDF")
+
+
+def test_pdf_view(django_request):  # noqa: D103
+    """Test the PdfView class."""
+
+    class TestPdfView(PdfView):
+        template_name = "test_template.html"
+
+        def get_context_data(self, **kwargs):
+            return {"title": "Test View"}
+
+    # Mock get_template to avoid loading actual templates
+    with patch("metis.services.file_generator.pdf.get_template") as mock_get_template:
+        mock_template = Mock()
+        mock_template.render.return_value = "<html></html>"
+        mock_get_template.return_value = mock_template
+
+        view = TestPdfView()
+        response = view.get(django_request)
+
+        assert isinstance(response, PdfResponse)
+        assert mock_template.render.called
