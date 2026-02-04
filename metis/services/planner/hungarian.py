@@ -4,6 +4,12 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 
+# Large but finite cost for undesired assignments (places not in student's tops).
+# Using a finite value allows the algorithm to find a valid assignment even when
+# students haven't selected enough places to cover all slots.
+FALLBACK_COST = 1e9
+
+
 def hungarian_optimizer(
     student_tops: list[tuple[int, list[int]]],
     project_place_availability: dict[int, int],
@@ -12,14 +18,14 @@ def hungarian_optimizer(
 ) -> list[tuple[int, int, int, bool]]:
     """Hungarian algorithm for optimizing the matching of students and project places.
 
-    :param student_tops: A list of tuples (student_id, top_choices) where top_choices is a list of project_place_ids
+    :param student_tops: A list of tuples (student_id, top_choices) where top_choices is a list of project_place_ids.
     :param project_place_availability: A dictionary of project_place_id: availability pairs, where availability is the
         max number of students that can be matched to the project place.
     :param preassigned_pairs: A list of tuples (student_id, project_place_id) that must be included in the result.
     :param seed: A seed for the randomizer.
     :returns: An optimized list of tuples (student_id, project_place_id, rank, preassigned) where rank is the rank
-        of the project place (top) in the student's top choices, or -1 if the student was preassigned
-        to the project place.
+        of the project place (top) in the student's top choices, or 0 if the student was assigned to a fallback place
+        (not in their tops).
     """
     pairs = []
 
@@ -45,9 +51,10 @@ def hungarian_optimizer(
         for _ in range(availability)
     ]
 
-    # Create a cost matrix with a high default value
-    cost_matrix = np.full((len(student_ids), len(project_place_ids)), np.inf)
-    rank_matrix = np.full((len(student_ids), len(project_place_ids)), np.inf)
+    # Create a cost matrix with a large finite default value (not inf, to allow fallback assignments)
+    # and a rank matrix to track the rank of the project place in the student's top choices
+    cost_matrix = np.full((len(student_ids), len(project_place_ids)), FALLBACK_COST)
+    rank_matrix = np.full((len(student_ids), len(project_place_ids)), 0)  # 0 means not in tops (fallback)
 
     # Fill in the cost matrix and rank matrix based on the students' top choices
     for student_id, choices in student_tops:
@@ -61,14 +68,15 @@ def hungarian_optimizer(
                 for j in range(project_place_availability[project_place_id]):
                     k = project_place_ids.index(project_place_id) + j
                     cost_matrix[i][k] = np.exp(rank)  # add a penalty for the rank
-                    rank_matrix[i][k] = rank
+                    rank_matrix[i][k] = rank + 1  # 1-indexed rank
 
     # Use the linear_sum_assignment function to find the optimal pairs
     row_idx, col_idx = linear_sum_assignment(cost_matrix)
 
     # Pair up the row and column indices into a list of tuples, and add the rank
+    # rank is 0 if the student was assigned to a fallback place (not in their tops)
     pairs = [
-        (int(student_ids[i]), int(project_place_ids[j]), int(rank_matrix[i][j]) + 1, bool(0))  # type hack
+        (int(student_ids[i]), int(project_place_ids[j]), int(rank_matrix[i][j]), bool(0))  # type hack
         for i, j in zip(row_idx, col_idx, strict=True)
     ]
 
