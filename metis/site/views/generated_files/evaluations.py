@@ -2,13 +2,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
-from django.views import View
 
 from metis.models.stages.evaluations import Evaluation
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 
 
-class EvaluationPdfView(View):
+class EvaluationPdfView(PdfView):
     template_name = "pdfs/evaluation.html"
 
     @method_decorator(login_required)
@@ -22,7 +21,5 @@ class EvaluationPdfView(View):
             self.object = get_object_or_404(Evaluation, uuid=self.kwargs.get("uuid"))
         return self.object
 
-    def get(self, request, *args, **kwargs):
-        context = {"evaluations": [self.get_object()]}
-        pdf = PdfDocument(request, self.template_name, context)
-        return pdf.response
+    def get_context_data(self, **kwargs) -> dict:
+        return {"evaluations": [self.get_object()]}

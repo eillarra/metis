@@ -5,11 +5,10 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.utils.text import slugify
-from django.views import View
 
 from metis.models.stages import Project, ProjectPlaceAvailability
 from metis.services.file_generator.excel_redux import DataSheet, ExcelView
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 
 
 def get_contact_sheets(project: Project) -> list[DataSheet]:
@@ -173,7 +172,7 @@ class ProjectExcelView(ExcelView):
             raise NotImplementedError from exc
 
 
-class ProjectPdfBaseView(View):
+class ProjectPdfBaseView(PdfView):
     """Project PDF view."""
 
     def get_object(self, queryset=None) -> Project:
@@ -187,11 +186,9 @@ class ProjectPdfBaseView(View):
         code = self.kwargs.get("template_code")
         return f"pdfs/project_{code}.html"
 
-    def get(self, request, *args, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         """Get a response with a PDF file for the project."""
-        context = {"project": self.get_object()}
-        pdf = PdfDocument(request, self.get_template_name(), context)
-        return pdf.response
+        return {"project": self.get_object()}
 
 
 class ProjectPdfSecretView(ProjectPdfBaseView):

@@ -5,11 +5,10 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
-from django.views import View
 
 from metis.models.stages.internships import Internship
 from metis.services.custom_context_processor.law import get_stageoverzicht_context
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 
 
 def process_extra_context(internship: Internship, config: dict) -> dict:
@@ -22,7 +21,7 @@ def process_extra_context(internship: Internship, config: dict) -> dict:
         return {}
 
 
-class InternshipPdfBaseView(View):
+class InternshipPdfBaseView(PdfView):
     """Internship PDF view."""
 
     def get_object(self, queryset=None) -> Internship:
@@ -34,20 +33,36 @@ class InternshipPdfBaseView(View):
     def get_custom_timesheets_config(self) -> dict:
         """Get the custom timesheets template code and full name."""
         if not hasattr(self, "custom_timesheets_config"):
-            discipline_id = self.get_object().discipline_id
-            timesheets = self.get_object().education.configuration["timesheets"]
-            self.custom_timesheets_config = next(
-                (c for c in timesheets if c.get("discipline_id") == discipline_id or c.get("discipline_id") is None),
-                {},  # noqa: E501
-            )
+            try:
+                discipline_id = self.get_object().discipline_id
+                timesheets = self.get_object().education.configuration["timesheets"]
+                self.custom_timesheets_config = next(
+                    (
+                        c
+                        for c in timesheets
+                        if c.get("discipline_id") == discipline_id or c.get("discipline_id") is None
+                    ),
+                    {},  # noqa: E501
+                )
+            except AttributeError:
+                self.custom_timesheets_config = {}
+
         return self.custom_timesheets_config
 
     def get_template_name(self) -> str:
         """Get the template name."""
+        timesheets_config = self.get_custom_timesheets_config()
+        if (
+            timesheets_config
+            and timesheets_config["template"]
+            and timesheets_config["code"] == self.kwargs.get("template_code")
+        ):
+            return timesheets_config["template"]
+
         code = self.kwargs.get("template_code")
         return f"pdfs/internship_{code}.html"
 
-    def get(self, request, *args, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         """Get a response with an PDF file for the internship."""
         timesheets_config = self.get_custom_timesheets_config()
 
@@ -57,19 +72,15 @@ class InternshipPdfBaseView(View):
             and timesheets_config["code"] == self.kwargs.get("template_code")
         ):
             # TODO: use timesheets_config.get("visible", [])) to check access more granularly
-            context = {
+            return {
                 **process_extra_context(self.get_object(), timesheets_config),
                 **{
-                    "file_title": timesheets_config["title"].get(request.LANGUAGE_CODE, timesheets_config["code"]),
+                    "file_title": timesheets_config["title"].get(self.request.LANGUAGE_CODE, timesheets_config["code"]),
                     "internship": self.get_object(),
                 },
             }
-            pdf = PdfDocument(request, timesheets_config["template"], context)
-        else:
-            context = {"internship": self.get_object()}
-            pdf = PdfDocument(request, self.get_template_name(), context)
 
-        return pdf.response
+        return {"internship": self.get_object()}
 
 
 class InternshipPdfView(InternshipPdfBaseView):

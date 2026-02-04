@@ -2,13 +2,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
-from django.views import View
 
 from metis.models import Signature
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 
 
-class SignaturePdfView(View):
+class SignaturePdfView(PdfView):
     template_name = "pdfs/signature.html"
 
     @method_decorator(login_required)
@@ -22,7 +21,5 @@ class SignaturePdfView(View):
             self.object = get_object_or_404(Signature, uuid=self.kwargs.get("uuid"))
         return self.object
 
-    def get(self, request, *args, **kwargs):
-        context = {"object": self.get_object()}
-        pdf = PdfDocument(request, self.template_name, context)
-        return pdf.response
+    def get_context_data(self, **kwargs) -> dict:
+        return {"object": self.get_object()}

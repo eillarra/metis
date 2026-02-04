@@ -1,6 +1,7 @@
 from django.http import HttpRequest, HttpResponse
 from django.template.backends.django import Template as BackendTemplate
 from django.template.loader import get_template
+from django.views import View
 from weasyprint import CSS, HTML
 from weasyprint.text.fonts import FontConfiguration
 
@@ -47,3 +48,22 @@ class PdfDocument:
         pdf_writer = HTML(string=html, base_url=self._request.build_absolute_uri())
         pdf_writer.write_pdf(self._response, stylesheets=self.stylesheets, font_config=self.font_config)
         return self._response
+
+
+class PdfView(View):
+    """Base class for views that generate PDF files."""
+
+    template_name: str
+
+    def get_template_name(self) -> str:
+        """Get the template name."""
+        return self.template_name
+
+    def get_context_data(self, **kwargs) -> dict:
+        """Get the context data for the PDF file."""
+        return {}
+
+    def get(self, request, *args, **kwargs):
+        """Get a response with an PDF file for the internship."""
+        pdf = PdfDocument(request, self.get_template_name(), self.get_context_data())
+        return pdf.response

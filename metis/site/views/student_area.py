@@ -22,7 +22,7 @@ from metis.api.serializers import (
     TextEntrySerializer,
 )
 from metis.models import Education, Internship, Project, Questioning
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 
 from .inertia import InertiaView
 
@@ -237,8 +237,10 @@ class StudentProposeInternshipPlaceView(StudentAreaFirewallMixin, InertiaView):
 # TODO: refactor thsi view with a more generic solution, integrated with documents
 
 
-class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin):
+class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin, PdfView):
     """View to generate a PDF with the project places."""
+
+    template_name = "pdfs/questioning.html"
 
     def get_object(self, queryset=None) -> Questioning:
         """Get the questioning object."""
@@ -252,8 +254,6 @@ class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin):
                 raise PermissionDenied
         return self.object
 
-    def get(self, request, *args, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         """Generate the PDF."""
-        context = {"questioning": self.get_object()}
-        pdf = PdfDocument(request, "pdfs/questioning.html", context)
-        return pdf.response
+        return {"questioning": self.get_object()}

@@ -2,14 +2,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
-from django.views import View
 
 from metis.models import CertificateData
-from metis.services.file_generator.pdf import PdfDocument
+from metis.services.file_generator.pdf import PdfView
 from metis.utils.dates import minutes_to_hm, sum_times
 
 
-class CertificatePdfView(View):
+class CertificatePdfView(PdfView):
     """View to generate a PDF for a certificate."""
 
     template_name = "pdfs/certificate.html"
@@ -37,7 +36,7 @@ class CertificatePdfView(View):
             self.object = get_object_or_404(CertificateData, uuid=self.kwargs.get("uuid"))
         return self.object
 
-    def get(self, request, *args, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         """Generate and return the PDF response for the certificate.
 
         We want to get the information of all internships that happened before the current internship,
@@ -54,10 +53,8 @@ class CertificatePdfView(View):
             .filter(certificate_data__is_approved=True)
             .exclude(start_date__gt=associated_internship.start_date)
         )
-        context = {
+        return {
             "object": self.get_object(),
             "all_internships": all_internships,
             "total_duration": minutes_to_hm(sum_times([internship.certificate_hm for internship in all_internships])),
         }
-        pdf = PdfDocument(request, self.template_name, context)
-        return pdf.response
