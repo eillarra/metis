@@ -50,10 +50,17 @@ interface GridField extends FormField {
   rows: (FieldOption | TranslatedFieldOption)[];
 }
 
+interface FieldsetRule {
+  type: 'equals';
+  field: string;
+  value: string | number;
+}
+
 interface Fieldset {
-  fields: (InputField | ChoiceField | TimetableField)[];
+  fields: (InputField | ChoiceField | TimetableField | CompositeField)[];
   legend?: Translation;
   description?: Translation;
+  rule?: FieldsetRule;
 }
 
 interface CustomFormDefinition {

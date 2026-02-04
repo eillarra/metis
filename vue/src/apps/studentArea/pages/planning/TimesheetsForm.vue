@@ -68,7 +68,7 @@
           />
         </div>
         <div v-if="internshipTimesheetForm" class="q-mt-xl">
-          <custom-form-dos v-model="obj.data" :form-definition="internshipTimesheetForm" class="q-mt-md" />
+          <embedded-form v-model="obj.data" :form-definition="internshipTimesheetForm" class="q-mt-md" />
         </div>
         <form-btn
           @click="createOrUpdateTimesheet"
@@ -110,7 +110,7 @@ import { api } from '@/axios';
 import { notify } from '@/notify';
 import { formatDate } from '@/utils/dates';
 
-import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
+import EmbeddedForm from '@/components/custom_forms/EmbeddedForm.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';

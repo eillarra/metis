@@ -1,9 +1,9 @@
 # METIS
 
 [![github-tests-py-badge]][github-tests-py]
+[![github-tests-ts-badge]][github-tests-ts]
 [![codecov-badge]][codecov]
 [![license-badge]](LICENSE)
-
 
 ## Backend
 
@@ -54,15 +54,15 @@ yarn
 yarn dev
 ```
 
-
 [codecov]: https://app.codecov.io/gh/eillarra/metis
-[codecov-badge]: https://codecov.io/gh/eillarra/metis/graph/badge.svg?token=xZLoEWNzgu
-[github-tests-py]: https://github.com/eillarra/metis/actions/workflows/tests_py.yml
-[github-tests-py-badge]: https://github.com/eillarra/metis/actions/workflows/tests_py.yml/badge.svg?branch=main
-[license-badge]: https://img.shields.io/badge/license-MIT-blue.svg
-
+[codecov-badge]: https://codecov.io/gh/eillarra/metis/graph/badge.svg?token=I9HWWSKL3D
 [django]: https://www.djangoproject.com/
 [drf]: https://www.django-rest-framework.org/
+[github-tests-py]: https://github.com/eillarra/metis/actions/workflows/tests_py.yml
+[github-tests-py-badge]: https://github.com/eillarra/metis/actions/workflows/tests_py.yml/badge.svg?branch=main
+[github-tests-ts]: https://github.com/eillarra/metis/actions/workflows/tests_ts.yml
+[github-tests-ts-badge]: https://github.com/eillarra/metis/actions/workflows/tests_ts.yml/badge.svg?branch=main
 [inertia]: https://inertiajs.com/
+[license-badge]: https://img.shields.io/badge/license-MIT-blue.svg
 [uv]: https://docs.astral.sh/uv/
 [vue]: https://vuejs.org/

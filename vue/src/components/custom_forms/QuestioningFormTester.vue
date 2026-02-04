@@ -4,7 +4,7 @@
     :questioning="questioning"
     :model-value="[]"
     :api-endpoint="''"
-    :project-place-options="projectPlaceOptions"
+    :project-places="projectPlaces"
     :skip-place-ids="[]"
     :skip-discipline-ids="[]"
     :preview-lang="previewLang"
@@ -43,23 +43,6 @@ const isCustomInformationForm = computed(() => {
   return ['student_information', 'project_place_information', 'project_place_availability', 'custom_form'].includes(
     props.questioning.type,
   );
-});
-
-const projectPlaceOptions = computed<ProjectPlaceOption[]>(() => {
-  return projectPlaces.value.map((projectPlace: ProjectPlace) => {
-    const preCaption = projectPlace.Place?.Location ? projectPlace.Place.Location.name + ' / ' : '';
-    const postCaption =
-      (projectPlace.Disciplines?.length || 0) > 1
-        ? ' / ' + (projectPlace.Disciplines?.map((discipline) => discipline.name).join(' ') || '')
-        : '';
-
-    return {
-      value: projectPlace.id,
-      label: projectPlace.Place?.name || '',
-      place_id: projectPlace.Place?.id || 0,
-      caption: preCaption + (projectPlace.Place?.Type?.name || '') + postCaption,
-    };
-  });
 });
 
 async function fetchProjectPlaceOptions(): Promise<void> {

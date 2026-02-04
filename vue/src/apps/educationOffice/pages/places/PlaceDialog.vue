@@ -133,7 +133,7 @@
           </div>
           <div class="row q-col-gutter-xl">
             <div v-if="customForm" class="col-12 col-md">
-              <custom-form-dos v-model="obj.place.info_sheet" :form-definition="customForm" />
+              <embedded-form v-model="obj.place.info_sheet" :form-definition="customForm" />
             </div>
             <div class="col-12 col-md-4">
               <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
@@ -208,7 +208,7 @@ import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
-import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
+import EmbeddedForm from '@/components/custom_forms/EmbeddedForm.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';

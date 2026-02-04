@@ -58,7 +58,7 @@
                           scope.opt.disciplines
                         }}</q-badge>
                         <q-icon v-else-if="scope.opt.selected" :name="iconTableBoolTrue" color="green" />
-                        <q-icon v-else-if="scope.opt.locationsLimitReached" :name="iconTableBoolFalse" color="orange" />
+                        <q-icon v-else-if="scope.opt.locationsLimitReached" :name="iconLocationLimit" color="orange" />
                       </q-item>
                     </q-item>
                   </template>
@@ -106,7 +106,7 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
 import TaskItem from '@/components/tasks/TaskItem.vue';
 
-import { iconTableBoolTrue, iconTableBoolFalse, iconTops } from '@/icons';
+import { iconLocationLimit, iconTableBoolFalse, iconTableBoolTrue, iconTops } from '@/icons';
 
 const emit = defineEmits(['update:modelValue']);
 

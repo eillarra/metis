@@ -32,13 +32,14 @@ const appsToBuild = findMainEntries(resolve(__dirname, './vue/src/apps'));
 export default defineConfig({
   plugins: [
     vue({
-      template: { transformAssetUrls }
+      template: { transformAssetUrls },
     }),
     quasar({
       sassVariables: resolve(__dirname, './vue/src/assets/quasar-variables.scss'),
-    })
+    }),
   ],
   root: resolve('./vue/src'),
+  cacheDir: resolve(__dirname, 'node_modules/.vite'),
   base: '/static/vite/',
   server: {
     host: 'localhost',
@@ -49,9 +50,9 @@ export default defineConfig({
       disableGlobbing: false,
     },
     fs: {
-      allow: ['..']
+      allow: ['..'],
     },
-    origin: 'http://localhost:5173'
+    origin: 'http://localhost:5173',
   },
   resolve: {
     extensions: ['.vue', '.ts', '.js', '.json'],
@@ -62,9 +63,9 @@ export default defineConfig({
   build: {
     outDir: resolve('./vue/dist'),
     assetsDir: '',
-    manifest: true,
+    manifest: 'manifest.json',
     emptyOutDir: true,
-    target: 'es2015',
+    target: 'es2020',
     rollupOptions: {
       input: appsToBuild,
       output: {
@@ -81,5 +82,15 @@ export default defineConfig({
     __VUE_I18N_FULL_INSTALL__: true,
     __VUE_I18N_LEGACY_API__: false,
     __INTLIFY_PROD_DEVTOOLS__: false,
+  },
+  test: {
+    globals: true,
+    environment: 'happy-dom',
+    include: ['**/__tests__/**/*.{test,spec}.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      reportsDirectory: resolve(__dirname, '.coverage_ts'),
+    },
   },
 });

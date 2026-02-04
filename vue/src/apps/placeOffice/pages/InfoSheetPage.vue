@@ -25,7 +25,7 @@
 
     <div v-if="place" class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
-        <custom-form-dos v-model="place.info_sheet" :form-definition="customForm" />
+        <embedded-form v-model="place.info_sheet" :form-definition="customForm" />
         <div class="q-gutter-sm">
           <form-btn
             @click="save"
@@ -54,7 +54,7 @@ import { notify } from '@/notify';
 import { formatDate } from '@/utils/dates';
 import { useStore } from '../store.js';
 
-import CustomFormDos from '@/components/custom_forms/CustomFormDos.vue';
+import EmbeddedForm from '@/components/custom_forms/EmbeddedForm.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
 import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';

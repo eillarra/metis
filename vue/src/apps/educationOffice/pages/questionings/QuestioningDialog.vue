@@ -213,6 +213,15 @@
         />
       </dialog-footer>
       <dialog-footer v-if="tab == 'preview'">
+        <q-btn
+          @click="formPreviewVisible = true"
+          unelevated
+          outline
+          color="ugent"
+          :icon="iconEye"
+          :label="$t('form.preview_form')"
+          class="q-mr-sm"
+        />
         <form-btn
           @click="saveFormDefinition"
           :loading="savingFormDefinition"
@@ -223,6 +232,10 @@
       </dialog-footer>
     </template>
   </full-dialog>
+
+  <q-dialog v-model="formPreviewVisible">
+    <questioning-form-tester :questioning="obj" :preview-lang="activeLang" />
+  </q-dialog>
 
   <q-dialog v-model="previewVisible" position="bottom">
     <full-dialog :title="previewSubject" :icon="iconEye" class="small" hide-drawer>
@@ -264,6 +277,7 @@ import RespondedStudentsTable from './sections/RespondedStudentsTable.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import TranslatedInput from '@/components/forms/TranslatedInput.vue';
 import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
+import QuestioningFormTester from '@/components/custom_forms/QuestioningFormTester.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import {
@@ -299,6 +313,7 @@ const savingEmail = ref<boolean>(false);
 const savingFormDefinition = ref<boolean>(false);
 
 const previewVisible = ref<boolean>(false);
+const formPreviewVisible = ref<boolean>(false);
 const previewSubject = ref<string>('');
 const previewBody = ref<string>('');
 const previewLoading = ref<boolean>(false);

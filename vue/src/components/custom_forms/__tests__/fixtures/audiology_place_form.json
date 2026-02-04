@@ -1,0 +1,120 @@
+{
+  "description": {
+    "nl": "Vul hier de gegevens van de plaats in.",
+    "en": "Fill in the details of the place here."
+  },
+  "fieldsets": [
+    {
+      "legend": { "nl": "Stageinformatie", "en": "Internship information" },
+      "fields": [
+        {
+          "type": "text",
+          "code": "voorkennis",
+          "label": {
+            "nl": "Specifieke voorkennis vereist?",
+            "en": "Specific prior knowledge required?"
+          }
+        },
+        {
+          "type": "option_group",
+          "code": "patientenpopulatie",
+          "label": { "nl": "Patientenpopulatie", "en": "Patient population" },
+          "multiple": true,
+          "options": [
+            {
+              "value": "neonaten_babys",
+              "label": { "nl": "Neonaten / Baby's", "en": "Neonates / Babies" }
+            },
+            {
+              "value": "peuters_kleuters",
+              "label": {
+                "nl": "Peuters / Kleuters",
+                "en": "Toddlers / Preschoolers"
+              }
+            },
+            {
+              "value": "kinderen",
+              "label": { "nl": "Kinderen (6-12 jaar)", "en": "Children (6-12)" }
+            },
+            {
+              "value": "adolescenten",
+              "label": {
+                "nl": "Adolescenten (13-17 jaar)",
+                "en": "Teenagers (13-17)"
+              }
+            },
+            {
+              "value": "volwassenen",
+              "label": { "nl": "Volwassenen (>18 jaar)", "en": "Adults (>18)" }
+            }
+          ]
+        },
+        {
+          "type": "option_group",
+          "code": "klinische_activiteiten",
+          "label": { "nl": "Klinische activiteiten", "en": "Clinical activities" },
+          "multiple": true,
+          "collapsed": true,
+          "options": [
+            {
+              "value": "otoadmittantiemetrie",
+              "label": {
+                "nl": "Oto-admittantiemetrie",
+                "en": "Otoacoustic emissions"
+              }
+            },
+            {
+              "value": "tonale_audiometrie",
+              "label": { "nl": "Tonale audiometrie", "en": "Tonal audiometry" }
+            },
+            {
+              "value": "vocale_audiometrie",
+              "label": { "nl": "Vocale audiometrie", "en": "Vocal audiometry" }
+            },
+            {
+              "value": "kinderaudiometrie",
+              "label": {
+                "nl": "Kinderaudiometrie",
+                "en": "Pediatric audiometry"
+              }
+            },
+            {
+              "value": "oaes",
+              "label": { "nl": "OAE's", "en": "OAE's" }
+            },
+            {
+              "value": "aep",
+              "label": {
+                "nl": "AEP (BERA / ASSR / EcochG)",
+                "en": "AEP (BERA / ASSR / EcochG)"
+              }
+            },
+            {
+              "value": "vestibulair",
+              "label": {
+                "nl": "Vestibulair onderzoek (ENG / VNG / VEMP)",
+                "en": "Vestibular examination (ENG / VNG / VEMP)"
+              }
+            },
+            {
+              "value": "tinnitus",
+              "label": {
+                "nl": "Tinnitusmeting (diagnostiek / behandeling / TRT)",
+                "en": "Tinnitus measurement (diagnostics / treatment / TRT)"
+              }
+            },
+            {
+              "value": "stemvorkproeven",
+              "label": { "nl": "Stemvorkproeven", "en": "Tuning fork tests" }
+            },
+            {
+              "value": "other",
+              "label": { "nl": "Andere", "en": "Other" }
+            }
+          ],
+          "other_option": "other"
+        }
+      ]
+    }
+  ]
+}

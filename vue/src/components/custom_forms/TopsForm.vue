@@ -27,7 +27,8 @@
               use-input
               input-debounce="0"
               :label="`#${num + 1}`"
-              :options="options"
+              :options="filteredOptions"
+              @filter="filterFn"
               class="q-mb-sm"
             >
               <template #option="scope">
@@ -36,10 +37,11 @@
                     <q-item-label>{{ scope.opt.label }}</q-item-label>
                     <q-item-label caption>{{ scope.opt.caption }}</q-item-label>
                   </q-item-section>
-                  <q-item section side v-if="scope.opt.disable || scope.opt.disciplineDisable">
-                    <q-badge v-if="skipPlaceIds.includes(scope.opt.place_id)" color="ugent">Geweest</q-badge>
-                    <q-badge v-else-if="scope.opt.disciplineDisable" color="red">{{ scope.opt.disciplines }}</q-badge>
-                    <q-icon v-else :name="iconTableBoolTrue" />
+                  <q-item section side v-if="scope.opt.disable">
+                    <q-icon v-if="scope.opt.locationDisabled" :name="iconPreviouslySelected" color="orange" />
+                    <q-badge v-else-if="scope.opt.disciplineDisabled" color="red">{{ scope.opt.disciplines }}</q-badge>
+                    <q-icon v-else-if="scope.opt.selected" :name="iconTableBoolTrue" color="green" />
+                    <q-icon v-else-if="scope.opt.locationsLimitReached" :name="iconLocationLimit" color="orange" />
                   </q-item>
                 </q-item>
               </template>
@@ -56,19 +58,30 @@
       </div>
     </template>
     <template #footer>
-      <dialog-footer>
-        <template #left>
-          <q-chip v-if="preview" color="orange-2" text-color="orange-8" label="Preview" class="q-mt-none" />
-        </template>
+      <div class="row q-mt-lg q-mx-lg q-mb-sm text-dark">
+        <div class="col-12 col-md">
+          <div v-if="locationsConstraints && locationsConstraints.length">
+            <strong>{{ $t('questionings.constraints.tops_locations') }}</strong>
+            <p v-for="constraint in locationsConstraints" :key="constraint.location_codes.join(',')" class="q-pa-none">
+              - {{ constraint.location_codes.map((code) => locationsMap[code]?.name).join(', ') }}:
+              {{ $t('questionings.constraints.max_choices', { count: constraint.limit }) }}
+            </p>
+          </div>
+        </div>
+        <div class="col-12 col-md">
+        </div>
+      </div>
+      <div class="flex q-gutter-sm q-pa-lg ugent__footer-btns bg-white">
+        <q-space />
         <form-btn
           @click="save"
           :loading="saving"
           unelevated
-          color="ugent"
-          :label="existingResponse ? $t('form.update') : $t('form.save')"
+          color="orange"
+          :label="preview ? 'Preview' : (existingResponse ? $t('form.update') : $t('form.save'))"
           :disable="preview || !formIsValid"
         />
-      </dialog-footer>
+      </div>
     </template>
   </dialog-form>
 </template>
@@ -79,13 +92,13 @@ import { useI18n } from 'vue-i18n';
 
 import { api } from '@/axios';
 import { notify } from '@/notify';
+import { useFormDefinition, useTopsOptions } from '@/composables/questionings';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import DialogForm from '../forms/DialogForm.vue';
-import DialogFooter from '@/components/DialogFooter.vue';
 import FormBtn from '../buttons/FormBtn.vue';
 
-import { iconQuestioning, iconTableBoolTrue } from '@/icons';
+import { iconLocationLimit, iconPreviouslySelected, iconQuestioning, iconTableBoolTrue } from '@/icons';
 
 const { t, locale } = useI18n();
 
@@ -95,35 +108,33 @@ const props = defineProps<{
   apiEndpoint: ApiEndpoint;
   questioning: Questioning;
   modelValue: CustomFormResponse[];
-  projectPlaceOptions: ProjectPlaceOption[];
+  projectPlaces: ProjectPlace[];
   skipPlaceIds: number[] | null;
   skipDisciplineIds: number[] | null;
   preview?: boolean;
   previewLang?: string;
 }>();
 
-const choices = [...Array((props.questioning.form_definition as TopsFormDefinition).num_tops).keys()];
-const saving = ref(false);
-const responses = ref<CustomFormResponse[]>(props.modelValue);
-const response = computed<TopsFormResponse | undefined>(() => {
-  return responses.value.find((response) => response.questioning === props.questioning.id) as
-    | TopsFormResponse
-    | undefined;
-});
-
-// Use preview language if provided, otherwise use global locale
+// Form definition and display language
+const definition = computed(() => props.questioning.form_definition as TopsFormDefinition);
 const displayLang = computed(() => props.previewLang || locale.value);
 
-const definition = ref<TopsFormDefinition>(props.questioning.form_definition as TopsFormDefinition);
-const skipPlaceIds = computed<number[]>(() => props.skipPlaceIds || []);
-const requireMotivation = computed<boolean>(() => definition.value.require_motivation || false);
-const triageQuestion = computed<string | null>(() =>
-  definition.value.triage_question ? definition.value.triage_question[displayLang.value as 'en' | 'nl'] : null,
-);
+// Use composables for translated fields and options
+const { formTitle, formDescription, triageQuestion } = useFormDefinition(definition, displayLang);
 
+const projectPlacesRef = computed(() => props.projectPlaces);
+const skipPlaceIdsRef = computed(() => props.skipPlaceIds || []);
+const skipDisciplineIdsRef = computed(() => props.skipDisciplineIds);
+
+// Local state
+const choices = [...Array(definition.value.num_tops).keys()];
+const saving = ref(false);
+const responses = ref<CustomFormResponse[]>(props.modelValue);
 const mutableTriage = ref<boolean | null>(null);
 const mutableTops = ref<ProjectPlaceOption[]>([]);
 const mutableMotivation = ref<string[]>([]);
+
+const requireMotivation = computed(() => definition.value.require_motivation || false);
 
 const tops = computed(() =>
   mutableTops.value
@@ -131,22 +142,35 @@ const tops = computed(() =>
     .map((option: ProjectPlaceOption) => option.value),
 );
 
-const formTitle = computed<string>(() => {
-  if (definition.value.title) {
-    return displayLang.value === 'en' ? definition.value.title.en : definition.value.title.nl;
-  }
-  return 'Form';
+// Use composable for TOPS options with constraint checking
+const { options, locationsMap, locationsConstraints } = useTopsOptions(
+  projectPlacesRef,
+  tops,
+  definition,
+  skipPlaceIdsRef,
+  skipDisciplineIdsRef,
+);
+
+const filterText = ref('');
+const filteredOptions = computed(() => {
+  const needle = filterText.value.toLowerCase();
+  if (!needle) return options.value;
+  return options.value.filter((v: ProjectPlaceOption) => v.label.toLowerCase().indexOf(needle) > -1);
 });
 
-const formDescription = computed<string | null>(() => {
-  if (definition.value.description) {
-    return displayLang.value === 'en' ? definition.value.description.en : definition.value.description.nl;
-  }
-  return null;
+function filterFn(val: string, update: (callback: () => void) => void) {
+  update(() => {
+    filterText.value = val;
+  });
+}
+
+// Computed for finding existing response
+const response = computed<TopsFormResponse | undefined>(() => {
+  return responses.value.find((r) => r.questioning === props.questioning.id) as TopsFormResponse | undefined;
 });
 
 const existingResponse = computed<CustomFormResponse | undefined>(() => {
-  return responses.value.find((response) => response.questioning === props.questioning.id);
+  return responses.value.find((r) => r.questioning === props.questioning.id);
 });
 
 const formIsValid = computed<boolean>(() => {
@@ -154,25 +178,34 @@ const formIsValid = computed<boolean>(() => {
     return true;
   }
 
-  const tops = mutableTops.value.filter((option: ProjectPlaceOption | null) => option);
+  const selectedTops = mutableTops.value.filter((option: ProjectPlaceOption | null) => option);
 
   if (requireMotivation.value) {
-    return tops.length === definition.value.num_tops && mutableMotivation.value.length === definition.value.num_tops;
-  } else {
-    return tops.length === definition.value.num_tops;
+    return (
+      selectedTops.length === definition.value.num_tops && mutableMotivation.value.length === definition.value.num_tops
+    );
   }
+  return selectedTops.length === definition.value.num_tops;
+});
+
+// Need projectPlaceOptions for updateMutables
+const projectPlaceOptions = computed<ProjectPlaceOption[]>(() => {
+  return options.value.map((opt) => ({
+    value: opt.value,
+    label: opt.label,
+    place_id: opt.place_id,
+    caption: opt.caption,
+    disciplines: opt.disciplines,
+  }));
 });
 
 function save(): void {
   saving.value = true;
-  let massagedData = {};
+  let massagedData: Record<string, unknown> = {};
 
   if (mutableTriage.value === true) {
-    massagedData = {
-      tops: null,
-    };
+    massagedData = { tops: null };
   } else {
-    // remove null values from mutable
     massagedData = {
       tops: mutableTops.value
         .filter((option: ProjectPlaceOption | null) => option)
@@ -180,12 +213,13 @@ function save(): void {
     };
 
     if (requireMotivation.value) {
-      // convert list of remarks to an object, based on tops order
-      // so we combine the tops and motivation lists into one object
-      massagedData['motivation'] = mutableMotivation.value.reduce((obj: any, item: string, index: number) => {
-        obj[mutableTops.value[index].value] = item;
-        return obj;
-      }, {});
+      massagedData.motivation = mutableMotivation.value.reduce(
+        (obj: Record<number, string>, item: string, index: number) => {
+          obj[mutableTops.value[index].value] = item;
+          return obj;
+        },
+        {},
+      );
     }
   }
 
@@ -215,49 +249,32 @@ function save(): void {
   }
 }
 
-const options = computed(() => {
-  return props.projectPlaceOptions.map((option) => {
-    const d = props.skipDisciplineIds || [];
-    const disciplineDisable =
-      (d.length == 2 && d[0] == 1 && d[1] == 1 && option.disciplines == 'Klinisch') ||
-      (d.length == 2 && d[0] == 2 && d[1] == 2 && option.disciplines == 'Prothetisch');
-
-    return {
-      ...option,
-      disable: tops.value.includes(option.value) || skipPlaceIds.value.includes(option.place_id) || disciplineDisable,
-      disciplineDisable: disciplineDisable,
-    };
-  });
-});
-
-function updateMutables(res: TopsFormResponse): void {
-  if (res) {
-    if (definition.value.triage_question) {
-      mutableTriage.value = res?.data.tops == null ? true : false;
-    }
-
-    if (res?.data.tops === null) {
-      mutableTops.value = [];
-      mutableMotivation.value = [];
-      return;
-    }
-
-    mutableTops.value = res.data.tops?.map((top: number) => {
-      return props.projectPlaceOptions.find((option) => option.value === top) as ProjectPlaceOption;
-    });
-    const m: string[] = [];
-    res?.data.tops?.forEach((id: number) => {
-      if (res?.data.motivation && res?.data.motivation[id]) {
-        m.push(res?.data.motivation[id]);
-      } else {
-        m.push('');
-      }
-    });
-    mutableMotivation.value = m;
-  } else {
+function updateMutables(res: TopsFormResponse | undefined): void {
+  if (!res) {
     mutableTops.value = [];
     mutableMotivation.value = [];
+    return;
   }
+
+  if (definition.value.triage_question) {
+    mutableTriage.value = res.data.tops === null;
+  }
+
+  if (res.data.tops === null) {
+    mutableTops.value = [];
+    mutableMotivation.value = [];
+    return;
+  }
+
+  mutableTops.value = res.data.tops.map((top: number) => {
+    return projectPlaceOptions.value.find((option) => option.value === top) as ProjectPlaceOption;
+  });
+
+  const m: string[] = [];
+  res.data.tops.forEach((id: number) => {
+    m.push(res.data.motivation?.[id] || '');
+  });
+  mutableMotivation.value = m;
 }
 
 watch(response, (val) => {
