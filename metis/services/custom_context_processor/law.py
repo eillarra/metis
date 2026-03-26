@@ -83,6 +83,18 @@ def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
             }
         )
 
+    if not rows:
+        return {
+            "stoornissen": {
+                option["value"]: option["label"]["nl"] for option in field_full_options.get("stoornis", [])
+            },
+            "stageoverzicht": [],
+            "column_keys": column_keys + ["total", "percentage"],
+            "footer_totals": {k: "-" for k in column_keys + ["total"]},
+            "footer_percentages": {k: "-" for k in column_keys + ["total"]},
+            "ignored_activities": ignored_activities,
+        }
+
     df = pl.DataFrame(rows)
 
     df_aggregated = df.group_by(["stoornis", "combination"]).agg(pl.sum("time_spent").alias("total_time_spent"))
