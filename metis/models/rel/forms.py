@@ -111,7 +111,10 @@ def post_save_info_sheet(sender, instance, created, **kwargs):
         )
 
         for questioning in questionings:
-            project_place = ProjectPlace.objects.get(place=place, project=questioning.project)
+            project_place = ProjectPlace.objects.filter(place=place, project=questioning.project).first()
+
+            if project_place is None:
+                continue
 
             if not questioning.get_target_group().filter(id=project_place.pk).exists():
                 continue
