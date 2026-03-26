@@ -23,30 +23,41 @@ You are an expert AI software engineer. Your primary goal is to write clean, mai
 
 - Testability: Write code that is easy to test. Prefer pure functions and clear interfaces.
 
-## Knowledge management: the `.copilot` directory
+## Knowledge management: memory system
 
-Feel free to add relevant documents to the knowledge base for future reference. BUT REMEMBER: the `.copilot` directory contains **reference documentation only** - not session notes or progress tracking.
+Use agent memory to document reference material that helps future coding sessions. This keeps the repo clean while maintaining institutional knowledge.
 
-### What BELONGS in `.copilot`:
+### What to store in memory
 
-1. **Architecture documents**: How systems work
+1. **Architecture documents**: How systems work and interact
 2. **Design patterns**: Reusable patterns used across the codebase
-3. **API contracts**: Expected request/response formats for APIs
-4. **Business rules**: Complex domain logic that isn't obvious from code
-5. **Specifications** (in `specifications/`): Formal SRS documents
+3. **API contracts**: Expected request/response formats
+4. **Business rules**: Complex domain logic not obvious from code
+5. **Debugging guides**: Common issues and solutions specific to this codebase
 
-### What does NOT belong:
+### What does NOT belong in memory:
 
-- ❌ Bug fix notes (the fix is in the code, commit message explains it)
-- ❌ Migration completion notes ("migration done" - obvious from code)
-- ❌ Session progress tracking ("completed X, next Y")
-- ❌ Implementation status updates
-- ❌ One-time setup instructions
-- ❌ Feature implementation notes (once implemented, code is documentation)
+- ❌ Implementation details (once done, code is documentation)
+- ❌ Bug fix notes (fix is in git, test prevents regression)
+- ❌ Session progress tracking (use git commits instead)
+- ❌ One-time setup instructions (belong in README)
 
-### Maintenance protocol:
+## Error monitoring (Sentry)
 
-- **Before creating a new file**: Check if an existing document covers the topic and update it instead
-- **Naming**: Use descriptive names like `avatar_system.md`, not `fix_avatar_bug.md`
-- **Content**: Focus on "why" and "how it works", not "what I did"
-- **Cleanup**: If a document becomes obsolete (feature removed, pattern abandoned), delete it
+You have access to the Sentry MCP server. Use it to investigate errors proactively when debugging issues.
+
+- **`organizationSlug`**: `ea06`
+- **`projectSlugOrId`**: `metis-backend` for django backend, `metis-frontend` for vue frontend
+- **`regionUrl`**: `https://de.sentry.io`
+
+When resolving issues, prefer **`resolvedInNextRelease`** over `resolved` — this signals the fix is in the next deployment rather than already live.
+
+### Bug fix workflow
+
+When a Sentry issue reveals a bug that isn't covered by an existing test, always add a regression test before (or alongside) the fix:
+
+1. **Reproduce first**: write a test that fails against the current code, confirming you've isolated the root cause.
+2. **Fix the code**: make the test pass.
+3. **Verify no new gaps**: confirm no related paths are left uncovered.
+
+Never close a Sentry bug without a corresponding regression test. The fix lives in the code; the test ensures it stays fixed.

@@ -117,8 +117,27 @@ class Fieldset(BaseModel):
 
     def is_visible_for(self, data: dict) -> bool:
         """Given a data dict, check if this fieldset should be visible."""
-        if self.rule and self.rule.type == "equals":
-            return data[self.rule.field] == self.rule.value
+        if not self.rule:
+            return True
+        value = data.get(self.rule.field)
+        rule_type = self.rule.type
+        if rule_type == "equals":
+            return value == self.rule.value
+        elif rule_type == "not_equals":
+            return value != self.rule.value
+        elif rule_type == "contains":
+            return (isinstance(value, list) and self.rule.value in value) or (
+                isinstance(value, str) and str(self.rule.value) in value
+            )
+        elif rule_type == "not_contains":
+            return not (
+                (isinstance(value, list) and self.rule.value in value)
+                or (isinstance(value, str) and str(self.rule.value) in value)
+            )
+        elif rule_type == "is_empty":
+            return not value
+        elif rule_type == "is_not_empty":
+            return bool(value)
         return True
 
 

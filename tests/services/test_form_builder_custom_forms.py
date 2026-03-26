@@ -207,3 +207,114 @@ def test_response_is_invalid(form_definition, data):
 def test_response_is_valid(form_definition, data):
     """Test that a valid form response doesn't raise an exception."""
     validate_form_response(form_definition, data)
+
+
+# ---------------------------------------------------------------------------
+# Fieldset.is_visible_for — all rule types
+# ---------------------------------------------------------------------------
+
+from metis.services.form_builder.custom_forms import Fieldset, Rule  # noqa: E402
+
+
+LABEL = {"nl": "L", "en": "L"}
+TEXT_FIELD = {"type": "text", "code": "extra", "label": LABEL}
+
+
+def _fieldset(rule: dict) -> Fieldset:
+    return Fieldset(fields=[TEXT_FIELD], rule=Rule(**rule))
+
+
+@pytest.mark.unit
+def test_is_visible_for_equals():
+    """Fieldset with 'equals' rule is visible only when values match."""
+    fs = _fieldset({"type": "equals", "field": "f", "value": "yes"})
+    assert fs.is_visible_for({"f": "yes"}) is True
+    assert fs.is_visible_for({"f": "no"}) is False
+    # missing field should not raise and should return False
+    assert fs.is_visible_for({}) is False
+
+
+@pytest.mark.unit
+def test_is_visible_for_not_equals():
+    """Fieldset with 'not_equals' rule is visible when values differ."""
+    fs = _fieldset({"type": "not_equals", "field": "f", "value": "yes"})
+    assert fs.is_visible_for({"f": "no"}) is True
+    assert fs.is_visible_for({"f": "yes"}) is False
+    # missing field: None != "yes" → visible
+    assert fs.is_visible_for({}) is True
+
+
+@pytest.mark.unit
+def test_is_visible_for_contains():
+    """Fieldset with 'contains' rule is visible when the list/string value contains the target."""
+    fs = _fieldset({"type": "contains", "field": "tags", "value": "a"})
+    assert fs.is_visible_for({"tags": ["a", "b"]}) is True
+    assert fs.is_visible_for({"tags": ["b"]}) is False
+    assert fs.is_visible_for({"tags": "alpha"}) is True
+    assert fs.is_visible_for({"tags": "xyz"}) is False
+    assert fs.is_visible_for({}) is False
+
+
+@pytest.mark.unit
+def test_is_visible_for_not_contains():
+    """Fieldset with 'not_contains' rule is visible when the value does not contain the target."""
+    fs = _fieldset({"type": "not_contains", "field": "tags", "value": "a"})
+    assert fs.is_visible_for({"tags": ["b"]}) is True
+    assert fs.is_visible_for({"tags": ["a", "b"]}) is False
+    assert fs.is_visible_for({}) is True
+
+
+@pytest.mark.unit
+def test_is_visible_for_is_empty():
+    """Fieldset with 'is_empty' rule is visible when the field is absent or falsy."""
+    fs = _fieldset({"type": "is_empty", "field": "f"})
+    assert fs.is_visible_for({}) is True
+    assert fs.is_visible_for({"f": ""}) is True
+    assert fs.is_visible_for({"f": []}) is True
+    assert fs.is_visible_for({"f": "something"}) is False
+
+
+@pytest.mark.unit
+def test_is_visible_for_is_not_empty():
+    """Fieldset with 'is_not_empty' rule is visible when the field has a truthy value."""
+    fs = _fieldset({"type": "is_not_empty", "field": "f"})
+    assert fs.is_visible_for({"f": "something"}) is True
+    assert fs.is_visible_for({"f": ["a"]}) is True
+    assert fs.is_visible_for({}) is False
+    assert fs.is_visible_for({"f": ""}) is False
+    assert fs.is_visible_for({"f": []}) is False
+
+
+@pytest.mark.unit
+def test_hidden_fieldsets_skip_required_validation():
+    """Required fields in hidden fieldsets must not cause a validation error."""
+    definition = {
+        "fieldsets": [
+            {
+                "fields": [{"type": "text", "code": "trigger", "label": LABEL}],
+            },
+            {
+                "rule": {"type": "equals", "field": "trigger", "value": "show"},
+                "fields": [{"type": "text", "code": "dependent", "label": LABEL, "required": True}],
+            },
+        ]
+    }
+    # fieldset is hidden (trigger != "show") → dependent is not required
+    validate_form_response(definition, {"trigger": "hide"})
+
+
+@pytest.mark.unit
+def test_is_visible_for_missing_rule_field_does_not_raise():
+    """A rule referencing a field absent from data should not raise KeyError."""
+    form = validate_form_definition(
+        {
+            "fieldsets": [
+                {
+                    "rule": {"type": "equals", "field": "absent_field", "value": "yes"},
+                    "fields": [{"type": "text", "code": "extra", "label": LABEL}],
+                }
+            ]
+        }
+    )
+    # Should not raise KeyError; the fieldset should simply be hidden.
+    assert form.fieldsets[0].is_visible_for({}) is False

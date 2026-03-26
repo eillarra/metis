@@ -51,9 +51,9 @@ interface GridField extends FormField {
 }
 
 interface FieldsetRule {
-  type: 'equals';
+  type: 'equals' | 'not_equals' | 'contains' | 'not_contains' | 'is_empty' | 'is_not_empty';
   field: string;
-  value: string | number;
+  value?: string | number | boolean | null;
 }
 
 interface Fieldset {

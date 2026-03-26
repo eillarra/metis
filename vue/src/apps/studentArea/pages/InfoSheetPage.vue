@@ -25,11 +25,12 @@
 
     <div class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
-        <embedded-form v-model="student.info_sheet" :form-definition="customForm" />
+        <embedded-form v-model="student.info_sheet" :form-definition="customForm" @update:is-valid="formIsValid = $event" />
         <div class="q-gutter-sm">
           <form-btn
             @click="save"
             :loading="saving"
+            :disable="!formIsValid"
             unelevated
             color="ugent"
             :label="activeQuestioning ? $t('form.student.save_confirm_info_sheet') : $t('form.student.save_info_sheet')"
@@ -60,6 +61,7 @@ const store = useStore();
 const { t } = useI18n();
 const { education, student, activeQuestionings } = storeToRefs(store);
 const saving = ref<boolean>(false);
+const formIsValid = ref<boolean>(true);
 
 const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.students.form || null);
 

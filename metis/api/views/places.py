@@ -69,15 +69,27 @@ class PlaceViewSet(EducationNestedModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember | IsPlaceAdmin])
     def info_sheet(self, request, *args, **kwargs):
         """Update the info sheet for the place."""
+        place = self.get_object()
+        form_definition = place.get_custom_form()
+        data = request.data.get("data", {})
+
+        if form_definition:
+            from metis.services.form_builder.custom_forms import validate_form_response
+
+            try:
+                data = validate_form_response(form_definition, data)
+            except ValueError as exc:
+                raise ValidationError({"data": str(exc)}) from exc
+
         InfoSheet.objects.update_or_create(
             content_type=ContentType.objects.get_for_model(Place),
-            object_id=self.get_object().id,
+            object_id=place.id,
             defaults={
-                "data": request.data.get("data"),
+                "data": data,
                 "updated_by": request.user,
             },
         )
-        return Response(PlaceSerializer(self.get_object(), context={"request": request}).data, status=status.OK)
+        return Response(PlaceSerializer(place, context={"request": request}).data, status=status.OK)
 
 
 class PlaceNestedModelViewSet(BaseModelViewSet):

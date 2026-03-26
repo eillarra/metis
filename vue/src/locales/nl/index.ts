@@ -360,6 +360,7 @@ export default {
       added: 'Telefoonnummer toegevoegd',
       confirm_delete: 'Ben je zeker dat je dit telefoonnummer wil verwijderen?',
       deleted: 'Telefoonnummer verwijderd',
+      required_for_info_sheet: 'Voeg minstens één telefoonnummer toe voordat je de infofiche kan opslaan.',
     },
     place: {
       create: {
@@ -503,6 +504,10 @@ export default {
       project_place_availability: {
         cta: 'Gelieve de beschikbaarheid voor {project_name} aan te vullen.',
         btn_label: 'Beschikbaarheid bijwerken',
+      },
+      missing_phone_number: {
+        cta: 'Voeg minstens één telefoonnummer toe aan de stageplaats.',
+        btn_label: 'Telefoonnummer toevoegen',
       },
       project_place_information: {
         cta: 'Gelieve de infofiche van de stageplaat te controleren en waar nodig te actualiseren.',

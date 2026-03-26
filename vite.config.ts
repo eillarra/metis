@@ -70,10 +70,17 @@ export default defineConfig({
       input: appsToBuild,
       output: {
         chunkFileNames: undefined,
-        manualChunks: {
-          helpers: ['axios', '@sentry/vue'],
-          quasar: ['quasar'],
-          vue: ['vue', 'vue-router', 'pinia', 'vue-i18n'],
+        manualChunks(id) {
+          if (id.includes('node_modules/axios') || id.includes('node_modules/@sentry')) return 'helpers';
+          if (id.includes('node_modules/quasar')) return 'quasar';
+          if (id.includes('node_modules/lodash') || id.includes('node_modules/date-fns')) return 'utils';
+          if (
+            id.includes('node_modules/vue/') ||
+            id.includes('node_modules/vue-router') ||
+            id.includes('node_modules/pinia') ||
+            id.includes('node_modules/vue-i18n')
+          )
+            return 'vue';
         },
       },
     },

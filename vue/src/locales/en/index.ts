@@ -360,6 +360,7 @@ export default {
       added: 'Phone number added',
       confirm_delete: 'Are you sure you want to delete this phone number?',
       deleted: 'Phone number deleted',
+      required_for_info_sheet: 'At least one phone number is required before you can save the info sheet.',
     },
     place: {
       create: {
@@ -501,6 +502,10 @@ export default {
       project_place_availability: {
         cta: 'Please fill out the place availability for {project_name}.',
         btn_label: 'Update place availability',
+      },
+      missing_phone_number: {
+        cta: 'Please add at least one phone number to the place.',
+        btn_label: 'Add phone number',
       },
       project_place_information: {
         cta: 'Please check the place info sheet and update if necessary',

@@ -46,6 +46,10 @@ const props = defineProps<{
   hideTitle?: boolean;
 }>();
 
+const emit = defineEmits<{
+  'update:hasNumbers': [value: boolean];
+}>();
+
 const loading = ref<boolean>(true);
 const phoneNumbers = ref<PhoneNumber[]>([]);
 const newPhoneNumber = ref<string>('');
@@ -54,6 +58,7 @@ onMounted(() => {
   api.get(props.apiEndpoint).then((response) => {
     phoneNumbers.value = response.data;
     loading.value = false;
+    emit('update:hasNumbers', phoneNumbers.value.length > 0);
   });
 });
 
@@ -65,6 +70,7 @@ function addPhoneNumber() {
     })
     .then((response) => {
       phoneNumbers.value.push(response.data);
+      emit('update:hasNumbers', phoneNumbers.value.length > 0);
       notify.success(t('form.phone_number.added'));
       reset();
     });
@@ -75,6 +81,7 @@ function deletePhoneNumber(pnumber: PhoneNumber) {
     confirm(t('form.phone_number.confirm_delete'), () => {
       api.delete(pnumber.self).then(() => {
         phoneNumbers.value = phoneNumbers.value.filter((phoneNumber) => phoneNumber.id !== pnumber.id);
+        emit('update:hasNumbers', phoneNumbers.value.length > 0);
         notify.success(t('form.phone_number.deleted'));
         reset();
       });

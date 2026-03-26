@@ -15,9 +15,18 @@
 
     <!-- Other tasks -->
     <other-task-box
-      v-if="userIsAdmin && (internshipsWithoutMentors.length || internshipsNotApproved.length)"
+      v-if="userIsAdmin && (!placeHasPhoneNumbers || internshipsWithoutMentors.length || internshipsNotApproved.length)"
       class="q-mb-lg"
     >
+      <!-- Missing phone number task - admin only -->
+      <task-item
+        v-if="!placeHasPhoneNumbers"
+        icon="phone"
+        :title="$t('tasks.place.missing_phone_number.cta')"
+        :cta="$t('tasks.place.missing_phone_number.btn_label')"
+        @click="$router.push({ name: 'infoSheet' })"
+      />
+
       <!-- Mentors missing task - admin only -->
       <task-item
         v-if="internshipsWithoutMentors.length"
@@ -39,7 +48,7 @@
 
     <!-- No tasks message -->
     <no-tasks
-      v-if="!activeQuestionings.length && !internshipsWithoutMentors.length && !internshipsNotApproved.length"
+      v-if="!activeQuestionings.length && placeHasPhoneNumbers && !internshipsWithoutMentors.length && !internshipsNotApproved.length"
     />
   </div>
 </template>
@@ -55,7 +64,8 @@ import OtherTaskBox from '@/components/tasks/OtherTaskBox.vue';
 import TaskItem from '@/components/tasks/TaskItem.vue';
 import NoTasks from '@/components/tasks/NoTasks.vue';
 
-const { userIsAdmin, internships, project, projectPlace, activeQuestionings, formResponses } = storeToRefs(useStore());
+const { userIsAdmin, internships, project, projectPlace, activeQuestionings, formResponses, placeHasPhoneNumbers } =
+  storeToRefs(useStore());
 
 // NEW VERSION
 

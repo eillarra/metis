@@ -66,28 +66,112 @@ describe('fieldsetIsVisible', () => {
     expect(fieldsetIsVisible(fieldset, {})).toBe(true);
   });
 
-  it('returns true when equals rule matches', () => {
-    const fieldset = {
-      fields: [],
-      rule: { type: 'equals' as const, field: 'show', value: 'yes' },
-    };
-    expect(fieldsetIsVisible(fieldset, { show: 'yes' })).toBe(true);
+  describe('equals', () => {
+    const rule = { type: 'equals' as const, field: 'show', value: 'yes' };
+
+    it('returns true when rule matches', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { show: 'yes' })).toBe(true);
+    });
+
+    it('returns false when rule does not match', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { show: 'no' })).toBe(false);
+    });
+
+    it('returns false when rule field is missing from data', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(false);
+    });
   });
 
-  it('returns false when equals rule does not match', () => {
-    const fieldset = {
-      fields: [],
-      rule: { type: 'equals' as const, field: 'show', value: 'yes' },
-    };
-    expect(fieldsetIsVisible(fieldset, { show: 'no' })).toBe(false);
+  describe('not_equals', () => {
+    const rule = { type: 'not_equals' as const, field: 'show', value: 'yes' };
+
+    it('returns true when values differ', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { show: 'no' })).toBe(true);
+    });
+
+    it('returns false when values are equal', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { show: 'yes' })).toBe(false);
+    });
+
+    it('returns true when field is absent (undefined !== "yes")', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(true);
+    });
   });
 
-  it('returns false when rule field is missing from data', () => {
-    const fieldset = {
-      fields: [],
-      rule: { type: 'equals' as const, field: 'show', value: 'yes' },
-    };
-    expect(fieldsetIsVisible(fieldset, {})).toBe(false);
+  describe('contains', () => {
+    const rule = { type: 'contains' as const, field: 'tags', value: 'a' };
+
+    it('returns true when array contains value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: ['a', 'b'] })).toBe(true);
+    });
+
+    it('returns false when array does not contain value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: ['b', 'c'] })).toBe(false);
+    });
+
+    it('returns true when string contains value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: 'alpha' })).toBe(true);
+    });
+
+    it('returns false when string does not contain value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: 'xyz' })).toBe(false);
+    });
+  });
+
+  describe('not_contains', () => {
+    const rule = { type: 'not_contains' as const, field: 'tags', value: 'a' };
+
+    it('returns true when array does not contain value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: ['b', 'c'] })).toBe(true);
+    });
+
+    it('returns false when array contains value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { tags: ['a', 'b'] })).toBe(false);
+    });
+  });
+
+  describe('is_empty', () => {
+    const rule = { type: 'is_empty' as const, field: 'flag' };
+
+    it('returns true when field is absent', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(true);
+    });
+
+    it('returns true when field is empty string', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: '' })).toBe(true);
+    });
+
+    it('returns true when field is empty array', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: [] })).toBe(true);
+    });
+
+    it('returns false when field has a value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: 'something' })).toBe(false);
+    });
+  });
+
+  describe('is_not_empty', () => {
+    const rule = { type: 'is_not_empty' as const, field: 'flag' };
+
+    it('returns true when field has a value', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: 'something' })).toBe(true);
+    });
+
+    it('returns true when array is non-empty', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: ['a'] })).toBe(true);
+    });
+
+    it('returns false when field is absent', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(false);
+    });
+
+    it('returns false when field is empty string', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: '' })).toBe(false);
+    });
+
+    it('returns false when field is empty array', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: [] })).toBe(false);
+    });
   });
 });
 

@@ -25,11 +25,16 @@
 
     <div v-if="place" class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
-        <embedded-form v-model="place.info_sheet" :form-definition="customForm" />
+        <embedded-form v-model="place.info_sheet" :form-definition="customForm" @update:is-valid="formIsValid = $event" />
+        <phone-numbers-view :api-endpoint="place.rel_phone_numbers" in-dialog @update:has-numbers="hasPhoneNumbers = $event" class="q-mb-md" />
+        <p v-if="hasPhoneNumbers === false" class="text-negative q-mb-md text-caption">
+          {{ $t('form.phone_number.required_for_info_sheet') }}
+        </p>
         <div class="q-gutter-sm">
           <form-btn
             @click="save"
             :loading="saving"
+            :disable="!formIsValid || hasPhoneNumbers === false"
             unelevated
             color="ugent"
             :label="activeQuestioning ? $t('form.place.save_confirm_info_sheet') : $t('form.place.save_info_sheet')"
@@ -38,7 +43,6 @@
       </div>
       <div class="col-12 col-md-4">
         <address-cards :api-endpoint="place.rel_addresses" in-dialog class="q-mb-xl" />
-        <phone-numbers-view :api-endpoint="place.rel_phone_numbers" in-dialog />
       </div>
     </div>
   </div>
@@ -65,6 +69,8 @@ const { education, place, activeQuestionings } = storeToRefs(useStore());
 
 const { t } = useI18n();
 const saving = ref<boolean>(false);
+const formIsValid = ref<boolean>(true);
+const hasPhoneNumbers = ref<boolean | null>(null);
 const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
 
 const activeQuestioning = computed<Questioning | undefined>(() => {
