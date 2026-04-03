@@ -196,9 +196,9 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
                 tags.append(f"internship.id:{context['internship'].id}")
 
             schedule_email(
-                from_email=f"{project.education.short_name} UGent <metis@ugent.be>",
+                from_email=project.from_email,
                 to=[request.user.email],  # Send to current user
-                reply_to=[project.education.office_email],
+                reply_to=project.get_reply_to(suppress_if_from=True),
                 subject=f"[TEST] {rendered_subject}",
                 text_content=rendered_body,
                 log_user=request.user,

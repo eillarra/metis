@@ -253,9 +253,9 @@ def schedule_planned_emails() -> None:
                     tags.append(f"internship.id:{context['internship'].id}")
 
                 schedule_email(
-                    from_email=f"{plan.project.education.short_name} UGent <metis@ugent.be>",
+                    from_email=plan.project.from_email,
                     to=[recipient.email],
-                    reply_to=[plan.project.education.office_email],
+                    reply_to=plan.project.get_reply_to(suppress_if_from=True),
                     subject=subject,
                     text_content=body,
                     log_user=recipient,

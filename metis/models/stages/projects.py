@@ -208,9 +208,38 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
         return self.texts.filter(code__in=required_codes)
 
     @property
+    def from_email(self) -> str:
+        """From email address for EmailPlan outgoing emails.
+
+        Uses the education office email when it is a @ugent.be address, so replies
+        go directly to the education inbox rather than to metis@ugent.be.
+        Falls back to the generic metis@ugent.be sender otherwise.
+        """
+        office_email = self.education.office_email
+        if office_email and office_email.endswith("@ugent.be"):
+            return f"{self.education.short_name} UGent <{office_email}>"
+        return f"{self.education.short_name} UGent <metis@ugent.be>"
+
+    def get_reply_to(self, *, suppress_if_from: bool = False) -> list[str] | None:
+        """Return the reply-to address for outgoing emails.
+
+        :param suppress_if_from: When True, returns None if the office email is already
+            used as the From address (i.e. it ends with @ugent.be), avoiding a redundant
+            Reply-To header. Use this for EmailPlan sends. For transactional emails leave
+            it False so the header is always set.
+        :returns: A list with the office email, or None.
+        """
+        office_email = self.education.office_email
+        if not office_email:
+            return None
+        if suppress_if_from and office_email.endswith("@ugent.be"):
+            return None
+        return [office_email]
+
+    @property
     def reply_to(self) -> list[str] | None:
-        """Reply-to email address."""
-        return [self.education.office_email] if self.education.office_email else None
+        """Reply-to email address for transactional emails."""
+        return self.get_reply_to()
 
     @property
     def configuration(self) -> dict:
