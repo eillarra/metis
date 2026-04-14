@@ -24,13 +24,23 @@
     </q-list>
 
     <div v-if="place" class="row q-col-gutter-xl">
-      <div v-if="customForm" class="col-12 col-md">
-        <embedded-form v-model="place.info_sheet" :form-definition="customForm" @update:is-valid="formIsValid = $event" />
-        <phone-numbers-view :api-endpoint="place.rel_phone_numbers" in-dialog @update:has-numbers="hasPhoneNumbers = $event" class="q-mb-md" />
+      <div class="col-12 col-md">
+        <embedded-form
+          v-if="customForm"
+          v-model="place.info_sheet"
+          :form-definition="customForm"
+          @update:is-valid="formIsValid = $event"
+        />
+        <phone-numbers-view
+          :api-endpoint="place.rel_phone_numbers"
+          in-dialog
+          @update:has-numbers="hasPhoneNumbers = $event"
+          class="q-mb-md"
+        />
         <p v-if="hasPhoneNumbers === false" class="text-negative q-mb-md text-caption">
           {{ $t('form.phone_number.required_for_info_sheet') }}
         </p>
-        <div class="q-gutter-sm">
+        <div v-if="customForm" class="q-gutter-sm">
           <form-btn
             @click="save"
             :loading="saving"

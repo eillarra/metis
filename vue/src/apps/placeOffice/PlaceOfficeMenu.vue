@@ -28,12 +28,7 @@
           </q-item-section>
           <q-item-section>{{ $t('contact', 9) }}</q-item-section>
         </q-item>
-        <q-item
-          clickable
-          v-if="userIsAdmin && showInfoSheet"
-          :to="{ name: 'infoSheet' }"
-          active-class="bg-ugent text-white"
-        >
+        <q-item clickable v-if="userIsAdmin" :to="{ name: 'infoSheet' }" active-class="bg-ugent text-white">
           <q-item-section avatar>
             <q-icon :name="iconInfoSheet" size="xs"></q-icon>
           </q-item-section>
@@ -45,14 +40,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import { useStore } from './store';
 
 import { iconCalendar, iconContacts, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
-const { education, userIsAdmin } = storeToRefs(useStore());
-
-const showInfoSheet = computed<boolean>(() => Boolean(education.value?.configuration.places.form));
+const { userIsAdmin } = storeToRefs(useStore());
 </script>

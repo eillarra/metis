@@ -25,7 +25,11 @@
 
     <div class="row q-col-gutter-xl">
       <div v-if="customForm" class="col-12 col-md">
-        <embedded-form v-model="student.info_sheet" :form-definition="customForm" @update:is-valid="formIsValid = $event" />
+        <embedded-form
+          v-model="student.info_sheet"
+          :form-definition="customForm"
+          @update:is-valid="formIsValid = $event"
+        />
         <div class="q-gutter-sm">
           <form-btn
             @click="save"
