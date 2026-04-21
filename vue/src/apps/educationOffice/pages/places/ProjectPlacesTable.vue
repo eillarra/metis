@@ -20,10 +20,12 @@ import { storeToRefs } from 'pinia';
 import DataTable from '@/components/tables/DataTable.vue';
 import PlaceDialog from './PlaceDialog.vue';
 import ProjectPlaceCreateForm from './ProjectPlaceCreateForm.vue';
+import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 import { useStore } from '../../store.js';
 
 const { t } = useI18n();
-const { isLoading } = storeToRefs(useStore());
+const { isLoading, project } = storeToRefs(useStore());
+const { placeFileTypes } = usePlaceFileTypes(project);
 
 const props = defineProps<{
   projectPlaces: ProjectPlace[];
@@ -36,6 +38,16 @@ const columns = [
   {
     name: 'remarks',
     field: 'remarks',
+    required: true,
+    label: null,
+    align: 'left',
+    autoWidth: true,
+    headerClasses: 'sticky-left',
+    classes: 'sticky-left',
+  },
+  {
+    name: 'files',
+    field: 'files',
     required: true,
     label: null,
     align: 'left',
@@ -92,6 +104,17 @@ const rows = computed(() => {
   return props.projectPlaces.map((obj: ProjectPlace) => ({
     _self: obj,
     _class: obj.place.is_flagged ? 'bg-orange-1' : '',
+    _files_endpoint: obj.place.rel_files,
+    _files_title: obj.place.name,
+    _files_type_options: placeFileTypes.value,
+    _files_visibility_options: ['place', 'student'],
+    files: (() => {
+      const typeCodes = placeFileTypes.value.filter((t) => t.value !== null).map((t) => t.value as string);
+      if (!typeCodes.length) return Number(obj.place._tags_dict?.['files.count']) || 0 ? 'partial' : 'none';
+      const uploaded = typeCodes.filter((code) => obj.place._tags_dict?.[code] === 'uploaded');
+      if (!uploaded.length) return 'none';
+      return uploaded.length === typeCodes.length ? 'complete' : 'partial';
+    })(),
     _remarks_endpoint: obj.place.rel_remarks,
     _remarks_title: obj.place.name,
     _remarks_visibility_options: ['student'],

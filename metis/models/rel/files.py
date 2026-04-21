@@ -35,11 +35,11 @@ def append_files_tags(obj, *, tags: list[str]) -> list[str]:
 
         for file in obj.files.all():
             for file_tag in file.tags:
-                if file_tag.startswith("_type:place."):
+                if file_tag.startswith("_type:"):
                     file_type = file_tag.replace("_type:", "")
                     place_file_types_uploaded.add(file_type)
 
-        tags = [tag for tag in tags if not tag.endswith(":uploaded") or not tag.startswith("place.")]
+        tags = [tag for tag in tags if not tag.endswith(":uploaded")]
 
         for file_type in place_file_types_uploaded:
             tags.append(f"{file_type}:uploaded")

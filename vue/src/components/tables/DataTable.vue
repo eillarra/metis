@@ -198,6 +198,16 @@ $in-table-dense-field-height: 28px;
               :icon-color="props.value > 0 ? 'dark' : 'grey-4'"
             />
           </span>
+          <span v-else-if="props.col.name == 'files'">
+            <files-dialog
+              :api-endpoint="props.row._files_endpoint"
+              :title="props.row._files_title || undefined"
+              :type-options="props.row._files_type_options || undefined"
+              :visibility-options="props.row._files_visibility_options || undefined"
+              :icon="props.value === 'complete' ? iconFilesBadge : iconFilesEmpty"
+              :icon-color="props.value === 'complete' ? 'dark' : props.value === 'partial' ? 'orange-8' : 'grey-4'"
+            />
+          </span>
           <span v-else-if="props.col.name.startsWith('steps_')" class="q-gutter-x-xs">
             <q-icon v-for="(step, k) in props.value" :key="k" :name="step.icon" :color="step.color" :size="iconSize" />
           </span>
@@ -300,6 +310,7 @@ import { storage } from '@/storage';
 import { normalizeForSearch } from '@/utils/text';
 
 import NoResults from '@/components/NoResults.vue';
+import FilesDialog from '@/components/rel/FilesDialog.vue';
 import RemarksDialog from '@/components/rel/RemarksDialog.vue';
 
 import {
@@ -307,6 +318,9 @@ import {
   iconChat,
   iconChatBadge,
   iconColumns,
+  iconFiles,
+  iconFilesBadge,
+  iconFilesEmpty,
   iconCopy,
   iconDelete,
   iconDownload,

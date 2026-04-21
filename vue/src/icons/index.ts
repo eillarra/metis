@@ -36,6 +36,8 @@ import {
   symSharpFilter3,
   symSharpFilter4,
   symSharpFilter5,
+  symSharpFolder,
+  symSharpFolderCheck,
   symSharpFolderOpen,
   symSharpFormatListNumbered,
   symSharpGroup,
@@ -184,6 +186,8 @@ export const iconContacts = symSharpContacts;
 export const iconEvaluation = symSharpPlaylistAddCheck;
 export const iconEvaluations = symSharpChecklist;
 export const iconFiles = symSharpFolderOpen;
+export const iconFilesBadge = symSharpFolderCheck;
+export const iconFilesEmpty = symSharpFolder;
 export const iconInternship = symSharpDateRange;
 export const iconMentors = symSharpContacts;
 export const iconPlace = symSharpCorporateFare;

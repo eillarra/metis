@@ -21,7 +21,7 @@
     </div>
     <no-results v-else-if="!filteredFiles.length && !autoFiles?.length" />
     <div v-else class="row q-col-gutter-sm">
-      <div v-for="file in filteredFiles" :key="file.id" class="col-12 col-sm-4 col-md-2">
+      <div v-for="file in filteredFiles" :key="file.id" :class="cardCols">
         <file-card
           :title="file.description"
           :file-type="getFileExtension(file.url)"
@@ -140,6 +140,7 @@ const props = defineProps<{
   apiEndpoint: ApiEndpoint;
   autoFiles?: AutoFile[];
   accept?: string;
+  cardCols?: string;
   customCreateDescription?: string;
   typeOptions?: FileTypeOption[];
   filterTypes?: string[];
@@ -149,6 +150,8 @@ const props = defineProps<{
 }>();
 
 const btnSize = '13px';
+
+const cardCols = computed<string>(() => props.cardCols ?? 'col-12 col-sm-4 col-md-2');
 
 const loading = ref<boolean>(true);
 const dialogVisible = ref<boolean>(false);
