@@ -1,4 +1,4 @@
-import pandas as pd
+import polars as pl
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -32,30 +32,20 @@ class Command(BaseCommand):
         # Try to read metadata from Configuration sheet if IDs are missing
         if not project_id or not period_id:
             try:
-                config_df = pd.read_excel(file_path, sheet_name="Configuration", index_col=0, header=None)
-                # Assuming format from PlanningExcel: Key (col 0/index) | Value (col 1)
-                # But read_excel with index_col=0 makes first col the index.
-                # PlanningExcel: columns=["key", "value"], index="key"
-                # So config_df.loc['project_id'][1] or similar?
-                # pd.read_excel header=None might be safer if we are not sure about header row presence in reading.
-                # Actually PlanningExcel sets columns=["key", "value"] and writes header.
-                # So read_excel(..., index_col='key') should work.
-
-                # Let's read with header=0 (default) and try to match column names or index.
-                config_df = pd.read_excel(file_path, sheet_name="Configuration")
+                config_df = pl.read_excel(file_path, sheet_name="Configuration")
                 if "key" in config_df.columns and "value" in config_df.columns:
-                    config_df = config_df.set_index("key")
+                    config_dict = dict(zip(config_df["key"].to_list(), config_df["value"].to_list(), strict=False))
 
-                    if not project_id and "project_id" in config_df.index:
+                    if not project_id and "project_id" in config_dict:
                         try:
-                            project_id = int(config_df.loc["project_id", "value"])
+                            project_id = int(config_dict["project_id"])
                             self.stdout.write(f"Found Project ID {project_id} in Configuration sheet")
                         except (ValueError, TypeError):
                             pass
 
-                    if not period_id and "period_id" in config_df.index:
+                    if not period_id and "period_id" in config_dict:
                         try:
-                            period_id = int(config_df.loc["period_id", "value"])
+                            period_id = int(config_dict["period_id"])
                             self.stdout.write(f"Found Period ID {period_id} in Configuration sheet")
                         except (ValueError, TypeError):
                             pass
@@ -92,7 +82,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Importing internships for Project: {project}, Period: {period}")
 
         try:
-            df = pd.read_excel(file_path, sheet_name=sheet)
+            df = pl.read_excel(file_path, sheet_name=sheet)
         except Exception as e:
             self.stdout.write(self.style.ERROR(f"Error reading Excel file: {e}"))
             return
@@ -103,18 +93,18 @@ class Command(BaseCommand):
         errors = []
 
         with transaction.atomic():
-            for _, row in df.iterrows():
+            for row in df.iter_rows(named=True):
                 # Identify Student
                 student = None
                 student_identifier = None
 
-                if "student_id" in row:
+                if "student_id" in df.columns:
                     student_identifier = row["student_id"]
                     try:
                         student = Student.objects.get(pk=student_identifier)
                     except Student.DoesNotExist:
                         pass
-                elif "student_number" in row:
+                elif "student_number" in df.columns:
                     student_identifier = row["student_number"]
                     try:
                         student = Student.objects.get(project=project, number=student_identifier)
@@ -130,7 +120,7 @@ class Command(BaseCommand):
                 # Identify ProjectPlace
                 project_place = None
 
-                if "project_place_id" in row and pd.notna(row["project_place_id"]):
+                if "project_place_id" in df.columns and row["project_place_id"] is not None:
                     pp_id = int(row["project_place_id"])
                     try:
                         project_place = ProjectPlace.objects.get(pk=pp_id)
@@ -144,7 +134,7 @@ class Command(BaseCommand):
                         self.stdout.write(self.style.WARNING(msg))
                         errors.append(msg)
                         continue
-                elif "place" in row:
+                elif "place" in df.columns:
                     place_name = row["place"]
                     project_places = ProjectPlace.objects.filter(project=project, place__name=place_name)
 

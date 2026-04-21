@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-import pandas as pd
+import polars as pl
 
 from .base import ExcelSheet
 
@@ -28,10 +28,17 @@ def get_student_tops_sheets(questioning: "Questioning") -> list["ExcelSheet"]:
         for index, project_place_id in enumerate(student_tops) if student_tops else []:
             tops[student.id][project_place_id] = index + 1
 
-    df = pd.DataFrame(
-        [[tops[student.id].get(project_place.id, "-") for project_place in project_places] for student in students],
-        columns=[project_place.place.name for project_place in project_places],
-        index=pd.MultiIndex.from_tuples([(updated_at[student.id], student.reverse_name) for student in students]),
-    )
+    place_names = [pp.place.name for pp in project_places]
+    data: dict[str, list] = {"updated_at": [], "student": []}
+    for name in place_names:
+        data[name] = []
+
+    for student in students:
+        data["updated_at"].append(updated_at[student.id])
+        data["student"].append(student.reverse_name)
+        for project_place in project_places:
+            data[project_place.place.name].append(tops[student.id].get(project_place.id, "-"))
+
+    df = pl.DataFrame(data)
 
     return [ExcelSheet(name="Tops", df=df)]

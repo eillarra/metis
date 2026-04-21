@@ -7,11 +7,11 @@ from django.utils.decorators import method_decorator
 from django.utils.text import slugify
 
 from metis.models.stages import Project, ProjectPlaceAvailability
-from metis.services.file_generator.excel_redux import DataSheet, ExcelView
+from metis.services.file_generator.excel import ExcelSheet, ExcelView
 from metis.services.file_generator.pdf import PdfView
 
 
-def get_contact_sheets(project: Project) -> list[DataSheet]:
+def get_contact_sheets(project: Project) -> list[ExcelSheet]:
     """Get the sheets with an overview of the project contacts."""
     rows = []
 
@@ -27,10 +27,10 @@ def get_contact_sheets(project: Project) -> list[DataSheet]:
             }
             rows.append(data)
 
-    return [(pl.DataFrame(rows), "CONTACTS")]
+    return [ExcelSheet(name="CONTACTS", df=pl.DataFrame(rows))]
 
 
-def get_places_sheets(project: Project) -> list[DataSheet]:
+def get_places_sheets(project: Project) -> list[ExcelSheet]:
     """Get the sheets with an overview of the project places and unassigned places."""
     sheets = []
     periods = project.periods.all()  # type: ignore
@@ -65,7 +65,7 @@ def get_places_sheets(project: Project) -> list[DataSheet]:
     assigned_rows = []
     for place in project.places.prefetch_related("contacts", "phone_numbers", "addresses").all():
         assigned_rows.append(build_place_data(place, include_periods=True))
-    sheets.append((pl.DataFrame(assigned_rows), "Places"))
+    sheets.append(ExcelSheet(name="Places", df=pl.DataFrame(assigned_rows)))
 
     unassigned_rows = []
     assigned_place_ids = project.places.values_list("id", flat=True)
@@ -78,12 +78,12 @@ def get_places_sheets(project: Project) -> list[DataSheet]:
     for place in unassigned_places:
         unassigned_rows.append(build_place_data(place, include_periods=False))
 
-    sheets.append((pl.DataFrame(unassigned_rows), f"Unassigned {project.name}"))
+    sheets.append(ExcelSheet(name=f"Unassigned {project.name}", df=pl.DataFrame(unassigned_rows)))
 
     return sheets
 
 
-def get_planning_sheets(project: Project) -> list[DataSheet]:
+def get_planning_sheets(project: Project) -> list[ExcelSheet]:
     """Get the sheets with an overview of the project planning."""
     sheets = []
 
@@ -124,7 +124,7 @@ def get_planning_sheets(project: Project) -> list[DataSheet]:
 
             rows.append(data)
 
-        sheets.append((pl.DataFrame(rows), slugify(period.full_name).upper()))
+        sheets.append(ExcelSheet(name=slugify(period.full_name).upper(), df=pl.DataFrame(rows)))
 
     return sheets
 
@@ -157,7 +157,7 @@ class ProjectExcelView(ExcelView):
         )
         return slugify(filename)
 
-    def get_sheets(self) -> list[DataSheet]:
+    def get_sheets(self) -> list[ExcelSheet]:
         """Get the sheets of the Excel file.
 
         :raises NotImplementedError: If the file code is not implemented.

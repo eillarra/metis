@@ -1,6 +1,6 @@
 from datetime import datetime
 
-import pandas as pd
+import polars as pl
 from django.utils.text import slugify
 from pydantic import BaseModel
 
@@ -148,57 +148,89 @@ class PlanningExcel(Excel):
 
     def get_configuration_sheet(self) -> ExcelSheet:
         """Generate an Excel sheet with the configuration of the questioning."""
-        df = pd.DataFrame(
-            [
-                ["created_at", str(self.created_at)],
-                ["project_id", self.questioning.project_id],
-                ["period_id", self.questioning.period_id],
-                ["period", self.questioning.period.full_name if self.questioning.period else ""],
-                ["questioning", self.questioning.title],
-                ["type", self.questioning.type],
-                ["random_seed", str(self.questioning.random_seed)],
-                ["s_first", ",".join([str(id) for id in self.options.students_with_first_choice or ["-"]])],
-                ["s_skip", ",".join([str(id) for id in self.options.students_to_skip or ["-"]])],
-                ["p_force", ",".join([str(id) for id in self.options.places_with_students or ["-"]])],
-                ["p_skip", ",".join([str(id) for id in self.options.places_to_skip or ["-"]])],
-            ],
-            columns=["key", "value"],
+        df = pl.DataFrame(
+            {
+                "key": [
+                    "created_at",
+                    "project_id",
+                    "period_id",
+                    "period",
+                    "questioning",
+                    "type",
+                    "random_seed",
+                    "s_first",
+                    "s_skip",
+                    "p_force",
+                    "p_skip",
+                ],
+                "value": [
+                    str(self.created_at),
+                    str(self.questioning.project_id),
+                    str(self.questioning.period_id),
+                    self.questioning.period.full_name if self.questioning.period else "",
+                    self.questioning.title,
+                    self.questioning.type,
+                    str(self.questioning.random_seed),
+                    ",".join([str(id) for id in self.options.students_with_first_choice or ["-"]]),
+                    ",".join([str(id) for id in self.options.students_to_skip or ["-"]]),
+                    ",".join([str(id) for id in self.options.places_with_students or ["-"]]),
+                    ",".join([str(id) for id in self.options.places_to_skip or ["-"]]),
+                ],
+            }
         )
-        df = df.set_index(["key"])
 
         return ExcelSheet(name="Configuration", df=df)
 
     def get_planning_sheet(self) -> ExcelSheet:
         """Generate an Excel sheet with the planning proposal."""
-        columns = ["student_id", "student", "place", "project_place_id", "top", "preassigned"]
-        rows = []
+        student_ids = []
+        students = []
+        places = []
+        project_place_ids = []
+        tops = []
+        preassigneds = []
 
         for student, project_place, top, preassigned in self.planning:
-            rows.append(
-                [
-                    student.id,
-                    student.reverse_name,
-                    project_place.place.name,
-                    project_place.id,
-                    top,
-                    preassigned,
-                ]
-            )
+            student_ids.append(student.id)
+            students.append(student.reverse_name)
+            places.append(project_place.place.name)
+            project_place_ids.append(project_place.id)
+            tops.append(top)
+            preassigneds.append(preassigned)
 
-        df = pd.DataFrame(rows, columns=columns)
-        df = df.set_index(["student_id"])
+        df = pl.DataFrame(
+            {
+                "student_id": student_ids,
+                "student": students,
+                "place": places,
+                "project_place_id": project_place_ids,
+                "top": tops,
+                "preassigned": preassigneds,
+            }
+        )
 
         return ExcelSheet(name="Planning", df=df)
 
     def get_place_distribution_sheet(self) -> ExcelSheet:
         """Generate an Excel sheet with the place distribution."""
-        columns = ["place_id", "place", "availability", "students"]
-        rows = []
+        place_ids = []
+        place_names = []
+        availabilities = []
+        assigned = []
 
         for project_place, assigned_places, availability in self.list_of_places:
-            rows.append([project_place.id, project_place.place.name, availability, assigned_places])
+            place_ids.append(project_place.id)
+            place_names.append(project_place.place.name)
+            availabilities.append(availability)
+            assigned.append(assigned_places)
 
-        df = pd.DataFrame(rows, columns=columns)
-        df = df.set_index(["place_id"])
+        df = pl.DataFrame(
+            {
+                "place_id": place_ids,
+                "place": place_names,
+                "availability": availabilities,
+                "students": assigned,
+            }
+        )
 
         return ExcelSheet(name="Places", df=df)

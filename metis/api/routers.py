@@ -1,8 +1,73 @@
 from rest_framework.routers import DefaultRouter
 from rest_framework.viewsets import ViewSet
-from rest_framework_extensions.routers import NestedRouterMixin
 
 from metis.api import views
+
+
+PARENT_LOOKUP_PREFIX = "parent_lookup_"
+
+
+class NestedRegistryItem:
+    """Represents a registered nested resource, allowing further nesting via :meth:`register`."""
+
+    def __init__(self, router, parent_prefix, parent_item=None, parent_viewset=None):
+        self.router = router
+        self.parent_prefix = parent_prefix
+        self.parent_item = parent_item
+        self.parent_viewset = parent_viewset
+
+    def register(self, prefix, viewset, basename, parents_query_lookups):
+        """Register a child resource nested under this item.
+
+        :param prefix: URL prefix for the child resource.
+        :param viewset: The viewset class to register.
+        :param basename: Base name for URL reversing.
+        :param parents_query_lookups: List of lookup field names for each parent level.
+        :returns: A new :class:`NestedRegistryItem` for further nesting.
+        """
+        self.router._register(
+            prefix=self._build_prefix(current_prefix=prefix, parents_query_lookups=parents_query_lookups),
+            viewset=viewset,
+            basename=basename,
+        )
+        return NestedRegistryItem(router=self.router, parent_prefix=prefix, parent_item=self, parent_viewset=viewset)
+
+    def _build_prefix(self, current_prefix, parents_query_lookups):
+        """Build the full URL prefix including all parent path segments."""
+        return f"{self._build_parent_prefix(parents_query_lookups)}/{current_prefix}"
+
+    def _build_parent_prefix(self, parents_query_lookups):
+        """Recursively build the parent URL prefix with capture groups for each lookup."""
+        prefix = "/"
+        current_item = self
+        i = len(parents_query_lookups) - 1
+        while current_item:
+            lookup_value_regex = getattr(current_item.parent_viewset, "lookup_value_regex", "[^/.]+")
+            lookup_key = PARENT_LOOKUP_PREFIX + parents_query_lookups[i]
+            prefix = f"{current_item.parent_prefix}/(?P<{lookup_key}>{lookup_value_regex})/{prefix}"
+            i -= 1
+            current_item = current_item.parent_item
+        return prefix.strip("/")
+
+
+class NestedRouterMixin:
+    """Mixin that adds nested resource registration to a DRF router."""
+
+    def _register(self, *args, **kwargs):
+        """Delegate to the underlying router's register method."""
+        return super().register(*args, **kwargs)
+
+    def register(self, *args, **kwargs):
+        """Register a resource and return a :class:`NestedRegistryItem` for nesting children.
+
+        :returns: A :class:`NestedRegistryItem` allowing child resources to be registered.
+        """
+        self._register(*args, **kwargs)
+        return NestedRegistryItem(
+            router=self,
+            parent_prefix=self.registry[-1][0],
+            parent_viewset=self.registry[-1][1],
+        )
 
 
 class DummyViewSet(ViewSet):

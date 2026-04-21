@@ -2,7 +2,7 @@
 
 from typing import Any
 
-import pandas as pd
+import polars as pl
 from django.core.management.base import BaseCommand, CommandError
 
 from metis.models import Discipline, Internship, Period, Project, ProjectPlace, Student, Track
@@ -58,7 +58,7 @@ class Command(BaseCommand):
         dry_run = options["dry_run"]
 
         try:
-            df = pd.read_excel(file_path)
+            df = pl.read_excel(file_path)
         except FileNotFoundError as e:
             raise CommandError(f"File not found: {file_path}") from e
         except Exception as e:
@@ -109,7 +109,7 @@ class Command(BaseCommand):
             "already_exists": [],
         }
 
-        for row_num, (_, row) in enumerate(df.iterrows(), start=1):
+        for row_num, row in enumerate(df.iter_rows(named=True), start=1):
             student_id = row.get("student_id")
             student_name = row["student"]
             place_name = row["place"]
@@ -118,12 +118,12 @@ class Command(BaseCommand):
 
             # Try to get project_place_id from Excel if available
             project_place_id = None
-            if "project_place_id" in df.columns and pd.notna(row.get("project_place_id")):
+            if "project_place_id" in df.columns and row.get("project_place_id") is not None:
                 project_place_id = int(row["project_place_id"])
 
             # Check if student exists in project
             student = None
-            if student_id and pd.notna(student_id):
+            if student_id is not None:
                 try:
                     student = Student.objects.get(id=student_id, project_id=project_id)
                 except Student.DoesNotExist:

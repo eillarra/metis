@@ -1,5 +1,5 @@
 # Stage 1: Python dependency builder
-FROM python:3.13-slim AS python-builder
+FROM python:3.14-slim AS python-builder
 
 RUN apt-get update && \
   apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config && \
@@ -28,7 +28,7 @@ COPY . .
 RUN yarn build
 
 # Stage 3: Production image
-FROM python:3.13-slim AS production
+FROM python:3.14-slim AS production
 
 # System dependencies for MySQL and WeasyPrint
 RUN apt-get update && \
@@ -36,7 +36,7 @@ RUN apt-get update && \
   rm -rf /var/lib/apt/lists/*
 
 # 1. Copy Python libraries from builder
-COPY --from=python-builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+COPY --from=python-builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
 COPY --from=python-builder /usr/local/bin /usr/local/bin
 
 WORKDIR /app

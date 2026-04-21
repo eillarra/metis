@@ -1,15 +1,18 @@
 from io import BytesIO
 from typing import NamedTuple
 
-import pandas as pd
+import polars as pl
+import xlsxwriter
+from django.db.models import QuerySet
 from django.http import HttpResponse
+from django.views import View
 
 
 class ExcelSheet(NamedTuple):
     """A sheet of an Excel file."""
 
     name: str
-    df: pd.DataFrame
+    df: pl.DataFrame
 
 
 class ExcelResponse(HttpResponse):
@@ -37,11 +40,76 @@ class Excel:
     def get_response(self) -> ExcelResponse:
         """Generate an Excel file with all the sheets."""
         buffer = BytesIO()
+        sheet_names: set[str] = set()
 
-        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        with pl.Config(float_precision=2), xlsxwriter.Workbook(buffer) as workbook:
             for sheet in self.get_sheets():
-                sheet.df.to_excel(writer, sheet_name=sheet.name, na_rep="-")
+                sheet_name = sheet.name
+                while sheet_name in sheet_names:
+                    sheet_name += "_"
+                sheet.df.write_excel(workbook=workbook, worksheet=sheet_name)
+                sheet_names.add(sheet_name)
 
         buffer.seek(0)  # rewind the buffer
 
         return ExcelResponse(buffer.read(), filename=f"{self.get_filename()}.xlsx")
+
+
+def set_column_types(df: pl.DataFrame) -> pl.DataFrame:
+    """Set correct column types for Excel export based on schema detection.
+
+    :param df: The DataFrame to process.
+    :returns: A new DataFrame with columns cast to Excel-friendly types.
+    """
+    for col in df.columns:
+        dtype = df[col].dtype
+
+        if dtype in {pl.Int8, pl.Int16, pl.Int32, pl.Int64}:
+            df = df.with_columns(pl.col(col).cast(pl.Int32, strict=False))
+        elif dtype in {pl.Float32, pl.Float64}:
+            df = df.with_columns(pl.col(col).cast(pl.Float32, strict=False))
+        elif dtype == pl.Boolean:
+            df = df.with_columns(pl.col(col).cast(pl.Boolean, strict=False))
+        elif dtype in {pl.Date, pl.Datetime}:
+            continue
+        else:
+            df = df.with_columns(pl.col(col).cast(pl.Utf8, strict=False))
+
+    return df
+
+
+class ExcelView(Excel, View):
+    """A Django view that generates an Excel file from a queryset.
+
+    :param filename: The name of the file (without extension).
+    :param queryset: The queryset to convert to Excel.
+    :param fields: The fields to include in the Excel file.
+    """
+
+    filename: str
+    queryset: QuerySet
+    fields: list[str]
+
+    def get_filename(self) -> str:
+        """Get the filename, without extension."""
+        return self.filename
+
+    def get_queryset(self) -> QuerySet:
+        """Get the queryset."""
+        return self.queryset
+
+    def get_sheet(self, sheet_name: str = "Data") -> ExcelSheet:
+        """Get the default sheet as an ExcelSheet, based on queryset and fields."""
+        df = set_column_types(pl.DataFrame(list(self.get_queryset().values(*self.fields))))
+        return ExcelSheet(name=sheet_name, df=df)
+
+    def get_sheets(self) -> list[ExcelSheet]:
+        """Get the Excel file sheets."""
+        return [self.get_sheet()]
+
+    def get(self, request, *args, **kwargs) -> ExcelResponse:
+        """Generate an Excel response.
+
+        :returns: An `ExcelResponse` with the generated Excel file.
+        """
+        return self.get_response()
