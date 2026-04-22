@@ -279,3 +279,43 @@ def test_get_student_tops_sheets_column_names_are_place_names():
 
     sheet = get_student_tops_sheets(questioning)[0]
     assert "Alpha Clinic" in list(sheet.df.columns)
+
+
+@pytest.mark.unit
+def test_get_student_tops_sheets_missing_tops_are_none_not_dash():
+    """Regression: students without a top for a place get None, not '-'.
+
+    Before the fix, missing ranks were stored as '-' which caused polars to
+    create a mixed-type column (Int + Str) and fail on DataFrame construction.
+    """
+    from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
+
+    place1 = MagicMock()
+    place1.id = 1
+    place1.place.name = "Place A"
+
+    student1 = MagicMock()
+    student1.id = 10
+    student1.reverse_name = "Doe, John"
+    form_response = MagicMock()
+    form_response.data = {"tops": [1]}  # only ranked place1
+    form_response.updated_at = "2024-01-01"
+    student1.form_responses.filter.return_value.first.return_value = form_response
+
+    student2 = MagicMock()
+    student2.id = 20
+    student2.reverse_name = "Smith, Jane"
+    student2.form_responses.filter.return_value.first.return_value = None  # no response
+
+    period = MagicMock()
+    period.id = 1
+    period.project_places.order_by.return_value = [place1]
+    period.students.order_by.return_value = [student1, student2]
+
+    questioning = MagicMock()
+    questioning.period = period
+
+    sheet = get_student_tops_sheets(questioning)[0]
+    # Must not raise and must use None for missing ranks
+    assert sheet.df["Place A"][0] == 1
+    assert sheet.df["Place A"][1] is None

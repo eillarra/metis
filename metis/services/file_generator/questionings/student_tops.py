@@ -37,7 +37,7 @@ def get_student_tops_sheets(questioning: "Questioning") -> list["ExcelSheet"]:
         data["updated_at"].append(updated_at[student.id])
         data["student"].append(student.reverse_name)
         for project_place in project_places:
-            data[project_place.place.name].append(tops[student.id].get(project_place.id, "-"))
+            data[project_place.place.name].append(tops[student.id].get(project_place.id))
 
     df = pl.DataFrame(data)
 
