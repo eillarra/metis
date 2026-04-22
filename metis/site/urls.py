@@ -2,12 +2,17 @@ from django.urls import path
 
 from metis.site import views
 
+from .views.custom.revaki import RevakiEvaluationsExcelView
+
 
 urlpatterns = [
     # main apps
     path("places/<int:place_id>/", views.PlaceOfficeRedirectView.as_view(), name="place_office_redirect"),
     path("places/<int:place_id>/<int:project_id>/", views.PlaceOfficeView.as_view(), name="place_office"),
     path("stagebureau/<slug:education_code>/", views.EducationOfficeView.as_view(), name="education_office"),
+    path(
+        "stagebureau/revaki/tmp/evaluaties_<int:year>.xlsx", RevakiEvaluationsExcelView.as_view(), name="revaki_excel"
+    ),
     path("stages/<slug:education_code>/", views.StudentAreaRedirectView.as_view(), name="student_area_redirect"),
     path("stages/<slug:education_code>/<int:project_id>/", views.StudentAreaView.as_view(), name="student_area"),
     path(

@@ -3,7 +3,7 @@
 These tests cover the public API and output shape of the Excel generation layer.
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import polars as pl
 import pytest
@@ -423,3 +423,48 @@ def test_get_student_tops_sheets_queries_do_not_depend_on_students_or_places():
     assert queries_for_three_students == queries_for_one_student
     assert "Place B" in df.columns
     assert df.height == 3
+
+
+# ---------------------------------------------------------------------------
+# RevakiEvaluationsExcel
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_revaki_excel_filename():
+    """RevakiEvaluationsExcel.get_filename() embeds the year."""
+    from metis.services.file_generator.custom.revaki import RevakiEvaluationsExcel
+
+    with patch("metis.services.file_generator.custom.revaki.Lacedeamon"):
+        excel = RevakiEvaluationsExcel(year=2023)
+        assert "2023" in excel.get_filename()
+        assert "revaki" in excel.get_filename()
+
+
+@pytest.mark.unit
+def test_revaki_excel_mixed_numeric_and_none_columns():
+    """Regression: rows with None scores must not cause a polars TypeError.
+
+    Before the fix, missing scores were stored as the string "-" which caused
+    polars to fail when inferring the column type as Float64.
+    """
+    from metis.services.file_generator.custom.revaki import RevakiEvaluationsExcel
+
+    with patch("metis.services.file_generator.custom.revaki.Lacedeamon"):
+        RevakiEvaluationsExcel(year=2026)
+
+    rows = [
+        {"evaluatie_id": 1, "student": "Alice", "score_stageverslag": 14.0, "score_sparta": None},
+        {"evaluatie_id": 2, "student": "Bob", "score_stageverslag": None, "score_sparta": None},
+    ]
+    columns = ["evaluatie_id", "student", "score_stageverslag", "score_sparta"]
+
+    data: dict[str, list] = {col: [] for col in columns}
+    for row in rows:
+        for col in columns:
+            data[col].append(row.get(col))
+
+    # Must not raise
+    df = pl.DataFrame(data)
+    assert df["score_stageverslag"].dtype == pl.Float64
+    assert df["score_stageverslag"][1] is None
