@@ -1,10 +1,18 @@
 """Tests for Lacedeamon reading sparta_id from Project.config with fallback."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from metis.services.sparta.lacedeamon import Lacedeamon
+
+
+@pytest.fixture(autouse=True)
+def mock_sparta_project():
+    """Lacedeamon reads SpartaProject from the external `sparta` DB alias, which
+    test settings don't define — unit tests only exercise config resolution."""
+    with patch("metis.services.sparta.lacedeamon.SpartaProject.objects.get", return_value=MagicMock()):
+        yield
 
 
 @pytest.mark.unit
