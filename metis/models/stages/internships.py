@@ -881,9 +881,20 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
     def _get_shared_document_url(self, template_code: str) -> str:
         """Get the shared URL for generated documents.
 
+        When no ``DocumentType`` with the given code exists for the internship's
+        project, a visible ``[template_code]`` placeholder is returned instead of
+        a URL. This keeps email rendering resilient: a template referencing a
+        project-specific document type still renders (looking worse) when sent
+        for a project that does not have that document type.
+
         :param template_code: The code of the document template.
-        :returns: The URL to access the generated document.
+        :returns: The URL to access the generated document, or a ``[template_code]`` placeholder.
         """
+        from metis.models.stages.documents import DocumentType
+
+        if not DocumentType.objects.filter(project=self.project, code=template_code).exists():
+            return f"[{template_code}]"
+
         return reverse("internship_shared_document", args=[self.uuid, self.secret, template_code])
 
 

@@ -23,7 +23,15 @@ def schedule_certificate_notification(certificate_data: "CertificateData") -> No
     schedule_template_email(
         template=template,
         to=[education.office_email],
-        context={"education": education, "student": student, "internship": certificate_data.internship},
+        context={
+            "education": education,
+            "student": student,
+            "internship": certificate_data.internship,
+            "user": student.user,
+            "project": certificate_data.internship.project,
+            "period": certificate_data.internship.period,
+            "place": certificate_data.internship.place,
+        },
         log_project=certificate_data.internship.project,
         tags=["_type:certificate.approve"],
     )
@@ -45,7 +53,15 @@ def schedule_certificate_approved_notification(certificate_data: "CertificateDat
     schedule_template_email(
         template=template,
         to=[student.user.email],
-        context={"education": education, "student": student, "internship": certificate_data.internship},
+        context={
+            "education": education,
+            "student": student,
+            "internship": certificate_data.internship,
+            "user": student.user,
+            "project": certificate_data.internship.project,
+            "period": certificate_data.internship.period,
+            "place": certificate_data.internship.place,
+        },
         log_user=student.user,
         log_project=certificate_data.internship.project,
         tags=[

@@ -39,11 +39,18 @@ class EmailTemplateSerializer(RemarksMixin, serializers.ModelSerializer):
 
     self = serializers.HyperlinkedIdentityField(view_name="v1:email-template-detail", read_only=True)
     education = serializers.PrimaryKeyRelatedField(read_only=True)
+    context_schema = serializers.SerializerMethodField()
 
     class Meta:  # noqa: D106
         model = EmailTemplate
         fields = "__all__"
         read_only_fields = ["id", "code", "description", "language"]
+
+    def get_context_schema(self, obj):
+        """Resolve the EmailContextSchema for this template's code."""
+        from metis.services.email_context import resolve_template_schema
+
+        return resolve_template_schema(obj.code).model_dump()
 
 
 class EducationEmailTemplateSerializer(EmailTemplateSerializer):

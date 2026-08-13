@@ -3,18 +3,30 @@ from typing import TYPE_CHECKING, Any, Optional
 from django.contrib.sites.models import Site
 from django.template import Context, Template
 
+from metis.services.email_context import EmailContextSchema, assert_required_keys, log_unavailable_keys
+
 
 if TYPE_CHECKING:
     from metis.models import Education, Project, Questioning
 
 
-def render_context(body: str, context: dict) -> str:
+def render_context(body: str, context: dict, schema: EmailContextSchema | None = None) -> str:
     """Render a body with a context.
+
+    When a ``schema`` is provided, required context keys are asserted before
+    rendering (raising ``MissingContextKeyError`` if any are missing) and
+    unavailable top-level tags are logged at debug level (warn-only).
 
     :param body: The body to render.
     :param context: The context to render the body with.
+    :param schema: Optional EmailContextSchema for send-time validation.
     :returns: The rendered body.
+    :raises MissingContextKeyError: If a required key is missing from ``context``.
     """
+    if schema is not None:
+        assert_required_keys(schema, context)
+        log_unavailable_keys(schema, body)
+
     if "base_url" not in context:
         domain = Site.objects.get_current().domain
         context["base_url"] = f"https://{domain}"

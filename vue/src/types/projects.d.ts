@@ -22,6 +22,7 @@ interface Project extends ProjectTiny {
     places: PlacesConfig;
     file_types: FileTypeConfig[];
   };
+  document_types: ProjectDocumentType[];
   updated_at: string;
   updated_by: UserTiny;
   // -----

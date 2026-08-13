@@ -4,6 +4,8 @@ import pytest
 from django.urls import reverse
 
 from tests._factories import EmailTemplateFactory
+from tests._factories.stages.internships import InternshipFactory
+from tests._factories.stages.students import StudentFactory
 
 
 @pytest.fixture()
@@ -100,3 +102,33 @@ class TestForOfficeMember(TestForAuthenticated):
         response = api_client.patch(url, {"code": "new_code"})
         assert response.status_code == status.OK
         assert response.data["code"] == email_template.code
+
+    def test_render_missing_file_type_tag_renders_placeholder(self, api_client, t_education, t_project):  # noqa: D102
+        """A missing file-type tag renders a `[code]` placeholder, not an error."""
+        student = StudentFactory(project=t_project)
+        internship = InternshipFactory(period__project=t_project, project=t_project, student=student)
+        template = EmailTemplateFactory(
+            education=t_education,
+            subject="Hello {{ user.first_name }}",
+            body="See the guide: {{ project.get_shared_url_nonexistent }}",
+        )
+        url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
+        response = api_client.post(url, {"internship_id": internship.pk}, format="json")
+        assert response.status_code == status.OK
+        assert "[nonexistent]" in response.data["rendered_body"]
+        assert "Error rendering body" not in response.data["rendered_body"]
+
+    def test_render_missing_document_type_tag_renders_placeholder(self, api_client, t_education, t_project):  # noqa: D102
+        """A missing document-type tag renders a `[code]` placeholder, not an error."""
+        student = StudentFactory(project=t_project)
+        internship = InternshipFactory(period__project=t_project, project=t_project, student=student)
+        template = EmailTemplateFactory(
+            education=t_education,
+            subject="Hello {{ user.first_name }}",
+            body="Get your doc: {{ internship.get_shared_document_url_CERTIFICATE }}",
+        )
+        url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
+        response = api_client.post(url, {"internship_id": internship.pk}, format="json")
+        assert response.status_code == status.OK
+        assert "[CERTIFICATE]" in response.data["rendered_body"]
+        assert "Error rendering body" not in response.data["rendered_body"]

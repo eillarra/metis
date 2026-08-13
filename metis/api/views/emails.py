@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from metis.models import EmailLog, EmailPlan, EmailTemplate
+from metis.services.email_context import resolve_template_schema, validate_template
 from metis.services.templating import get_preview_context, render_context
 
 from ..permissions import IsEducationOfficeMember
@@ -23,6 +24,25 @@ from ..serializers.emails import (
 )
 from .educations import EducationNestedModelViewSet
 from .stages.projects import ProjectNestedModelViewSet
+
+
+def _project_file_type_codes(project) -> list[str] | None:
+    """Extract project-level file type codes from a project's configuration."""
+    config = getattr(project, "configuration", None) or {}
+    return [ft.get("code") for ft in (config.get("file_types") or []) if ft.get("code")]
+
+
+def _places_file_type_codes(project) -> list[str] | None:
+    """Extract place-level file type codes from a project's configuration."""
+    config = getattr(project, "configuration", None) or {}
+    places = config.get("places") or {}
+    return [ft.get("code") for ft in (places.get("file_types") or []) if ft.get("code")]
+
+
+def _document_type_codes(project) -> list[str] | None:
+    """Extract document type codes attached to a project."""
+    document_types = getattr(project, "document_types", None) or []
+    return [dt.code for dt in document_types if getattr(dt, "code", None)]
 
 
 class EmailTemplateViewSet(ListModelMixin, RetrieveModelMixin, GenericViewSet):
@@ -78,7 +98,31 @@ class EducationEmailTemplateViewSet(EducationNestedModelViewSet):
             rendered_subject = f"Error rendering subject: {e}"
             rendered_body = f"Error rendering body: {e}"
 
-        return Response({"rendered_subject": rendered_subject, "rendered_body": rendered_body})
+        # Warn-only validation against the resolved context schema + project file types.
+        warnings = []
+        try:
+            project = context.get("project")
+            project_file_type_codes = _project_file_type_codes(project) if project else None
+            places_file_type_codes = _places_file_type_codes(project) if project else None
+            document_type_codes = _document_type_codes(project) if project else None
+            schema = resolve_template_schema(template.code)
+            warnings = validate_template(
+                f"{subject_content}\n{body_content}",
+                schema,
+                project_file_type_codes=project_file_type_codes,
+                places_file_type_codes=places_file_type_codes,
+                document_type_codes=document_type_codes,
+            )
+        except Exception:  # noqa: BLE001 - validation must never break the render.
+            warnings = []
+
+        return Response(
+            {
+                "rendered_subject": rendered_subject,
+                "rendered_body": rendered_body,
+                "warnings": warnings,
+            }
+        )
 
 
 class ProjectEmailViewSet(ProjectNestedModelViewSet):

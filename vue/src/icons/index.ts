@@ -27,6 +27,7 @@ import {
   symSharpContacts,
   symSharpContentCopy,
   symSharpCorporateFare,
+  symSharpDataObject,
   symSharpDateRange,
   symSharpEast,
   symSharpEdit,
@@ -97,6 +98,7 @@ export const iconAddBox =
 export const iconAttachment = symSharpAttachFile;
 export const iconCalendar = symSharpCalendarMonth;
 export const iconCalendarRange = symSharpDateRange;
+export const iconDataObject = symSharpDataObject;
 export const iconCancel = symSharpCancel;
 export const iconChat = symSharpChatBubble;
 export const iconChatBadge = symSharpMarkChatUnread;

@@ -29,6 +29,10 @@ def schedule_evaluation_reminder(internship: "Internship", evaluation_period: "E
     context = {
         "internship": internship,
         "evaluation_period": evaluation_period,
+        "student": internship.student,
+        "project": internship.project,
+        "place": internship.place,
+        "education": education,
     }
 
     tags = [
@@ -56,6 +60,7 @@ def schedule_evaluation_notification(evaluation: "Evaluation") -> None:
     :param evaluation: The evaluation to notify about.
     """
     education = evaluation.internship.education
+    user = evaluation.internship.student.user
 
     try:
         template = get_template(education, "evaluation.approved")
@@ -64,9 +69,17 @@ def schedule_evaluation_notification(evaluation: "Evaluation") -> None:
 
     schedule_template_email(
         template=template,
-        to=[evaluation.internship.student.user.email],
-        context={"education": education, "evaluation": evaluation},
-        log_user=evaluation.internship.student.user,
+        to=[user.email],
+        context={
+            "education": education,
+            "evaluation": evaluation,
+            "internship": evaluation.internship,
+            "student": evaluation.internship.student,
+            "user": user,
+            "project": evaluation.internship.project,
+            "place": evaluation.internship.place,
+        },
+        log_user=user,
         log_project=evaluation.internship.project,
         tags=[
             "_type:evaluation.approved",

@@ -556,6 +556,59 @@ export default {
     copy_failed: 'Failed to copy URL',
   },
   copied_to_clipboard: 'Copied to the clipboard',
+  cheat_sheet: {
+    title: 'Cheat sheet',
+    hint: 'File types and document types reflect the currently selected project, since templates are shared per education but file types are defined per project.',
+    general_tags: 'General tags',
+    project_file_types: 'Project file types',
+    places_file_types: 'Place file types',
+    document_types: 'Document types',
+    tag: {
+      education: {
+        short_name: 'Education short name',
+        code: 'Education code',
+        office_email: 'Education office email',
+      },
+      project: {
+        name: 'Project name',
+        full_name: 'Project full name',
+      },
+      internship: {
+        start_date: 'Internship start date',
+        end_date: 'Internship end date',
+        block_name: 'Internship block name',
+        duration_weeks: 'Internship duration in weeks',
+        period_full_name: 'Internship period full name',
+      },
+      place: {
+        name: 'Place name',
+        get_office_url: 'Link to the place office page',
+      },
+      student: {
+        name: 'Student name',
+        user_email: 'Student email',
+      },
+      user: {
+        first_name: "Recipient's first name",
+        name: "Recipient's name",
+        email: "Recipient's email",
+      },
+      evaluation: {
+        name: 'Evaluation name',
+      },
+      evaluation_period: {
+        number: 'Evaluation period number',
+      },
+      questioning: {
+        end_at: 'Questioning end date',
+        period_full_name: 'Questioning period full name',
+        get_places_pdf: 'Link to the questioning places PDF',
+      },
+      form_url: 'Link to the form',
+      base_url: 'Base URL of the platform',
+      confirm_uptodate_url: 'Confirmation link that the info is up to date',
+    },
+  },
   // Email plans
   only_active: 'Only active students',
   plan: 'Plan',

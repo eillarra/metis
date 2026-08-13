@@ -48,6 +48,7 @@
               <readonly-field :label="$t('field.status')" :value="statusLabel" class="col-12 col-md-6" />
             </div>
             <q-input v-model="form.subject" dense :label="$t('field.subject')" class="q-mt-sm q-mb-md" />
+            <email-template-cheat-sheet :project="project" :context-schema="planContextSchema" class="q-mb-md" />
             <markdown-toast-editor v-model="form.content" />
           </q-tab-panel>
 
@@ -244,6 +245,14 @@
             <q-spinner color="ugent" size="3em" />
           </div>
           <div v-else>
+            <q-banner v-if="emailPreviewWarnings.length" class="bg-orange-1 text-orange-9 q-mb-md rounded-borders">
+              <template #avatar>
+                <q-icon name="sym_o_warning" />
+              </template>
+              <div class="text-caption">
+                <div v-for="w in emailPreviewWarnings" :key="w">{{ w }}</div>
+              </div>
+            </q-banner>
             <markdown-toast-viewer v-model="emailPreviewBody" :source-text="emailPreviewBody" />
           </div>
         </div>
@@ -271,9 +280,13 @@ import DialogFooter from '@/components/DialogFooter.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import DataTable from '@/components/tables/DataTable.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
+import EmailTemplateCheatSheet from '@/components/forms/EmailTemplateCheatSheet.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+
+import { resolvePlanSchema } from './emailContextSchemas';
+import { validateTemplateBody } from './validateTemplateBody';
 
 import { iconCancel, iconContacts, iconEdit, iconEmails, iconEmailPlan, iconEye, iconSend, iconTest } from '@/icons';
 
@@ -318,6 +331,7 @@ const emailPreviewVisible = ref(false);
 const emailPreviewLoading = ref(false);
 const emailPreviewSubject = ref('');
 const emailPreviewBody = ref('');
+const emailPreviewWarnings = ref<string[]>([]);
 
 // Maintain a local object to allow switching to edit mode after creation
 const localObj = ref<EmailPlan | null>(null);
@@ -389,6 +403,9 @@ const contactTypeSelection = computed({
     }
   },
 });
+
+/** Context schema for the CheatSheet, derived from the plan's target_type. */
+const planContextSchema = computed(() => resolvePlanSchema(form.value.recipient_filters.target_type));
 
 const blockOptions = computed(() => {
   // Dedup blocks from periods
@@ -579,8 +596,20 @@ async function previewEmail(recipientId?: number) {
     const response = await api.post(endpoint, data);
     emailPreviewSubject.value = response.data.rendered_subject;
     emailPreviewBody.value = response.data.rendered_body;
+
+    // Warn-only validation, client-side, against the plan's resolved schema + project file types.
+    const schema = resolvePlanSchema(form.value.recipient_filters.target_type);
+    const projectFileCodes = (project.value?.configuration?.file_types || []).map((ft: any) => ft.code);
+    const placesFileCodes = (project.value?.configuration?.places?.file_types || []).map((ft: any) => ft.code);
+    const docCodes = (project.value?.document_types || []).map((dt: any) => dt.code);
+    emailPreviewWarnings.value = validateTemplateBody(`${form.value.subject}\n${form.value.content}`, schema, {
+      project_file_type_codes: projectFileCodes,
+      places_file_type_codes: placesFileCodes,
+      document_type_codes: docCodes,
+    });
   } catch (error) {
     notify.error(t('form.email_plan.error_rendering'));
+    emailPreviewWarnings.value = [];
   } finally {
     emailPreviewLoading.value = false;
   }

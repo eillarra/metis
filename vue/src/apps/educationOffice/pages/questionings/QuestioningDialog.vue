@@ -129,6 +129,7 @@
             </div>
           </div>
           <q-input v-model="obj.email_subject" dense :label="$t('field.subject')" class="q-mb-md" />
+          <email-template-cheat-sheet :project="project" :context-schema="questioningContextSchema" class="q-mb-md" />
           <markdown-toast-editor v-model="obj.email_body" />
         </q-tab-panel>
         <q-tab-panel name="preview">
@@ -267,6 +268,7 @@ import DialogFooter from '@/components/DialogFooter.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
+import EmailTemplateCheatSheet from '@/components/forms/EmailTemplateCheatSheet.vue';
 import AutoFileCards from '@/components/rel/AutoFileCards.vue';
 import PendingProjectPlacesTable from './sections/PendingProjectPlacesTable.vue';
 import PendingStudentsTable from './sections/PendingStudentsTable.vue';
@@ -279,6 +281,8 @@ import TranslatedInput from '@/components/forms/TranslatedInput.vue';
 import QuestioningTaskBox from '@/components/tasks/QuestioningTaskBox.vue';
 import QuestioningFormTester from '@/components/custom_forms/QuestioningFormTester.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
+
+import { resolveQuestioningSchema } from './questioningContextSchemas';
 
 import {
   iconEmails,
@@ -304,7 +308,9 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const store = useStore();
-const { emails, projectPlaces, projectStudents } = storeToRefs(store);
+const { emails, projectPlaces, projectStudents, project } = storeToRefs(store);
+
+const questioningContextSchema = computed(() => resolveQuestioningSchema(obj.value.target_group));
 
 const responses = ref<CustomFormResponse[]>([]);
 const tab = ref('responses');

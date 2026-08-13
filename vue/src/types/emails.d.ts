@@ -1,5 +1,11 @@
 type EmailAddress = string;
 
+interface EmailContextSchema {
+  kind: string;
+  available_keys: string[];
+  required_keys: string[];
+}
+
 interface EmailTemplate extends ApiObject {
   readonly self: ApiEndpoint;
   readonly rel_remarks: ApiEndpoint;
@@ -12,6 +18,7 @@ interface EmailTemplate extends ApiObject {
   readonly created_at: string;
   readonly updated_at: string;
   tags: Tags;
+  context_schema: EmailContextSchema;
   // -----
   _tags_dict?: TagsDict;
 }
@@ -43,7 +50,8 @@ interface EmailPlan extends ApiObject {
       | 'students_with_internship'
       | 'contacts'
       | 'contacts_with_availability'
-      | 'contacts_with_internship';
+      | 'contacts_with_internship'
+      | 'supervisors';
     period_ids?: number[];
     discipline_ids?: number[];
     missing_self_evaluation?: boolean;

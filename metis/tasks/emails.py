@@ -13,6 +13,7 @@ from markdown import markdown
 
 from metis.models.emails import EmailLog
 from metis.models.stages.questionings import Questioning
+from metis.services.email_context import MissingContextKeyError, resolve_plan_schema, resolve_questioning_schema
 from metis.services.graph import reregister_inactive_users
 from metis.services.mailer import render_context, schedule_email
 from metis.utils.dates import remind_deadline
@@ -146,13 +147,26 @@ def schedule_project_place_information_email(questioning: Questioning, filtered_
         }
 
         if admins:
+            schema = resolve_questioning_schema(questioning.target_group)
             for admin in admins:
+                try:
+                    subject = render_context(questioning.email_subject, context, schema=schema)
+                    text_content = render_context(questioning.email_body, context, schema=schema)
+                except MissingContextKeyError as exc:
+                    logger.error(
+                        "Skipping questioning email for place %s admin %s: %s",
+                        place.id,
+                        admin.user.id,
+                        exc,
+                        extra={"questioning_id": questioning.id, "user_id": admin.user.id},
+                    )
+                    continue
                 schedule_email(
                     from_email=f"{place.education.short_name} UGent <metis@ugent.be>",
                     to=[admin.user.email],
                     reply_to=[questioning.project.education.office_email],
-                    subject=render_context(questioning.email_subject, context),
-                    text_content=render_context(questioning.email_body, context),
+                    subject=subject,
+                    text_content=text_content,
                     log_user=admin.user,
                     log_project=questioning.project,
                     tags=[
@@ -184,12 +198,24 @@ def schedule_student_questioning_email(questioning: Questioning, filtered_ids: l
             "student": student,
         }
 
+        schema = resolve_questioning_schema(questioning.target_group)
+        try:
+            subject = render_context(questioning.email_subject, context, schema=schema)
+            text_content = render_context(questioning.email_body, context, schema=schema)
+        except MissingContextKeyError as exc:
+            logger.error(
+                "Skipping questioning email for student %s: %s",
+                student.id,
+                exc,
+                extra={"questioning_id": questioning.id, "user_id": student.user.id},
+            )
+            continue
         schedule_email(
             from_email=f"{questioning.project.education.short_name} UGent <metis@ugent.be>",
             to=[student.user.email],
             reply_to=[questioning.project.education.office_email],
-            subject=render_context(questioning.email_subject, context),
-            text_content=render_context(questioning.email_body, context),
+            subject=subject,
+            text_content=text_content,
             log_user=student.user,
             log_project=questioning.project,
             tags=["_type:questioning.reminder", f"questioning.id:{questioning.id}", f"user.id:{student.user.id}"],
@@ -218,6 +244,7 @@ def schedule_planned_emails() -> None:
 
             # Get recipients with full context (user, student, internship, place)
             contexts = EmailRecipientService.get_recipients_with_context(plan.project, plan.get_recipient_filters())
+            plan_schema = resolve_plan_schema(plan.get_recipient_filters().target_type)
 
             # If no recipients, just mark as processed
             if not contexts:
@@ -228,17 +255,24 @@ def schedule_planned_emails() -> None:
             for context in contexts:
                 recipient = context["user"]
 
-                # Add extra context variables
+                # Add extra context variables.
+                # ``base_url`` is auto-injected by ``render_context`` from the
+                # current Site, so plans use {{ base_url }} (not site_url).
                 msg_context = {
-                    "site_url": "https://metis.ugent.be",  # TODO: get from settings?
                     "project": plan.project,
                     **context,
                 }
 
                 # Render content
                 try:
-                    subject = render_context(plan.subject, msg_context)
-                    body = render_context(plan.content, msg_context)
+                    subject = render_context(plan.subject, msg_context, schema=plan_schema)
+                    body = render_context(plan.content, msg_context, schema=plan_schema)
+                except MissingContextKeyError as e:
+                    logger.error(
+                        f"Skipping planned email for plan {plan.id} recipient {recipient.id}: {e}",
+                        extra={"email_plan_id": plan.id, "user_id": recipient.id},
+                    )
+                    continue
                 except Exception as e:
                     logger.error(f"Error rendering email for plan {plan.id} recipient {recipient.id}: {e}")
                     continue

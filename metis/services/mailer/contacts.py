@@ -26,7 +26,20 @@ def schedule_welcome_email(contact: Contact, *, project: Optional["Project"] = N
     schedule_template_email(
         template=template,
         to=[contact.user.email],
-        context={"contact": contact},
+        context={
+            "contact": contact,
+            "place": contact.place,
+            "user": contact.user,
+            "project": project,
+            "education": contact.education,
+        }
+        if project
+        else {
+            "contact": contact,
+            "place": contact.place,
+            "user": contact.user,
+            "education": contact.education,
+        },
         log_user=contact.user,
         log_project=project,
         tags=["_type:contact.welcome", f"user.id:{contact.user.id}", f"place.id:{contact.place.id}"],
@@ -49,7 +62,13 @@ def schedule_bouncing_email_notice(bouncing_email: str) -> None:
             template=template,
             to=[contact.education.office_email],
             reply_to=["helpdesk.metis@ugent.be"],
-            context={"contact": contact, "bouncing_email": bouncing_email},
+            context={
+                "contact": contact,
+                "place": contact.place,
+                "user": user,
+                "education": contact.education,
+                "bouncing_email": bouncing_email,
+            },
             log_user=user,
             tags=["_type:automate.emails.bouncing", f"user.id:{user.pk}", f"place.id:{contact.place.pk}"],
         )

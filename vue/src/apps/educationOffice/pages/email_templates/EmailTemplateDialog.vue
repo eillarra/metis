@@ -33,6 +33,7 @@
             <readonly-field :label="$t('field.description')" :value="obj.description" />
             <q-input v-model="obj.subject" dense :label="$t('field.subject')" />
           </div>
+          <email-template-cheat-sheet :project="project" :context-schema="obj.context_schema" class="q-mb-md" />
           <markdown-toast-editor v-if="obj.body" v-model="obj.body" />
         </q-tab-panel>
         <q-tab-panel name="remarks">
@@ -56,6 +57,14 @@
             <q-spinner color="ugent" size="3em" />
           </div>
           <div v-else>
+            <q-banner v-if="previewWarnings.length" class="bg-orange-1 text-orange-9 q-mb-md rounded-borders">
+              <template #avatar>
+                <q-icon name="sym_o_warning" />
+              </template>
+              <div class="text-caption">
+                <div v-for="w in previewWarnings" :key="w">{{ w }}</div>
+              </div>
+            </q-banner>
             <markdown-toast-viewer v-model="previewBody" :source-text="previewBody" />
           </div>
         </div>
@@ -77,6 +86,7 @@ import { useStore } from '../../store.js';
 
 import FullDialog from '@/components/FullDialog.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
+import EmailTemplateCheatSheet from '@/components/forms/EmailTemplateCheatSheet.vue';
 import MarkdownToastEditor from '@/components/forms/MarkdownToastEditor.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
@@ -93,7 +103,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStore();
-const { education } = storeToRefs(store);
+const { education, project } = storeToRefs(store);
 
 const tab = ref<string>('info');
 const obj = ref<EmailTemplate>(props.obj);
@@ -102,6 +112,7 @@ const previewVisible = ref<boolean>(false);
 const previewSubject = ref<string>('');
 const previewBody = ref<string>('');
 const previewLoading = ref<boolean>(false);
+const previewWarnings = ref<string[]>([]);
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value._tags_dict?.['remarks.count']) || 0) > 0);
 
@@ -140,11 +151,13 @@ function preview() {
     .then((res) => {
       previewSubject.value = res.data.rendered_subject;
       previewBody.value = res.data.rendered_body;
+      previewWarnings.value = res.data.warnings || [];
     })
     .catch((err) => {
       notify.error('Error rendering preview: ' + err);
       previewSubject.value = '';
       previewBody.value = '';
+      previewWarnings.value = [];
     })
     .finally(() => {
       previewLoading.value = false;

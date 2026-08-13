@@ -560,6 +560,59 @@ export default {
     copy_failed: 'URL kopiëren mislukt',
   },
   copied_to_clipboard: 'Gekopieerd naar het klembord',
+  cheat_sheet: {
+    title: 'Overzicht tags',
+    hint: 'Bestandstypes en documenttypes zijn gebaseerd op het geselecteerde project, aangezien sjablonen per opleiding gedeeld worden maar bestandstypes per project gedefinieerd zijn.',
+    general_tags: 'Algemene tags',
+    project_file_types: 'Projectbestandstypes',
+    places_file_types: 'Stageplaatsbestandstypes',
+    document_types: 'Documenttypes',
+    tag: {
+      education: {
+        short_name: 'Korte naam van de opleiding',
+        code: 'Code van de opleiding',
+        office_email: 'E-mailadres van het onderwijskantoor',
+      },
+      project: {
+        name: 'Projectnaam',
+        full_name: 'Volledige naam van het project',
+      },
+      internship: {
+        start_date: 'Startdatum van de stage',
+        end_date: 'Einddatum van de stage',
+        block_name: 'Bloknaam van de stage',
+        duration_weeks: 'Stage duur in weken',
+        period_full_name: 'Volledige naam van de stageperiode',
+      },
+      place: {
+        name: 'Naam van de stageplaats',
+        get_office_url: 'Link naar de pagina van de stageplaats',
+      },
+      student: {
+        name: 'Naam van de student',
+        user_email: 'E-mailadres van de student',
+      },
+      user: {
+        first_name: 'Voornaam van de ontvanger',
+        name: 'Naam van de ontvanger',
+        email: 'E-mailadres van de ontvanger',
+      },
+      evaluation: {
+        name: 'Naam van de evaluatie',
+      },
+      evaluation_period: {
+        number: 'Nummer van de evaluatieperiode',
+      },
+      questioning: {
+        end_at: 'Einddatum van de bevraging',
+        period_full_name: 'Volledige naam van de bevragingsperiode',
+        get_places_pdf: 'Link naar de PDF van de stageplaatsen',
+      },
+      form_url: 'Link naar het formulier',
+      base_url: 'Basis-URL van het platform',
+      confirm_uptodate_url: 'Bevestigingslink dat de info up-to-date is',
+    },
+  },
   // E-mailplannen
   only_active: 'Enkel actieve studenten',
   plan: 'Plan',

@@ -45,6 +45,28 @@ def _get_email_tags(template_code: str, internship_id: int, user_id: int, place:
     return tags
 
 
+def _internship_context(internship: "Internship", user) -> dict:
+    """Build the send context for an internship email.
+
+    Includes the top-level keys declared available by the internship EmailContextSchema
+    (project, student, place, period) so templates can use ``{{ project.full_name }}``,
+    ``{{ student.name }}``, etc. directly — matching the preview context.
+
+    :param internship: The internship the email is about.
+    :param user: The recipient user.
+    :returns: The context dict.
+    """
+    return {
+        "internship": internship,
+        "user": user,
+        "student": internship.student,
+        "project": internship.project,
+        "place": internship.place,
+        "period": internship.period,
+        "education": internship.education,
+    }
+
+
 def schedule_internship_introductory_interview_email(internship: "Internship") -> None:
     """Schedule extra emails to students for an introductory interview.
 
@@ -58,10 +80,7 @@ def schedule_internship_introductory_interview_email(internship: "Internship") -
 
     user = _get_recipient(internship, "student")
     tags = _get_email_tags(template_code, internship.pk, user.pk)
-    context = {
-        "internship": internship,
-        "user": user,
-    }
+    context = _internship_context(internship, user)
 
     schedule_template_email(
         template=template,
@@ -94,10 +113,7 @@ def schedule_internship_approve_email(internship: "Internship") -> None:
 
     user = _get_recipient(internship, "place")
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
-    context = {
-        "internship": internship,
-        "user": user,
-    }
+    context = _internship_context(internship, user)
 
     schedule_template_email(
         template=template,
@@ -127,10 +143,7 @@ def schedule_internship_definitive_email(internship: "Internship") -> None:
 
     user = _get_recipient(internship, "place")
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
-    context = {
-        "internship": internship,
-        "user": user,
-    }
+    context = _internship_context(internship, user)
 
     schedule_template_email(
         template=template,
@@ -160,10 +173,7 @@ def schedule_internship_definitive_student_email(internship: "Internship") -> No
 
     user = _get_recipient(internship, "student")
     tags = _get_email_tags(template_code, internship.pk, user.pk)
-    context = {
-        "internship": internship,
-        "user": user,
-    }
+    context = _internship_context(internship, user)
 
     schedule_template_email(
         template=template,
@@ -194,10 +204,7 @@ def schedule_internship_approved_email(internship: "Internship", to: str = "stud
 
     user = _get_recipient(internship, to)
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
-    context = {
-        "internship": internship,
-        "user": user,
-    }
+    context = _internship_context(internship, user)
 
     schedule_template_email(
         template=template,

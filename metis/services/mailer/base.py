@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Optional
 
 from django.utils import translation
 
+from metis.services.email_context import MissingContextKeyError, resolve_template_schema
 from metis.services.templating import render_context
 
 
@@ -135,11 +136,27 @@ def schedule_template_email(
         )
         reply_to = reply_to or (log_project.reply_to if log_project and log_project.reply_to else template.reply_to)
 
+        schema = resolve_template_schema(template.code)
+        ctx = context or {}
+
+        try:
+            subject = render_context(template.subject, ctx, schema=schema)
+            text_content = render_context(template.body, ctx, schema=schema)
+        except MissingContextKeyError as exc:
+            logger.error(
+                "Skipping email send for template %s: %s",
+                template.code,
+                exc,
+                extra={"template_code": template.code, "log_user_id": log_user.pk if log_user else None},
+            )
+            translation.activate(active_language)
+            return
+
         schedule_email(
             from_email=from_email,
             to=to,
-            subject=render_context(template.subject, context or {}),
-            text_content=render_context(template.body, context or {}),
+            subject=subject,
+            text_content=text_content,
             bcc=template.bcc + (bcc or []),
             reply_to=reply_to,
             log_user=log_user,
