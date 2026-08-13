@@ -194,6 +194,7 @@ export default {
     preview: 'Voorbeeld',
     preview_random: 'Willekeurig voorbeeld',
     required: 'Verplicht',
+    optional: 'Optioneel',
     address: {
       fields: {
         address: 'Straat en nummer',
@@ -417,6 +418,32 @@ export default {
       save_confirm_info_sheet: 'Infofiche opslaan en bevestigen',
       make_not_active: 'Niet actief maken',
       make_active: 'Actief maken',
+      bulk: {
+        title: 'Studenten in bulk importeren',
+        bulk_import: 'Bulk import',
+        schema_help:
+          'Upload een Excel (.xlsx) bestand met de onderstaande kolommen. Gebruik de geldige blok- en tracknamen die hieronder worden weergegeven.',
+        download_template: 'Sjabloon downloaden',
+        validate: 'Valideren',
+        create: 'Aanmaken',
+        confirm:
+          'Ben je zeker dat je {count} student wil aanmaken? | Ben je zeker dat je {count} studenten wil aanmaken?',
+        success: 'Student aangemaakt | Studenten aangemaakt',
+        valid_count: 'Geldige rijen',
+        error_count: 'Fouten',
+        errors_list: 'Fouten',
+        valid_blocks: 'Geldige bloknamen',
+        valid_tracks: 'Geldige tracknamen',
+        select_file: 'Excel bestand (.xlsx)',
+        col: {
+          name_desc: 'Volledige naam van de student ("Voornaam Achternaam" of "Achternaam, Voornaam")',
+          email_desc: 'UGent e-mailadres van de student',
+          student_number_desc: 'Studentnummer (maximaal 8 tekens)',
+          block_name_desc: 'Naam van het programmablok (zie geldige bloknamen)',
+          track_name_desc: 'Naam van de track (verplicht, zie geldige tracknamen)',
+          track_name_desc_single: 'Naam van de track (optioneel — "{name}" wordt automatisch toegewezen)',
+        },
+      },
     },
     supervisor: {
       create: {

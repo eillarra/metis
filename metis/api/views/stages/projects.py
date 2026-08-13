@@ -8,6 +8,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from metis.models import Project, Student, User
+from metis.services.file_generator.excel import ExcelResponse
+from metis.services.student_bulk_import import build_template_buffer, bulk_import
 
 from ...permissions import IsEducationOfficeMember, ProjectNestedPermission
 from ...serializers.stages import ProjectSerializer, StudentUserSerializer
@@ -68,6 +70,34 @@ class ProjectViewSet(EducationNestedModelViewSet):
             .distinct()
         )
         return Response(StudentUserSerializer(students, many=True, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"], url_path="bulk-import")
+    def bulk_import(self, request, *args, **kwargs):
+        """Bulk import students from an Excel file.
+
+        Accepts multipart form data with a `file` (.xlsx) and a `dry_run` boolean.
+        With `dry_run=true` (the default when the field is omitted), validate and return a
+        preview without writing. With `dry_run=false`, re-parse and create the students in a
+        single transaction.
+        """
+        file = request.FILES.get("file")
+        if not file:
+            return Response({"file": ["No file provided"]}, status=status.BAD_REQUEST)
+
+        dry_run = str(request.data.get("dry_run", "true")).lower() in {"true", "1", "yes"}
+
+        try:
+            result = bulk_import(file, self.get_object(), dry_run=dry_run, acting_user=request.user)
+        except ValueError as exc:
+            return Response({"columns": [str(exc)]}, status=status.BAD_REQUEST)
+
+        return Response(result)
+
+    @action(detail=True, methods=["get"], url_path="bulk-import-template")
+    def bulk_import_template(self, request, *args, **kwargs):
+        """Return an Excel template for the bulk student import."""
+        buffer = build_template_buffer(self.get_object())
+        return ExcelResponse(buffer.read(), filename="students_bulk_import_template.xlsx")
 
 
 class ProjectNestedModelViewSet(BaseModelViewSet):

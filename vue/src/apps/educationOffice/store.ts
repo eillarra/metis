@@ -486,6 +486,7 @@ export const useStore = defineStore('educationOffice', () => {
 
   return {
     init,
+    fetchStudents,
     fetchEmailTemplates,
     fetchEmails,
     fetchEmailPlans,

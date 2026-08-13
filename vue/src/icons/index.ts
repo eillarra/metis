@@ -41,6 +41,7 @@ import {
   symSharpFolderOpen,
   symSharpFormatListNumbered,
   symSharpGroup,
+  symSharpGroupAdd,
   symSharpQuestionMark,
   symSharpHideSource,
   symSharpHistory,
@@ -82,6 +83,7 @@ import {
   symSharpStackedEmail,
   symSharpStylusNote,
   symSharpTranslate,
+  symSharpUpload,
   symSharpVisibility,
   symSharpWarning,
 } from '@quasar/extras/material-symbols-sharp';
@@ -140,6 +142,7 @@ export const iconNotes = symSharpNotes;
 export const iconNumbers = symSharpNumbers;
 export const iconOpenDialog = symSharpOpenInBrowser;
 export const iconPeople = symSharpGroup;
+export const iconGroupAdd = symSharpGroupAdd;
 export const iconPhone = symSharpCall;
 export const iconRadioChecked = symSharpRadioButtonChecked;
 export const iconRadioUnchecked = symSharpRadioButtonUnchecked;
@@ -175,6 +178,7 @@ export const iconLocationLimit = symSharpBlock;
 export const iconPreviouslySelected = symSharpHistory;
 export const iconTableCheck = symSharpCheck;
 export const iconTableCheckPending = symSharpRadioButtonChecked;
+export const iconUpload = symSharpUpload;
 
 export const iconUgentArrowRight = symSharpEast;
 

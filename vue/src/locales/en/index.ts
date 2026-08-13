@@ -195,6 +195,7 @@ export default {
     preview: 'Preview',
     preview_random: 'Random preview',
     required: 'Required',
+    optional: 'Optional',
     address: {
       fields: {
         address: 'Street and number',
@@ -417,6 +418,31 @@ export default {
       save_confirm_info_sheet: 'Save and confirm info sheet',
       make_not_active: 'Make not active',
       make_active: 'Make active',
+      bulk: {
+        title: 'Bulk import students',
+        bulk_import: 'Bulk import',
+        schema_help:
+          'Upload an Excel (.xlsx) file with the columns below. Use the valid block and track names shown below.',
+        download_template: 'Download template',
+        validate: 'Validate',
+        create: 'Create',
+        confirm: 'Are you sure you want to create {count} student? | Are you sure you want to create {count} students?',
+        success: 'Student created | Students created',
+        valid_count: 'Valid rows',
+        error_count: 'Errors',
+        errors_list: 'Errors',
+        valid_blocks: 'Valid block names',
+        valid_tracks: 'Valid track names',
+        select_file: 'Excel file (.xlsx)',
+        col: {
+          name_desc: 'Full name of the student ("First Last" or "Surname, First")',
+          email_desc: 'UGent email address of the student',
+          student_number_desc: 'Student number (at most 8 characters)',
+          block_name_desc: 'Name of the program block (see valid block names)',
+          track_name_desc: 'Name of the track (required, see valid track names)',
+          track_name_desc_single: 'Name of the track (optional — "{name}" is assigned automatically)',
+        },
+      },
     },
     supervisor: {
       create: {

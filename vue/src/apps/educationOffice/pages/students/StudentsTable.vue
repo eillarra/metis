@@ -5,6 +5,7 @@
     :query-columns="queryColumns"
     :form-component="StudentForm"
     :create-form-component="StudentCreateForm"
+    :bulk-component="StudentBulkImportDialog"
     :loading="isLoading"
     sort-by="name"
   />
@@ -20,6 +21,7 @@ import { formatDate } from '@/utils/dates';
 import { useStore } from '../../store.js';
 
 import DataTable from '@/components/tables/DataTable.vue';
+import StudentBulkImportDialog from './StudentBulkImportDialog.vue';
 import StudentCreateForm from './StudentCreateForm.vue';
 import StudentForm from './StudentForm.vue';
 

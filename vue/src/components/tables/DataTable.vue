@@ -102,14 +102,23 @@ $in-table-dense-field-height: 28px;
           <q-icon :name="iconColumns" :size="iconSizeToolbar" />
         </template>
       </q-select>
-      <div v-if="createFormComponent" class="col-6 col-md-1 ugent__create-btn">
+      <div v-if="createFormComponent" class="col-auto ugent__create-btn row no-wrap items-center q-gutter-x-xs">
         <q-btn
           unelevated
           color="blue-1"
           :label="$t('form.new')"
           :icon="iconAdd"
-          class="text-ugent full-width"
+          class="text-ugent"
           @click="createDialogVisible = true"
+        />
+        <q-btn
+          v-if="bulkComponent"
+          unelevated
+          color="blue-1"
+          :icon="iconGroupAdd"
+          class="text-ugent"
+          :title="$t('form.student.bulk.bulk_import')"
+          @click="bulkDialogVisible = true"
         />
       </div>
       <slot name="selected-action" v-if="selected"></slot>
@@ -294,6 +303,9 @@ $in-table-dense-field-height: 28px;
     <q-dialog v-if="createFormComponent" v-model="createDialogVisible" position="standard">
       <component :is="createFormComponent" @create:obj="handleCreateObj" @saved="handleSaved" :parent="createParent" />
     </q-dialog>
+    <q-dialog v-if="bulkComponent" v-model="bulkDialogVisible" position="standard">
+      <component :is="bulkComponent" @create:obj="handleBulkCreateObj" :parent="createParent" />
+    </q-dialog>
   </div>
 </template>
 
@@ -325,6 +337,7 @@ import {
   iconDelete,
   iconDownload,
   iconEdit,
+  iconGroupAdd,
   iconOpenDialog,
   iconSearch,
   iconTableBoolTrue,
@@ -347,6 +360,7 @@ const props = defineProps<{
   hiddenColumns?: string[];
   formComponent?: ComponentOptions | undefined;
   createFormComponent?: ComponentOptions | undefined;
+  bulkComponent?: ComponentOptions | undefined;
   createParent?: object;
   sortBy?: string;
   loading?: boolean;
@@ -456,6 +470,7 @@ const activeColumns = computed<string[]>(() => {
 });
 
 const createDialogVisible = ref<boolean>(false);
+const bulkDialogVisible = ref<boolean>(false);
 const selectedObj = ref<object | null>(null);
 const dialogVisible = computed<boolean>({
   get() {
@@ -488,6 +503,10 @@ function removeRow(row: object) {
 
 function handleCreateObj() {
   createDialogVisible.value = false;
+}
+
+function handleBulkCreateObj() {
+  bulkDialogVisible.value = false;
 }
 
 function handleSaved(...args: any[]) {
