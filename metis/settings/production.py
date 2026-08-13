@@ -103,8 +103,15 @@ DEFAULT_FROM_EMAIL = "UGent <metis@ugent.be>"
 SERVER_EMAIL = "helpdesk.metis@ugent.be"
 EMAIL_SUBJECT_PREFIX = "[METIS] "
 
-EMAIL_HOST = "smtprelay.ugent.be"
-EMAIL_PORT = 25
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": "smtprelay.ugent.be",
+            "port": 25,
+        },
+    },
+}
 
 
 # https://huey.readthedocs.io/en/latest/django.html

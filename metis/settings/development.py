@@ -32,7 +32,11 @@ CACHE_MIDDLEWARE_SECONDS = 20
 
 # https://docs.djangoproject.com/en/dev/topics/email/
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
 
 
 # http://www.django-rest-framework.org/api-guide/settings/

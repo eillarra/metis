@@ -50,6 +50,7 @@ When working on these, it is necessary to start a node server in parallel, so Dj
 modules via [Inertia][inertia].
 
 ```bash
+corepack enable
 yarn
 yarn dev
 ```

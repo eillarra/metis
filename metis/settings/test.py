@@ -29,7 +29,11 @@ CACHES = {
 
 # https://docs.djangoproject.com/en/dev/topics/email/
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
 
 
 # https://django-compressor.readthedocs.io/en/stable/settings/
