@@ -215,7 +215,7 @@ def bulk_import(file_obj, project: Project, *, dry_run: bool, acting_user: User 
     skipped = 0
     with transaction.atomic():
         for row in valid_rows:
-            user = User.create_from_name_emails(name=row["name"], emails=[row["email"]])
+            user = User.create_from_name_emails(name=row["name"], emails=[row["email"]], register_at_ugent=False)
             student, was_created = Student.objects.get_or_create(
                 user=user,
                 project=project,

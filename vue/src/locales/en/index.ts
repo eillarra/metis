@@ -428,6 +428,7 @@ export default {
         create: 'Create',
         confirm: 'Are you sure you want to create {count} student? | Are you sure you want to create {count} students?',
         success: 'Student created | Students created',
+        result: '{created} student created, {skipped} skipped | {created} students created, {skipped} skipped',
         validated: '{count} entry validated | {count} entries validated',
         validated_with_errors: '{count} entries validated, {errors} errors',
         errors_list: 'Errors',

@@ -429,6 +429,8 @@ export default {
         confirm:
           'Ben je zeker dat je {count} student wil aanmaken? | Ben je zeker dat je {count} studenten wil aanmaken?',
         success: 'Student aangemaakt | Studenten aangemaakt',
+        result:
+          '{created} student aangemaakt, {skipped} overgeslagen | {created} studenten aangemaakt, {skipped} overgeslagen',
         validated: '{count} rij gevalideerd | {count} rijen gevalideerd',
         validated_with_errors: '{count} rijen gevalideerd, {errors} fouten',
         errors_list: 'Fouten',

@@ -139,6 +139,13 @@ const store = useStore();
 const { project, programs } = storeToRefs(store);
 
 const file = ref<File | null>(null);
+interface BulkImportResult {
+  dry_run: boolean;
+  created: number;
+  skipped: number;
+  errors: BulkImportError[];
+}
+
 const preview = ref<BulkImportPreview | null>(null);
 const submitting = ref(false);
 const downloading = ref(false);
@@ -261,10 +268,11 @@ function create() {
   confirm(t('form.student.bulk.confirm', count), async () => {
     submitting.value = true;
     try {
-      await api.post(`${currentProject.self}bulk-import/`, buildFormData(false), {
+      const res = await api.post<BulkImportResult>(`${currentProject.self}bulk-import/`, buildFormData(false), {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      notify.success(t('form.student.bulk.success', count));
+      const { created, skipped } = res.data;
+      notify.success(t('form.student.bulk.result', { created, skipped }));
       store.fetchStudents();
       emit('create:obj');
     } catch (error) {

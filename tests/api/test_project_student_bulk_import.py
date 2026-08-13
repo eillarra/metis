@@ -3,7 +3,6 @@
 from datetime import date
 from http import HTTPStatus as status
 from io import BytesIO
-from unittest.mock import patch
 
 import polars as pl
 import pytest
@@ -49,9 +48,27 @@ class TestForOfficeMember:
 
     def test_bulk_import_dry_run_valid(self, t_project, api_client):  # noqa: D102
         rows = [
-            {"name": "Alice Doe", "email": "alice@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240001"},
-            {"name": "Bob Smith", "email": "bob@example.com", "block_name": "Ma1", "track_name": "Track A", "student_number": "20240002"},
-            {"name": "Carol Jones", "email": "carol@example.com", "block_name": "Ma2", "track_name": "Track A", "student_number": "20240003"},
+            {
+                "name": "Alice Doe",
+                "email": "alice@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240001",
+            },
+            {
+                "name": "Bob Smith",
+                "email": "bob@example.com",
+                "block_name": "Ma1",
+                "track_name": "Track A",
+                "student_number": "20240002",
+            },
+            {
+                "name": "Carol Jones",
+                "email": "carol@example.com",
+                "block_name": "Ma2",
+                "track_name": "Track A",
+                "student_number": "20240003",
+            },
         ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
         response = api_client.post(
@@ -71,8 +88,20 @@ class TestForOfficeMember:
 
     def test_bulk_import_dry_run_unknown_block(self, t_project, api_client):  # noqa: D102
         rows = [
-            {"name": "Alice Doe", "email": "alice@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240001"},
-            {"name": "Bob Smith", "email": "bob@example.com", "block_name": "Ba2", "track_name": "Track A", "student_number": "20240002"},
+            {
+                "name": "Alice Doe",
+                "email": "alice@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240001",
+            },
+            {
+                "name": "Bob Smith",
+                "email": "bob@example.com",
+                "block_name": "Ba2",
+                "track_name": "Track A",
+                "student_number": "20240002",
+            },
         ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
         response = api_client.post(
@@ -91,17 +120,28 @@ class TestForOfficeMember:
 
     def test_bulk_import_creates_students(self, t_project, api_client, t_office_member):  # noqa: D102
         rows = [
-            {"name": "Dave Doe", "email": "dave@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240004"},
-            {"name": "Eve Smith", "email": "eve@example.com", "block_name": "Ma1", "track_name": "Track A", "student_number": "20240005"},
+            {
+                "name": "Dave Doe",
+                "email": "dave@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240004",
+            },
+            {
+                "name": "Eve Smith",
+                "email": "eve@example.com",
+                "block_name": "Ma1",
+                "track_name": "Track A",
+                "student_number": "20240005",
+            },
         ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
 
-        with patch("metis.models.users.register_emails_at_ugent"):
-            response = api_client.post(
-                url,
-                {"file": _xlsx_file(rows), "dry_run": "false"},
-                format="multipart",
-            )
+        response = api_client.post(
+            url,
+            {"file": _xlsx_file(rows), "dry_run": "false"},
+            format="multipart",
+        )
 
         assert response.status_code == status.OK
         data = response.json()
@@ -117,30 +157,35 @@ class TestForOfficeMember:
 
     def test_bulk_import_skips_duplicates(self, t_project, api_client):  # noqa: D102
         rows = [
-            {"name": "Frank Doe", "email": "frank@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240006"},
+            {
+                "name": "Frank Doe",
+                "email": "frank@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240006",
+            },
         ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
 
-        with patch("metis.models.users.register_emails_at_ugent"):
-            # first import creates the student
-            response = api_client.post(
-                url,
-                {"file": _xlsx_file(rows), "dry_run": "false"},
-                format="multipart",
-            )
-            assert response.status_code == status.OK
-            assert response.json()["created"] == 1
+        # first import creates the student
+        response = api_client.post(
+            url,
+            {"file": _xlsx_file(rows), "dry_run": "false"},
+            format="multipart",
+        )
+        assert response.status_code == status.OK
+        assert response.json()["created"] == 1
 
-            # second import with the same row is skipped
-            response = api_client.post(
-                url,
-                {"file": _xlsx_file(rows), "dry_run": "false"},
-                format="multipart",
-            )
-            assert response.status_code == status.OK
-            data = response.json()
-            assert data["created"] == 0
-            assert data["skipped"] == 1
+        # second import with the same row is skipped
+        response = api_client.post(
+            url,
+            {"file": _xlsx_file(rows), "dry_run": "false"},
+            format="multipart",
+        )
+        assert response.status_code == status.OK
+        data = response.json()
+        assert data["created"] == 0
+        assert data["skipped"] == 1
 
         assert Student.objects.filter(project=t_project, user__email="frank@example.com").count() == 1
 
@@ -171,7 +216,15 @@ class TestForOfficeMember:
 
     def test_bulk_import_dry_run_default_is_preview(self, t_project, api_client):  # noqa: D102
         # no dry_run field => defaults to preview (dry_run=true), no creation
-        rows = [{"name": "Grace Doe", "email": "grace@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240007"}]
+        rows = [
+            {
+                "name": "Grace Doe",
+                "email": "grace@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240007",
+            }
+        ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
         response = api_client.post(url, {"file": _xlsx_file(rows)}, format="multipart")
         assert response.status_code == status.OK
@@ -231,12 +284,12 @@ class TestForOfficeMember:
     def test_bulk_import_single_track_auto_assigned(self, t_project, api_client):  # noqa: D102
         # remove all but one track so the education has exactly one => track auto-assigned even if column absent
         from metis.models import Track
+
         single_track = Track.objects.filter(program__education=t_project.education).first()
         Track.objects.filter(program__education=t_project.education).exclude(pk=single_track.pk).delete()
         rows = [{"name": "Nora Doe", "email": "nora@example.com", "block_name": "Ba3", "student_number": "20240014"}]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
-        with patch("metis.models.users.register_emails_at_ugent"):
-            response = api_client.post(url, {"file": _xlsx_file(rows), "dry_run": "false"}, format="multipart")
+        response = api_client.post(url, {"file": _xlsx_file(rows), "dry_run": "false"}, format="multipart")
         assert response.status_code == status.OK
         data = response.json()
         assert data["created"] == 1
@@ -271,7 +324,15 @@ class TestForOfficeMember:
         )
         ProgramBlock.objects.create(program=other_program, name="Ba3", position=1)
 
-        rows = [{"name": "Leo Doe", "email": "leo@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240011"}]
+        rows = [
+            {
+                "name": "Leo Doe",
+                "email": "leo@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240011",
+            }
+        ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
         response = api_client.post(url, {"file": _xlsx_file(rows), "dry_run": "true"}, format="multipart")
         assert response.status_code == status.OK
@@ -283,7 +344,15 @@ class TestForOfficeMember:
 
     def test_bulk_import_missing_students_sheet(self, t_project, api_client):  # noqa: D102
         # xlsx with a sheet named differently than "Students"
-        rows = [{"name": "Mia Doe", "email": "mia@example.com", "block_name": "Ba3", "track_name": "Track A", "student_number": "20240012"}]
+        rows = [
+            {
+                "name": "Mia Doe",
+                "email": "mia@example.com",
+                "block_name": "Ba3",
+                "track_name": "Track A",
+                "student_number": "20240012",
+            }
+        ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
         response = api_client.post(
             url,
@@ -305,8 +374,7 @@ class TestForOfficeMember:
             }
         ]
         url = reverse("v1:project-bulk-import", args=[t_project.education_id, t_project.id])
-        with patch("metis.models.users.register_emails_at_ugent"):
-            response = api_client.post(url, {"file": _xlsx_file(rows), "dry_run": "false"}, format="multipart")
+        response = api_client.post(url, {"file": _xlsx_file(rows), "dry_run": "false"}, format="multipart")
         assert response.status_code == status.OK
         data = response.json()
         assert data["created"] == 1
