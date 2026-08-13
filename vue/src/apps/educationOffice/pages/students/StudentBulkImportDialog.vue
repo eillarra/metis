@@ -44,38 +44,21 @@
           </div>
         </div>
 
-        <div v-if="preview" class="q-mt-md">
-          <q-banner dense class="bg-grey-2">
-            <div class="row q-gutter-md">
-              <div>
-                <span class="text-caption text-grey-8">{{ $t('form.student.bulk.valid_count') }}:</span>
-                <span class="text-weight-medium q-ml-xs">{{ preview.valid_count }}</span>
-              </div>
-              <div>
-                <span class="text-caption text-grey-8">{{ $t('form.student.bulk.error_count') }}:</span>
-                <span class="text-weight-medium q-ml-xs" :class="preview.error_count > 0 ? 'text-negative' : ''">
-                  {{ preview.error_count }}
-                </span>
-              </div>
-            </div>
-          </q-banner>
-
-          <div v-if="preview.errors.length > 0" class="q-mt-sm">
-            <div class="text-caption text-negative q-mb-xs">{{ $t('form.student.bulk.errors_list') }}</div>
-            <q-scroll-area style="height: 160px" class="bg-red-1 rounded-borders">
-              <q-list dense>
-                <q-item v-for="(err, i) in preview.errors" :key="i" class="q-px-md">
-                  <q-item-section>
-                    <q-item-label class="text-body2">
-                      <span class="text-weight-medium">{{ err.row }}</span>
-                      <span class="q-mx-xs">—</span>
-                      <span>{{ err.message }}</span>
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-              </q-list>
-            </q-scroll-area>
-          </div>
+        <div v-if="preview && preview.errors.length > 0" class="q-mt-md">
+          <div class="text-caption text-negative q-mb-xs">{{ $t('form.student.bulk.errors_list') }}</div>
+          <q-scroll-area style="height: 160px" class="bg-red-1 rounded-borders">
+            <q-list dense>
+              <q-item v-for="(err, i) in preview.errors" :key="i" class="q-px-md">
+                <q-item-section>
+                  <q-item-label class="text-body2">
+                    <span class="text-weight-medium">{{ err.row }}</span>
+                    <span class="q-mx-xs">—</span>
+                    <span>{{ err.message }}</span>
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-scroll-area>
         </div>
       </div>
     </template>
@@ -197,24 +180,24 @@ const singleTrackName = computed<string>(() => {
 const trackRequired = computed<boolean>(() => trackCount.value > 1);
 
 const schemaRows = computed(() => [
-  { key: 'name', required: true, label: t('field.name'), description: t('form.student.bulk.col.name_desc') },
-  { key: 'email', required: true, label: t('field.email'), description: t('form.student.bulk.col.email_desc') },
+  { key: 'name', required: true, label: 'name', description: t('form.student.bulk.col.name_desc') },
+  { key: 'email', required: true, label: 'email', description: t('form.student.bulk.col.email_desc') },
   {
     key: 'student_number',
     required: true,
-    label: t('field.student_number', 1),
+    label: 'student_number',
     description: t('form.student.bulk.col.student_number_desc'),
   },
   {
     key: 'block_name',
     required: true,
-    label: t('program_block', 1),
+    label: 'block_name',
     description: t('form.student.bulk.col.block_name_desc'),
   },
   {
     key: 'track_name',
     required: trackRequired.value,
-    label: t('track', 1),
+    label: 'track_name',
     description:
       trackCount.value === 1
         ? t('form.student.bulk.col.track_name_desc_single', { name: singleTrackName.value })
@@ -254,6 +237,16 @@ async function validate() {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     preview.value = res.data;
+    if (preview.value.error_count > 0) {
+      notify.warning(
+        t('form.student.bulk.validated_with_errors', {
+          count: preview.value.valid_count,
+          errors: preview.value.error_count,
+        }),
+      );
+    } else {
+      notify.info(t('form.student.bulk.validated', preview.value.valid_count));
+    }
   } catch (error) {
     notify.apiError(error as any);
   } finally {

@@ -117,9 +117,10 @@ $in-table-dense-field-height: 28px;
           color="blue-1"
           :icon="iconGroupAdd"
           class="text-ugent"
-          :title="$t('form.student.bulk.bulk_import')"
           @click="bulkDialogVisible = true"
-        />
+        >
+          <q-tooltip :delay="250">{{ $t('form.student.bulk.bulk_import') }}</q-tooltip>
+        </q-btn>
       </div>
       <slot name="selected-action" v-if="selected"></slot>
     </div>
