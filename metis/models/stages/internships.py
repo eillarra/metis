@@ -22,7 +22,7 @@ from metis.utils.dates import minutes_to_hm, sum_times
 
 from ..base import BaseModel, TagsMixin
 from ..disciplines import Discipline
-from ..rel.files import FilesMixin, SecretFileMixin, append_files_tags
+from ..rel.files import FilesMixin, SecretFileMixin, _absolute_url, append_files_tags
 from ..rel.remarks import RemarksMixin, append_remarks_tags
 from .evaluations import EvaluationForm
 
@@ -887,15 +887,19 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         project-specific document type still renders (looking worse) when sent
         for a project that does not have that document type.
 
+        The URL is absolute (built from the current Django ``Site``) so email
+        templates render clickable links without a manual ``{{ base_url }}``
+        prefix.
+
         :param template_code: The code of the document template.
-        :returns: The URL to access the generated document, or a ``[template_code]`` placeholder.
+        :returns: The absolute URL to access the generated document, or a ``[template_code]`` placeholder.
         """
         from metis.models.stages.documents import DocumentType
 
         if not DocumentType.objects.filter(project=self.project, code=template_code).exists():
             return f"[{template_code}]"
 
-        return reverse("internship_shared_document", args=[self.uuid, self.secret, template_code])
+        return _absolute_url(reverse("internship_shared_document", args=[self.uuid, self.secret, template_code]))
 
 
 class Mentor(BaseModel):

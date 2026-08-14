@@ -98,7 +98,7 @@ class LegacyMediaFileRedirectView(View):
             if not file_obj._is_public_access_allowed():
                 raise Http404("File not found or not accessible")
 
-            return redirect(file_obj.get_shared_url(), permanent=True)
+            return redirect(file_obj.get_shared_url(request), permanent=True)
 
         except File.DoesNotExist as exc:
             raise Http404("File not found") from exc

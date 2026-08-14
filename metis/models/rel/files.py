@@ -24,6 +24,26 @@ if TYPE_CHECKING:
     from metis.models.users import User
 
 
+def _absolute_url(url: str) -> str:
+    """Build an absolute URL from a relative path using the current Site.
+
+    Used by shared-file URL helpers when no ``request`` is available (e.g. when
+    rendering email templates outside a request cycle), so links are clickable
+    without a manual ``{{ base_url }}`` prefix.
+
+    :param url: A relative URL path (e.g. ``/shared/...``).
+    :returns: An absolute URL (``https://<site.domain><url>``), or the input
+        unchanged if it is already absolute.
+    """
+    if url.startswith(("http://", "https://")):
+        return url
+
+    from django.contrib.sites.models import Site
+
+    domain = Site.objects.get_current().domain
+    return f"https://{domain}{url}"
+
+
 def append_files_tags(obj, *, tags: list[str]) -> list[str]:
     """For an object, process the tags."""
     tags = [tag for tag in tags if not tag.startswith("files.")]
@@ -142,6 +162,10 @@ class File(TagsMixin, models.Model):
     def get_shared_url(self, request: "HttpRequest | None" = None) -> str:
         """Get secure shared URL for this file.
 
+        When no ``request`` is provided, an absolute URL is built from the
+        current Django ``Site`` domain. This lets email templates render
+        clickable links without a manual ``{{ base_url }}`` prefix.
+
         :param request: The HTTP request for building absolute URLs.
         :returns: The secure shared URL for this file.
         :raises ValueError: If public access is not allowed for this file type.
@@ -160,7 +184,7 @@ class File(TagsMixin, models.Model):
 
         if request:
             return request.build_absolute_uri(url)
-        return url
+        return _absolute_url(url)
 
     def _is_public_access_allowed(self) -> bool:
         """Check if public access is allowed for this file.

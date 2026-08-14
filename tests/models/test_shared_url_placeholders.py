@@ -6,7 +6,9 @@ raising, so the email still sends.
 """
 
 import pytest
+from django.contrib.sites.models import Site
 
+from metis.models.rel.files import _absolute_url
 from tests._factories import InternshipFactory, ProjectFactory
 
 
@@ -22,3 +24,22 @@ def test_internship_get_shared_document_url_missing_returns_placeholder():
     """`get_shared_document_url_{code}` returns `[code]` when the document type is missing."""
     internship = InternshipFactory()
     assert internship.get_shared_document_url_CERTIFICATE() == "[CERTIFICATE]"
+
+
+@pytest.mark.django_db
+def test_absolute_url_builds_from_current_site():
+    """`_absolute_url` prefixes a relative path with the current Site domain."""
+    site = Site.objects.get_current()
+    site.domain = "metis.ugent.be"
+    site.save()
+    # Site.objects.get_current() memoizes in a module-level SITE_CACHE that is
+    # not cleared on save(), so clear it to observe the new domain.
+    Site.objects.clear_cache()
+
+    assert _absolute_url("/shared/abc/secret/file.pdf") == "https://metis.ugent.be/shared/abc/secret/file.pdf"
+
+
+def test_absolute_url_passes_through_absolute_urls():
+    """`_absolute_url` leaves already-absolute URLs untouched (no DB needed)."""
+    assert _absolute_url("https://example.com/x") == "https://example.com/x"
+    assert _absolute_url("http://example.com/y") == "http://example.com/y"
