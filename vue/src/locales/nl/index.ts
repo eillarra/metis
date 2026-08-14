@@ -567,6 +567,7 @@ export default {
     project_file_types: 'Projectbestandstypes',
     places_file_types: 'Stageplaatsbestandstypes',
     document_types: 'Documenttypes',
+    generated_document_types: 'Gegenereerde documenten',
     tag: {
       education: {
         short_name: 'Korte naam van de opleiding',

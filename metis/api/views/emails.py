@@ -40,9 +40,22 @@ def _places_file_type_codes(project) -> list[str] | None:
 
 
 def _document_type_codes(project) -> list[str] | None:
-    """Extract document type codes attached to a project."""
+    """Extract document type codes attached to a project.
+
+    Merges codes from two sources:
+    - ``DocumentType`` rows (uploaded files, project-level)
+    - ``generated_document_types`` from the education/project configuration
+      (generated PDFs like ``affiche``, ``infofiche_student``, ``logboek``)
+    """
     document_types = getattr(project, "document_types", None) or []
-    return [dt.code for dt in document_types if getattr(dt, "code", None)]
+    codes = [dt.code for dt in document_types if getattr(dt, "code", None)]
+
+    # Merge generated document type codes from the project configuration
+    config = getattr(project, "configuration", None) or {}
+    generated_types = config.get("generated_document_types", [])
+    codes.extend(gdt["code"] for gdt in generated_types if gdt.get("code"))
+
+    return codes
 
 
 class EmailTemplateViewSet(ListModelMixin, RetrieveModelMixin, GenericViewSet):

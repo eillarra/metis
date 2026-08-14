@@ -318,24 +318,26 @@ class SecretFileMixin(models.Model):
         """Get shared URL for a file category using secure file-level UUIDs and secrets.
 
         When the file category does not exist for this object, or public access is
-        not allowed, a visible ``[category]`` placeholder is returned instead of
-        raising. This keeps email rendering resilient: a template referencing a
-        project-specific file type still renders (looking worse) when sent for a
-        project that does not have that file type.
+        not allowed, a ``#not-found-{category}`` placeholder is returned instead of
+        raising. The ``#``-prefixed format avoids conflicts with markdown link
+        syntax (``[text]({{ tag }})`` would otherwise render as ``[text]([code])``
+        — a broken link). This keeps email rendering resilient: a template
+        referencing a project-specific file type still renders (looking worse)
+        when sent for a project that does not have that file type.
 
         :param category: The file category (e.g., 'media', 'pdf').
         :param request: The HTTP request for building absolute URLs.
-        :returns: The shared URL for the file category, or a ``[category]`` placeholder.
+        :returns: The shared URL for the file category, or a ``#not-found-{category}`` placeholder.
         """
         file_obj = self._get_shared_file(category)
 
         if not file_obj:
-            return f"[{category}]"
+            return f"#not-found-{category}"
 
         try:
             return file_obj.get_shared_url(request)
         except ValueError:
-            return f"[{category}]"
+            return f"#not-found-{category}"
 
     def _get_shared_file(self, category: str) -> "File | None":
         """Get file object for a category.

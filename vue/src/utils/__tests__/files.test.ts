@@ -17,64 +17,58 @@ describe('get_internship_auto_files', () => {
     expect(get_internship_auto_files(undefined, {})).toEqual([]);
   });
 
-  it('adds default logbook file', () => {
-    const education = { configuration: { timesheets: [] } } as any;
+  it('returns empty array if no generated_document_types configured', () => {
+    const education = { configuration: { timesheets: [], generated_document_types: [] } } as any;
     const internship = { uuid: '123', discipline: 1, tags: [] } as any;
 
     const files = get_internship_auto_files(education, internship);
 
-    expect(files).toHaveLength(1);
+    expect(files).toEqual([]);
+  });
+
+  it('returns generated files from generated_document_types config', () => {
+    const education = {
+      configuration: {
+        timesheets: [],
+        generated_document_types: [
+          { code: 'logboek', title: { nl: 'Logboek', en: 'Logbook' } },
+          {
+            code: 'affiche',
+            title: { nl: 'Affiche', en: 'Poster' },
+            template: 'pdfs/_custom/geneeskunde/internship_affiche.html',
+          },
+        ],
+      },
+    } as any;
+    const internship = { uuid: '123', discipline: 1, tags: [] } as any;
+
+    const files = get_internship_auto_files(education, internship);
+
+    expect(files).toHaveLength(2);
     expect(files[0]).toEqual({
       url: '/files/i/123_logboek.pdf',
       description: 'Logboek',
       tags: ['_visible:student'],
     });
-  });
-
-  it('adds extra timesheets if configuration matches logic', () => {
-    const education = {
-      configuration: {
-        timesheets: [
-          {
-            discipline_id: 1,
-            template: true,
-            code: 'extra',
-            title: { nl: 'Extra Logboek' },
-            visible: ['student'],
-          },
-        ],
-      },
-    } as any;
-    const internship = { uuid: '123', discipline: 1, tags: [] } as any;
-
-    const files = get_internship_auto_files(education, internship, 'student'); // Match role
-
-    expect(files).toHaveLength(2);
     expect(files[1]).toEqual({
-      url: '/files/i/123_extra.pdf',
-      description: 'Extra Logboek',
+      url: '/files/i/123_affiche.pdf',
+      description: 'Affiche',
       tags: ['_visible:student'],
     });
   });
 
-  it('does not add extra timesheets if role mismatch', () => {
+  it('falls back to English title if locale missing', () => {
     const education = {
       configuration: {
-        timesheets: [
-          {
-            discipline_id: 1,
-            template: true,
-            code: 'extra',
-            title: { nl: 'Extra Logboek' },
-            visible: ['student'],
-          },
-        ],
+        timesheets: [],
+        generated_document_types: [{ code: 'logboek', title: { en: 'Logbook' } }],
       },
     } as any;
-    const internship = { uuid: '123', discipline: 1, tags: [] } as any;
+    const internship = { uuid: 'abc', discipline: 1, tags: [] } as any;
 
-    const files = get_internship_auto_files(education, internship, 'mentor'); // Mismatch
+    const files = get_internship_auto_files(education, internship);
 
-    expect(files).toHaveLength(1); // Only default logbook
+    expect(files).toHaveLength(1);
+    expect(files[0].description).toBe('Logbook');
   });
 });

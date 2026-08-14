@@ -142,6 +142,27 @@ class TimesheetsConfig(BaseModel):
     )
 
 
+class GeneratedDocumentTypeConfig(BaseModel):
+    """Configuration for a generated PDF document type.
+
+    Unlike ``FileTypeConfig`` (uploaded files), generated documents are rendered
+    on-the-fly from HTML templates by ``InternshipPdfSecretView``. Each education
+    declares which generated PDFs it supports via ``generated_document_types``.
+
+    The ``template`` field is optional: when omitted, the PDF view falls back to
+    ``pdfs/internship_{code}.html`` (generic) or the existing timesheets logic.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    code: str
+    title: Translation
+    template: str | None = Field(
+        default=None,
+        description="Optional override path for the HTML template (e.g. pdfs/_custom/law/internship_affiche.html)",
+    )
+
+
 class EducationConfig(BaseModel):
     """General configuration for an education."""
 
@@ -204,6 +225,10 @@ class EducationConfig(BaseModel):
     has_certificate: bool = Field(
         default=False,
         description="Whether the education has a certificate that can be generated for students",
+    )
+    generated_document_types: list[GeneratedDocumentTypeConfig] = Field(
+        default_factory=list,
+        description="Generated PDF documents supported by this education (e.g. affiche, infofiche_student, logboek)",
     )
 
     place_contact_is_staff: bool = Field(  # TODO: this should be replaced by another solution

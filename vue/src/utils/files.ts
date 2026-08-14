@@ -8,25 +8,17 @@ function get_internship_auto_files(education?: EducationTiny, internship?: Inter
   const { locale } = useI18n();
   const files: AutoFile[] = [];
 
-  files.push({
-    url: `/files/i/${internship.uuid}_logboek.pdf`,
-    description: 'Logboek',
-    tags: [`_visible:student`],
-  });
+  // Generated PDFs come from the education's `generated_document_types` config.
+  // Each entry has a code, title (Translation), and optional template override.
+  // The URL pattern is `/files/i/{uuid}_{code}.pdf`.
+  const generatedTypes: GeneratedDocumentTypeConfig[] = education.configuration?.generated_document_types || [];
 
-  const timesheets_config: TimesheetsConfig | null =
-    education.configuration.timesheets.find((timesheet) => {
-      return timesheet.discipline_id == internship.discipline || timesheet.discipline_id === null;
-    }) || null;
-
-  if (timesheets_config && timesheets_config.template) {
-    if (role && (role == '__all__' || timesheets_config.visible.includes(role))) {
-      files.push({
-        url: `/files/i/${internship.uuid}_${timesheets_config.code}.pdf`,
-        description: timesheets_config.title[locale.value as 'en' | 'nl'] || 'Logboek (extra)',
-        tags: timesheets_config.visible.map((r) => `_visible:${r}`),
-      });
-    }
+  for (const docType of generatedTypes) {
+    files.push({
+      url: `/files/i/${internship.uuid}_${docType.code}.pdf`,
+      description: docType.title[locale.value as 'en' | 'nl'] || docType.title.en || docType.code,
+      tags: [`_visible:student`],
+    });
   }
 
   return files;

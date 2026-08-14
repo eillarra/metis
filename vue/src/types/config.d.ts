@@ -50,6 +50,12 @@ interface TimesheetsConfig {
   discipline_id: number | null;
 }
 
+interface GeneratedDocumentTypeConfig {
+  code: string;
+  title: Translation;
+  template?: string | null;
+}
+
 interface PeriodConfig {
   certificate_items: TextEntryType[];
 }
@@ -64,6 +70,7 @@ interface ProjectPlacesConfig {
 interface ProjectConfig {
   timesheets?: TimesheetsConfig[];
   places?: ProjectPlacesConfig;
+  generated_document_types?: GeneratedDocumentTypeConfig[];
 }
 
 interface EducationConfig {
@@ -73,6 +80,7 @@ interface EducationConfig {
   place_contact_is_staff: boolean;
   send_welcome_email: boolean;
   has_certificate: boolean;
+  generated_document_types?: GeneratedDocumentTypeConfig[];
 
   student_can_update_dates: boolean;
   student_sees_non_approved_internships: boolean;

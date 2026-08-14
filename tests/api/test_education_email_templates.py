@@ -104,7 +104,7 @@ class TestForOfficeMember(TestForAuthenticated):
         assert response.data["code"] == email_template.code
 
     def test_render_missing_file_type_tag_renders_placeholder(self, api_client, t_education, t_project):  # noqa: D102
-        """A missing file-type tag renders a `[code]` placeholder, not an error."""
+        """A missing file-type tag renders a `#not-found-{code}` placeholder, not an error."""
         student = StudentFactory(project=t_project)
         internship = InternshipFactory(period__project=t_project, project=t_project, student=student)
         template = EmailTemplateFactory(
@@ -115,11 +115,11 @@ class TestForOfficeMember(TestForAuthenticated):
         url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
         response = api_client.post(url, {"internship_id": internship.pk}, format="json")
         assert response.status_code == status.OK
-        assert "[nonexistent]" in response.data["rendered_body"]
+        assert "#not-found-nonexistent" in response.data["rendered_body"]
         assert "Error rendering body" not in response.data["rendered_body"]
 
     def test_render_missing_document_type_tag_renders_placeholder(self, api_client, t_education, t_project):  # noqa: D102
-        """A missing document-type tag renders a `[code]` placeholder, not an error."""
+        """A missing document-type tag renders a `#not-found-{code}` placeholder, not an error."""
         student = StudentFactory(project=t_project)
         internship = InternshipFactory(period__project=t_project, project=t_project, student=student)
         template = EmailTemplateFactory(
@@ -130,7 +130,7 @@ class TestForOfficeMember(TestForAuthenticated):
         url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
         response = api_client.post(url, {"internship_id": internship.pk}, format="json")
         assert response.status_code == status.OK
-        assert "[CERTIFICATE]" in response.data["rendered_body"]
+        assert "#not-found-CERTIFICATE" in response.data["rendered_body"]
         assert "Error rendering body" not in response.data["rendered_body"]
 
     def test_render_uses_project_id_when_latest_project_has_no_internships(self, api_client, t_education, t_project):  # noqa: D102

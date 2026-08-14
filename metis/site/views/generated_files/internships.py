@@ -49,8 +49,37 @@ class InternshipPdfBaseView(PdfView):
 
         return self.custom_timesheets_config
 
+    def get_generated_document_config(self) -> dict:
+        """Get the generated document type config for the current template code.
+
+        Looks up ``generated_document_types`` in the education configuration and
+        returns the entry matching the current ``template_code`` (or an empty
+        dict if none matches).
+
+        :returns: The matching generated document type config dict, or ``{}``.
+        """
+        if not hasattr(self, "_generated_document_config"):
+            code = self.kwargs.get("template_code")
+            generated_types = self.get_object().education.configuration.get("generated_document_types", [])
+            self._generated_document_config = next(
+                (gdt for gdt in generated_types if gdt.get("code") == code),
+                {},
+            )
+
+        return self._generated_document_config
+
     def get_template_name(self) -> str:
-        """Get the template name."""
+        """Get the template name.
+
+        Resolution order:
+        1. ``generated_document_types`` config ``template`` override (if set).
+        2. Custom timesheets config template (if matching code).
+        3. Generic ``pdfs/internship_{code}.html``.
+        """
+        generated_config = self.get_generated_document_config()
+        if generated_config and generated_config.get("template"):
+            return generated_config["template"]
+
         timesheets_config = self.get_custom_timesheets_config()
         if (
             timesheets_config
@@ -64,6 +93,13 @@ class InternshipPdfBaseView(PdfView):
 
     def get_context_data(self, **kwargs) -> dict:
         """Get a response with an PDF file for the internship."""
+        generated_config = self.get_generated_document_config()
+        if generated_config:
+            return {
+                "file_title": generated_config["title"].get(self.request.LANGUAGE_CODE, generated_config["code"]),
+                "internship": self.get_object(),
+            }
+
         timesheets_config = self.get_custom_timesheets_config()
 
         if (

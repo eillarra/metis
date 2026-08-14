@@ -59,6 +59,19 @@
           <span class="text-caption text-grey-7 q-ml-sm">{{ item.description }}</span>
         </div>
       </div>
+
+      <div v-if="generatedDocumentTags.length" class="q-mb-sm">
+        <div class="text-subtitle2 text-weight-medium q-mb-xs">{{ $t('cheat_sheet.generated_document_types') }}</div>
+        <div
+          v-for="item in generatedDocumentTags"
+          :key="item.tag"
+          class="cheat-sheet__row cursor-pointer q-pa-xs rounded-borders"
+          @click="copyTag(item.tag)"
+        >
+          <code class="cheat-sheet__tag">{{ item.tag }}</code>
+          <span class="text-caption text-grey-7 q-ml-sm">{{ item.description }}</span>
+        </div>
+      </div>
     </div>
   </q-expansion-item>
 </template>
@@ -197,6 +210,17 @@ const documentTypeTags = computed<CheatSheetTag[]>(() => {
     tag: `{{ internship.get_shared_document_url_${documentType.code} }}`,
     key: 'internship',
     description: documentType.name,
+  }));
+});
+
+const generatedDocumentTags = computed<CheatSheetTag[]>(() => {
+  if (!internshipAvailable.value) return [];
+  const generatedTypes = props.project?.configuration?.generated_document_types || [];
+
+  return generatedTypes.map((docType) => ({
+    tag: `{{ internship.get_shared_document_url_${docType.code} }}`,
+    key: 'internship',
+    description: docType.title[locale.value as 'en' | 'nl'] || docType.title.en,
   }));
 });
 

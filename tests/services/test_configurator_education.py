@@ -1,6 +1,6 @@
 import pytest
 
-from metis.services.configurator import validate_education_configuration
+from metis.services.configurator import EducationConfig, validate_education_configuration
 
 
 @pytest.mark.parametrize(
@@ -71,3 +71,73 @@ def test_config_is_invalid(config):
 def test_config_valid(config):
     """Test that a valid configuration does not raise an exception."""
     validate_education_configuration(config)
+
+
+@pytest.mark.unit
+def test_generated_document_types_defaults_to_empty():
+    """EducationConfig defaults generated_document_types to an empty list."""
+    config = EducationConfig(
+        project_text_types=[
+            {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+            {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+        ]
+    )
+    assert config.generated_document_types == []
+
+
+@pytest.mark.unit
+def test_generated_document_types_valid():
+    """A valid generated_document_types list is accepted."""
+    validate_education_configuration(
+        {
+            "project_text_types": [
+                {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+                {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+            ],
+            "generated_document_types": [
+                {
+                    "code": "affiche",
+                    "title": {"nl": "Affiche", "en": "Poster"},
+                    "template": "pdfs/_custom/geneeskunde/internship_affiche.html",
+                },
+                {
+                    "code": "infofiche_student",
+                    "title": {"nl": "Infofiche stagiair", "en": "Student info sheet"},
+                },
+            ],
+        }
+    )
+
+
+@pytest.mark.unit
+def test_generated_document_types_rejects_unknown_keys():
+    """An unknown key in a generated_document_types entry is rejected (extra='forbid')."""
+    with pytest.raises(ValueError):
+        validate_education_configuration(
+            {
+                "project_text_types": [
+                    {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+                    {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+                ],
+                "generated_document_types": [
+                    {"code": "affiche", "title": {"nl": "A", "en": "A"}, "bogus": True},
+                ],
+            }
+        )
+
+
+@pytest.mark.unit
+def test_generated_document_types_requires_title():
+    """A generated_document_types entry without a title is rejected."""
+    with pytest.raises(ValueError):
+        validate_education_configuration(
+            {
+                "project_text_types": [
+                    {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+                    {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+                ],
+                "generated_document_types": [
+                    {"code": "affiche"},
+                ],
+            }
+        )

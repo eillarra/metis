@@ -879,25 +879,32 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         return super().__getattr__(name)
 
     def _get_shared_document_url(self, template_code: str) -> str:
-        """Get the shared URL for generated documents.
+        """Get the shared URL for a generated document.
 
-        When no ``DocumentType`` with the given code exists for the internship's
-        project, a visible ``[template_code]`` placeholder is returned instead of
-        a URL. This keeps email rendering resilient: a template referencing a
-        project-specific document type still renders (looking worse) when sent
-        for a project that does not have that document type.
+        Generated PDFs (e.g. ``affiche``, ``infofiche_student``, ``logboek``) are
+        declared per education in the ``generated_document_types`` configuration
+        list. Unlike uploaded files (``DocumentType`` rows), they are rendered
+        on-the-fly from HTML templates by ``InternshipPdfSecretView``.
+
+        When the given ``template_code`` is not declared in the education's
+        ``generated_document_types`` config, a ``#not-found-{template_code}``
+        placeholder is returned instead of a URL. The ``#``-prefixed format
+        avoids conflicts with markdown link syntax (``[text]({{ tag }})`` would
+        otherwise render as ``[text]([code])`` — a broken link).
 
         The URL is absolute (built from the current Django ``Site``) so email
         templates render clickable links without a manual ``{{ base_url }}``
         prefix.
 
-        :param template_code: The code of the document template.
-        :returns: The absolute URL to access the generated document, or a ``[template_code]`` placeholder.
+        :param template_code: The code of the generated document type.
+        :returns: The absolute URL to access the generated document, or a
+            ``#not-found-{template_code}`` placeholder.
         """
-        from metis.models.stages.documents import DocumentType
+        generated_types = self.education.configuration.get("generated_document_types", [])
+        codes = {gdt["code"] for gdt in generated_types if gdt.get("code")}
 
-        if not DocumentType.objects.filter(project=self.project, code=template_code).exists():
-            return f"[{template_code}]"
+        if template_code not in codes:
+            return f"#not-found-{template_code}"
 
         return _absolute_url(reverse("internship_shared_document", args=[self.uuid, self.secret, template_code]))
 

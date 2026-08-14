@@ -563,6 +563,7 @@ export default {
     project_file_types: 'Project file types',
     places_file_types: 'Place file types',
     document_types: 'Document types',
+    generated_document_types: 'Generated documents',
     tag: {
       education: {
         short_name: 'Education short name',
