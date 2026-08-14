@@ -571,7 +571,7 @@ export default {
       education: {
         short_name: 'Korte naam van de opleiding',
         code: 'Code van de opleiding',
-        office_email: 'E-mailadres van het onderwijskantoor',
+        office_email: 'E-mailadres van de stagebureau',
       },
       project: {
         name: 'Projectnaam',

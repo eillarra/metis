@@ -44,6 +44,7 @@ def get_preview_context(
     internship_id: int | None = None,
     project_place_id: int | None = None,
     evaluation_id: int | None = None,
+    project_id: int | None = None,
 ) -> dict[str, Any]:
     """Get a preview context for a given object.
 
@@ -55,6 +56,7 @@ def get_preview_context(
     :param internship_id: Explicit internship ID.
     :param project_place_id: Explicit project place ID.
     :param evaluation_id: Explicit evaluation ID.
+    :param project_id: Explicit project ID (e.g. the active project in the UI).
     :returns: A dictionary with the context.
     """
     from metis.models import Project
@@ -84,6 +86,10 @@ def get_preview_context(
 
     if evaluation_id:
         evaluation = Evaluation.objects.filter(pk=evaluation_id).select_related("internship").first()
+
+    # Resolve an explicit project_id before the fallback project lookup below.
+    if not project and project_id:
+        project = Project.objects.filter(pk=project_id).first()
 
     # Consolidate overrides
     if evaluation and not internship:

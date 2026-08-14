@@ -85,6 +85,7 @@ class EducationEmailTemplateViewSet(EducationNestedModelViewSet):
             internship_id=request.data.get("internship_id"),
             project_place_id=request.data.get("project_place_id"),
             evaluation_id=request.data.get("evaluation_id"),
+            project_id=request.data.get("project_id"),
         )
 
         # Render

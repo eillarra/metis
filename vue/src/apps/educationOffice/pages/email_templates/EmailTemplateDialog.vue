@@ -34,7 +34,7 @@
             <q-input v-model="obj.subject" dense :label="$t('field.subject')" />
           </div>
           <email-template-cheat-sheet :project="project" :context-schema="obj.context_schema" class="q-mb-md" />
-          <markdown-toast-editor v-if="obj.body" v-model="obj.body" />
+          <markdown-toast-editor v-if="loaded" v-model="obj.body" />
         </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.rel_remarks" :visibility-options="['student']" />
@@ -107,6 +107,7 @@ const { education, project } = storeToRefs(store);
 
 const tab = ref<string>('info');
 const obj = ref<EmailTemplate>(props.obj);
+const loaded = ref<boolean>(!obj.value.id);
 const saving = ref<boolean>(false);
 const previewVisible = ref<boolean>(false);
 const previewSubject = ref<string>('');
@@ -147,7 +148,11 @@ function preview() {
   const endpoint = obj.value.self + 'render/';
 
   api
-    .post(endpoint, { subject: obj.value.subject, body: obj.value.body })
+    .post(endpoint, {
+      subject: obj.value.subject,
+      body: obj.value.body,
+      project_id: project.value?.id,
+    })
     .then((res) => {
       previewSubject.value = res.data.rendered_subject;
       previewBody.value = res.data.rendered_body;
@@ -168,6 +173,7 @@ onMounted(() => {
   if (obj.value.id) {
     api.get(obj.value.self).then((res) => {
       obj.value = { ...obj.value, ...res.data };
+      loaded.value = true;
     });
   }
 });

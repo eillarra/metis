@@ -3,7 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from tests._factories import EmailTemplateFactory
+from tests._factories import EmailTemplateFactory, ProjectFactory
 from tests._factories.stages.internships import InternshipFactory
 from tests._factories.stages.students import StudentFactory
 
@@ -132,3 +132,41 @@ class TestForOfficeMember(TestForAuthenticated):
         assert response.status_code == status.OK
         assert "[CERTIFICATE]" in response.data["rendered_body"]
         assert "Error rendering body" not in response.data["rendered_body"]
+
+    def test_render_uses_project_id_when_latest_project_has_no_internships(self, api_client, t_education, t_project):  # noqa: D102
+        """`project_id` scopes the preview to the active project, not the latest one.
+
+        Reproduces the geneeskunde regression: the newest project in an education
+        may have students but no internships yet. Without an explicit project_id
+        the preview falls into the empty-data branch; sending the active
+        project_id makes the preview render real internship data.
+        """
+        # Active project (t_project) has a real internship.
+        student = StudentFactory(project=t_project)
+        internship = InternshipFactory(period__project=t_project, project=t_project, student=student)
+
+        # A newer project in the same education has students but no internships.
+        newer_project = ProjectFactory(education=t_education, program=t_project.program)
+        StudentFactory(project=newer_project)
+
+        template = EmailTemplateFactory(
+            education=t_education,
+            subject="Stage: {{ internship.student.name }}",
+            body="Internship {{ internship.id }} for {{ internship.student.name }}",
+        )
+        url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
+
+        # Without project_id: newest project wins, no internship -> empty data.
+        without = api_client.post(url, {"subject": template.subject, "body": template.body}, format="json")
+        assert without.status_code == status.OK
+        assert "Internship  for" in without.data["rendered_body"]  # empty internship
+
+        # With project_id: active project wins, real internship data.
+        with_project = api_client.post(
+            url,
+            {"subject": template.subject, "body": template.body, "project_id": t_project.id},
+            format="json",
+        )
+        assert with_project.status_code == status.OK
+        assert str(internship.id) in with_project.data["rendered_body"]
+        assert internship.student.name in with_project.data["rendered_body"]
