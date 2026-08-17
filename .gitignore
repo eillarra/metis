@@ -1,11 +1,7 @@
 .DS_Store
 ._*
 
-# Copilot helper files
-
-.copilot
-
-# Python
+# Python
 
 .python-version
 .venv
