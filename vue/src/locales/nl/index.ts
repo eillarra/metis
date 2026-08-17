@@ -352,6 +352,7 @@ export default {
       approve_msg_admin: 'Je moet deze stage goedkeuren voor je alle informatie kan zien.',
       approve_msg_contact: 'Contacteer het stageplaats beheerder om deze stage goed te keuren',
       propose_place: 'Stageplaats voorstellen',
+      error_proposing_place: 'Stageplaats voorstellen is mislukt',
       intermediate_evaluations: {
         label: 'Aantal tussentijdse evaluaties',
       },

@@ -33,6 +33,14 @@ function handleFormSaved() {
 
 const columns = [
   {
+    name: 'project_name',
+    field: 'project_name',
+    label: t('project'),
+    align: 'left',
+    sortable: true,
+    autoWidth: true,
+  },
+  {
     name: 'start_date',
     field: 'start_date',
     required: true,
@@ -83,6 +91,7 @@ const columns = [
 const rows = computed(() => {
   return props.internships.map((obj: Internship) => ({
     _self: obj,
+    project_name: obj.Project?.full_name || obj.Project?.name || '-',
     start_date: obj.start_date,
     end_date: obj.end_date,
     period_name: obj.Period?.full_name || '-',

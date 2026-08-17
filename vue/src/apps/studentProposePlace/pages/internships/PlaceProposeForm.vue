@@ -231,8 +231,10 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
 
 import { iconAdd, iconPlace, iconSearch, iconCheckbox, iconCheckboxOutline, iconCheck } from '@/icons';
+import { useStore } from '../../store.js';
 
 const { t } = useI18n();
+const store = useStore();
 
 const props = defineProps<{
   obj: Internship;
@@ -286,7 +288,7 @@ async function searchPlaces() {
 
   try {
     const response = await api.get('/user/student/preplanned-internships/search_places/', {
-      params: { q: searchQuery.value },
+      params: { q: searchQuery.value, education: store.education?.code },
     });
     searchResults.value = response.data.results || [];
     selectedPlace.value = null;
@@ -355,8 +357,11 @@ function proposeExistingPlace() {
     })
     .catch((error) => {
       console.error('Error proposing place:', error);
-      if (error.response?.data?.detail) {
-        notify.error(error.response.data.detail);
+      const message = error.response?.data?.detail || error.response?.data?.error;
+      if (message) {
+        notify.error(Array.isArray(message) ? message.join(' ') : message);
+      } else {
+        notify.error(t('form.internship.error_proposing_place'));
       }
     })
     .finally(() => {
@@ -388,8 +393,11 @@ function proposeNewPlace() {
     })
     .catch((error) => {
       console.error('Error proposing place:', error);
-      if (error.response?.data?.detail) {
-        notify.error(error.response.data.detail);
+      const message = error.response?.data?.detail || error.response?.data?.error;
+      if (message) {
+        notify.error(Array.isArray(message) ? message.join(' ') : message);
+      } else {
+        notify.error(t('form.internship.error_proposing_place'));
       }
     })
     .finally(() => {

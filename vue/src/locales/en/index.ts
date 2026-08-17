@@ -352,6 +352,7 @@ export default {
       approve_msg_admin: 'You have to approve this internship before you can access all the information.',
       approve_msg_contact: 'Contact the internship coordinator to approve this internship',
       propose_place: 'Propose internship place',
+      error_proposing_place: 'Could not propose internship place',
       intermediate_evaluations: {
         label: 'Number of intermediate evaluations',
       },

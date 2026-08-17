@@ -228,4 +228,4 @@ class TestAuthStudentProposeInternshipPlaceViewSet:
 
         response = api_client.post(url, data, format="json")
         assert response.status_code == 400
-        assert "email" in response.data["error"].lower()
+        assert "email" in str(response.data).lower()

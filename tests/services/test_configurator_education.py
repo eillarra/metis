@@ -141,3 +141,48 @@ def test_generated_document_types_requires_title():
                 ],
             }
         )
+
+
+@pytest.mark.unit
+def test_new_flags_default_values():
+    """New EducationConfig flags have the expected defaults."""
+    config = EducationConfig(
+        project_text_types=[
+            {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+            {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+        ]
+    )
+    assert config.allow_preplanning_without_place is False
+    assert config.allow_sparta_link is False
+    assert config.populate_tops_skip_lists is True
+
+
+@pytest.mark.unit
+def test_new_flags_accept_explicit_values():
+    """New EducationConfig flags accept explicit values in config JSON."""
+    validate_education_configuration(
+        {
+            "project_text_types": [
+                {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+                {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+            ],
+            "allow_preplanning_without_place": True,
+            "allow_sparta_link": True,
+            "populate_tops_skip_lists": False,
+        }
+    )
+
+
+@pytest.mark.unit
+def test_new_flags_reject_unknown_keys():
+    """Unknown keys in EducationConfig are rejected (extra='forbid')."""
+    with pytest.raises(ValueError):
+        validate_education_configuration(
+            {
+                "project_text_types": [
+                    {"code": "project.internship_agreement", "title": {"nl": "X", "en": "X"}},
+                    {"code": "project.privacy_agreement", "title": {"nl": "Y", "en": "Y"}},
+                ],
+                "unknown_flag": True,
+            }
+        )

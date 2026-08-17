@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING
 
 from django.contrib import messages
@@ -25,6 +26,9 @@ from metis.models import Education, Internship, Project, Questioning
 from metis.services.file_generator.pdf import PdfView
 
 from .inertia import InertiaView
+
+
+logger = logging.getLogger(__name__)
 
 
 if TYPE_CHECKING:
@@ -179,14 +183,14 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
         ).data
 
         # --------------
-        # PROVISIONAL
+        # TOPS skip-lists
         # --------------
 
-        try:
-            place_ids = []
-            discipline_ids = []
+        place_ids: list[int] = []
+        discipline_ids: list[int] = []
 
-            if self.get_education().code != "geneeskunde":
+        if self.get_education().configuration.get("populate_tops_skip_lists", True):
+            try:
                 place_ids = list(
                     Internship.objects.filter(status=Internship.DEFINITIVE, student__in=self.student_set).values_list(
                         "project_place__place_id", flat=True
@@ -197,9 +201,8 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
                         "discipline_id", flat=True
                     )
                 )
-        except Exception:
-            place_ids = []
-            discipline_ids = []
+            except Exception:
+                logger.exception("Failed to populate TOPS skip-lists for education %s", self.get_education().code)
 
         temp_props = {
             "required_texts": TextEntrySerializer(project.required_texts, many=True, context={"request": request}).data,

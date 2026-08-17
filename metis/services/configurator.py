@@ -235,6 +235,21 @@ class EducationConfig(BaseModel):
         default=False,
         description="Whether staff level contacts are allowed, or just a simple contact > mentor > admin hierarchy",
     )
+    allow_preplanning_without_place: bool = Field(
+        default=False,
+        description=("Whether the education allows creating preplanning internships without a place."),
+    )
+    allow_sparta_link: bool = Field(
+        default=False,
+        description="Whether projects for this education can be linked to a Sparta project via config.",
+    )
+    populate_tops_skip_lists: bool = Field(
+        default=True,
+        description=(
+            "Whether to populate place_ids/discipline_ids/skip_place_ids props "
+            "for TOPS/questioning tasks in the student area."
+        ),
+    )
 
     @field_validator("project_text_types")
     def validate_project_text_types(cls, v):
@@ -280,6 +295,10 @@ class ProjectConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
 
+    sparta_id: int | None = Field(
+        default=None,
+        description="The Sparta project ID in the legacy Sparta database, if this project syncs from Sparta.",
+    )
     timesheets: list[TimesheetsConfig] | None = None
     places: ProjectPlacesConfig = Field(default_factory=ProjectPlacesConfig)
     file_types: list[FileTypeConfig] = Field(
@@ -294,6 +313,14 @@ class ProjectConfig(BaseModel):
         ],
         description="The types of files that can be added to a project",
     )
+
+    @field_validator("sparta_id")
+    @classmethod
+    def validate_sparta_id(cls, v):
+        """Reject non-positive Sparta project IDs (they are legacy DB primary keys)."""
+        if v is not None and v < 1:
+            raise ValueError("sparta_id must be a positive integer (Sparta legacy DB primary key).")
+        return v
 
 
 class PeriodConfig(BaseModel):

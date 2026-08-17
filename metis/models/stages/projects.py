@@ -257,6 +257,7 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
             "places": merged_config.get("places", {}),
             "file_types": merged_config.get("file_types", []),
             "generated_document_types": merged_config.get("generated_document_types", []),
+            "sparta_id": merged_config.get("sparta_id"),
         }
 
 

@@ -3,7 +3,7 @@
 These tests cover the public API and output shape of the Excel generation layer.
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import polars as pl
 import pytest

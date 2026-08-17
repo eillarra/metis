@@ -49,6 +49,7 @@ interface Internship extends ApiObject {
   Track?: Track | null;
   Period?: Period;
   Discipline?: Discipline;
+  Project?: Project;
   ProjectPlace?: ProjectPlace;
   Place?: Place;
   EvaluationForm?: EvaluationForm;

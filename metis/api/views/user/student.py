@@ -9,6 +9,7 @@ from rest_framework.mixins import CreateModelMixin, ListModelMixin, UpdateModelM
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
+from metis.models.educations import Education
 from metis.models.places import Contact, Place
 from metis.models.rel.phone_numbers import PhoneNumber
 from metis.models.rel.signatures import Signature
@@ -108,12 +109,21 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
     serializer_class = PreplanningInternshipSerializer
 
     def get_queryset(self):
-        """Internships for the current user."""
-        return (
+        """Internships for the current user, optionally filtered by education.
+
+        :returns: Internships in PREPLANNING status for the current user. When the
+            ``education`` query parameter is provided, only internships for that
+            education are returned.
+        """
+        education_code = self.request.query_params.get("education")
+        qs = (
             Internship.objects.filter(student__user=self.request.user, status=Internship.PREPLANNING, is_approved=False)
             .select_related("project__education")
             .prefetch_related("project__periods")
         )
+        if education_code:
+            qs = qs.filter(project__education__code=education_code)
+        return qs
 
     def create(self, request, *args, **kwargs):
         """Create an internship place assignment with enhanced mentor/place selection."""
@@ -232,11 +242,11 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             # Check for required fields for new mentor and place
             for field in ["place_name", "place_address", "place_contact_name", "place_contact_email"]:
                 if field not in data:
-                    return Response({"error": f"Field '{field}' is required for new place and mentor."}, status=400)
+                    raise ValidationError(f"Field '{field}' is required for new place and mentor.")
 
             # Validate email is not empty
             if not place_contact_email or not place_contact_email.strip():
-                return Response({"error": "A valid email address is required for the mentor."}, status=400)
+                raise ValidationError("A valid email address is required for the mentor.")
 
             try:
                 # Check if the place already exists
@@ -261,7 +271,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                         created_by=request.user,
                     )
             except ValueError as e:
-                return Response({"error": str(e)}, status=400)
+                raise ValidationError(str(e)) from e
 
         # Create contact for the mentor
         contact, created = Contact.objects.get_or_create(
@@ -303,16 +313,26 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
 
     @action(detail=False, methods=["get"])
     def search_places(self, request):
-        """Search existing places for students to select from."""
+        """Search existing places for students to select from.
+
+        :returns: Places matching the query for the education given via the
+            ``education`` query parameter. When no education is provided, falls
+            back to the first internship's education (backward compatible).
+        """
         query = request.query_params.get("q", "")
         if not query or len(query) < 2:
             return Response({"results": []})
 
-        # Get education from first internship (all should belong to same education)
-        internship = self.get_queryset().first()
-        if not internship:
-            return Response({"results": []})
+        education_code = request.query_params.get("education")
+        if education_code:
+            education = Education.objects.get(code=education_code)
+        else:
+            # Backward compatible fallback: derive education from first internship
+            internship = self.get_queryset().first()
+            if not internship:
+                return Response({"results": []})
+            education = internship.project.education
 
-        results = search_places_for_student(query=query, education=internship.project.education, limit=10)
+        results = search_places_for_student(query=query, education=education, limit=10)
 
         return Response({"results": results})

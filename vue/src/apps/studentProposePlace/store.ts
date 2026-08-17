@@ -4,7 +4,7 @@ import { cloneDeep } from 'lodash-es';
 
 import { api } from '@/axios.ts';
 
-export const useStore = defineStore('placeOffice', () => {
+export const useStore = defineStore('studentProposePlace', () => {
   const education = ref<EducationTiny>();
   const internships = ref<Internship[]>([]);
 
@@ -22,7 +22,11 @@ export const useStore = defineStore('placeOffice', () => {
   }
 
   function fetchInternships() {
-    api.get('/user/student/preplanned-internships/').then((res) => {
+    const params: Record<string, string> = {};
+    if (education.value?.code) {
+      params.education = education.value.code;
+    }
+    api.get('/user/student/preplanned-internships/', { params }).then((res) => {
       internships.value = res.data;
     });
   }
