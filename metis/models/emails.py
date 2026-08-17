@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Literal, Optional
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import connection, models
 from django.utils import timezone
 from pydantic import BaseModel as PydanticBaseModel
 
@@ -248,3 +248,73 @@ class EmailLog(TagsMixin, models.Model):
                 except self.project.internships.model.DoesNotExist:
                     return None
         return None
+
+    @property
+    def is_resent(self) -> bool:
+        """Check if this email is a resend (has a `_resend.id:` tag)."""
+        return any(tag.startswith("_resend.id:") for tag in self.tags)
+
+    def get_original_email_id(self) -> int | None:
+        """Get the original email id from the `_resend.id:` tag, if present.
+
+        :returns: The original email id, or None if this is not a resend.
+        """
+        resend_tag = next((tag for tag in self.tags if tag.startswith("_resend.id:")), None)
+        if resend_tag:
+            try:
+                return int(resend_tag.split(":")[1])
+            except (ValueError, IndexError):
+                return None
+        return None
+
+    def has_queued_resend(self) -> bool:
+        """Check if a queued (unsent) resend of this email already exists.
+
+        Uses the efficient ``tags__contains`` JSONField lookup on backends that
+        support it (e.g. MySQL in production), and falls back to a Python-side
+        tag check on backends without JSON containment support (e.g. SQLite in
+        tests).
+
+        :returns: True if an EmailLog with sent_at=None and a `_resend.id:{self.id}` tag exists.
+        """
+        resend_tag = f"_resend.id:{self.id}"
+        queued = EmailLog.objects.filter(sent_at=None)
+
+        if connection.vendor != "sqlite":
+            return queued.filter(tags__contains=[resend_tag]).exists()
+
+        return any(resend_tag in (email.tags or []) for email in queued.only("tags"))
+
+    def resend(self) -> "EmailLog":
+        """Create a duplicate EmailLog scheduled for sending again.
+
+        The new log keeps the same fields as this one but clears sent_at
+        and adds a `_resend.id:{original_id}` tag for traceability.
+        The original `_type:` tag is preserved so the email type stays visible.
+
+        :returns: The newly created EmailLog.
+        :raises ValueError: If this email has not been sent yet.
+        :raises ValueError: If a queued resend of this email already exists.
+        """
+        if self.sent_at is None:
+            raise ValueError("Cannot resend an email that has not been sent yet.")
+
+        if self.has_queued_resend():
+            raise ValueError("A queued resend of this email already exists.")
+
+        tags = list(self.tags)
+        resend_tag = f"_resend.id:{self.id}"
+        if resend_tag not in tags:
+            tags.append(resend_tag)
+
+        return EmailLog.objects.create(
+            project=self.project,
+            from_email=self.from_email,
+            to=list(self.to),
+            bcc=list(self.bcc),
+            reply_to=list(self.reply_to),
+            subject=self.subject,
+            body=self.body,
+            sent_at=None,
+            tags=tags,
+        )

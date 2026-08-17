@@ -42,6 +42,18 @@
         <markdown-toast-viewer v-model="dummyBody" :source-text="email.body" class="q-px-md" />
       </div>
     </template>
+    <template #footer>
+      <dialog-footer v-if="email.sent_at">
+        <form-btn
+          :label="t('form.email.resend')"
+          :icon="iconResend"
+          color="ugent"
+          outline
+          unelevated
+          @click="confirmResend"
+        />
+      </dialog-footer>
+    </template>
   </full-dialog>
 </template>
 
@@ -51,19 +63,26 @@ import { useI18n } from 'vue-i18n';
 import { copyToClipboard } from 'quasar';
 
 import { api } from '@/axios.ts';
+import { confirm } from '@/dialog';
 import { notify } from '@/notify';
 import { formatDate } from '@/utils/dates';
 
+import DialogFooter from '@/components/DialogFooter.vue';
 import FullDialog from '@/components/FullDialog.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 import MarkdownToastViewer from '@/components/forms/MarkdownToastViewer.vue';
 
-import { iconCopy, iconEmail } from '@/icons';
+import { iconCopy, iconEmail, iconSend as iconResend } from '@/icons';
 
 const { t } = useI18n();
 
 const props = defineProps<{
   obj: Email;
   internships?: Internship[];
+}>();
+
+const emit = defineEmits<{
+  resent: [];
 }>();
 
 const dummyBody = ref<string>('');
@@ -112,6 +131,24 @@ function copyText(text: string) {
   copyToClipboard(text).then(() => {
     notify.info(t('copied_to_clipboard'));
   });
+}
+
+function doResend() {
+  api
+    .post(props.obj.self + 'resend/')
+    .then(() => {
+      notify.success(t('form.email.resent'));
+      emit('resent');
+    })
+    .catch((error: { response?: { status?: number } }) => {
+      if (error.response?.status === 409) {
+        notify.warning(t('form.email.resend_queued'));
+      }
+    });
+}
+
+function confirmResend() {
+  confirm(t('form.email.confirm_resend', { subject: email.value.subject }), doResend);
 }
 
 function fetchEmail() {

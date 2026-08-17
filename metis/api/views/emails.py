@@ -1,4 +1,5 @@
 import random
+from http import HTTPStatus as status
 
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
@@ -155,6 +156,34 @@ class ProjectEmailViewSet(ProjectNestedModelViewSet):
         self.queryset = self.queryset.defer(None)
         self.serializer_class = EmailSerializer
         return super().retrieve(request, *args, **kwargs)
+
+    @action(detail=True, methods=["post"])
+    def resend(self, request, *args, **kwargs):
+        """Resend a previously sent email by creating a duplicate EmailLog.
+
+        The new log is queued (sent_at=None) so the huey send_email task picks
+        it up on its next cycle. A `_resend.id:{original_id}` tag is added for
+        traceability while the original `_type:` tag is preserved.
+
+        :returns: The serialized newly created EmailLog with HTTP 201.
+        """
+        email = self.get_object()
+
+        if email.sent_at is None:
+            return Response(
+                {"detail": "Cannot resend an email that has not been sent yet."},
+                status=status.BAD_REQUEST,
+            )
+
+        if email.has_queued_resend():
+            return Response(
+                {"detail": "A queued resend of this email already exists."},
+                status=status.CONFLICT,
+            )
+
+        new_email = email.resend()
+        serializer = EmailSerializer(new_email, context={"request": request})
+        return Response(serializer.data, status=status.CREATED)
 
 
 class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):

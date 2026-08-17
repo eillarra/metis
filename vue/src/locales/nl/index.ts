@@ -151,6 +151,7 @@ export default {
     sent_at: 'Verstuurd op',
     send_at: 'Verzend op',
     sent_to: 'Verstuurd naar',
+    resend: 'Opnieuw versturen | Opnieuw versturen',
     description: 'Omschrijving | Omschrijvingen',
     visibility: 'Zichtbaarheid',
     visibility_options: {
@@ -248,6 +249,12 @@ export default {
         confirm_change_primary: 'Ben je zeker dat je {email} het primaire emailadres wil maken voor {name}?',
         changed_primary: 'Primaire emailadres gewijzigd',
       },
+    },
+    email: {
+      resend: 'Opnieuw versturen',
+      resent: 'E-mail opnieuw verstuurd',
+      confirm_resend: 'Ben je zeker dat je deze e-mail opnieuw wilt versturen ({subject})?',
+      resend_queued: 'Een herverzending van deze e-mail staat al in de wachtrij',
     },
     email_template: {
       save: 'E-mail sjabloon opslaan',

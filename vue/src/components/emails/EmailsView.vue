@@ -8,6 +8,7 @@
     :form-component="EmailDialog"
     open-dialog
     :in-dialog="inDialog"
+    @resent="$emit('resent', $event)"
   />
 </template>
 
@@ -27,6 +28,10 @@ const props = defineProps<{
   tags?: string[];
   inDialog?: boolean;
   loading?: boolean;
+}>();
+
+defineEmits<{
+  resent: [event?: unknown];
 }>();
 
 const queryColumns = ['sent_to', 'subject', 'type'];
@@ -61,6 +66,13 @@ const columns = [
     align: 'left',
     autoWidth: true,
   },
+  {
+    name: 'resend_badge',
+    field: 'resend',
+    label: t('field.resend'),
+    align: 'left',
+    autoWidth: true,
+  },
 ];
 
 const rows = computed(() => {
@@ -78,6 +90,8 @@ const rows = computed(() => {
         subject: email.subject,
         // if a tag starting with `_type:xxx` is present, use `xxx` as the type
         type: (email.tags || []).find((tag: string) => tag.startsWith('_type:'))?.split(':')[1] ?? null,
+        // if a `_resend.id:` tag is present, this email is a resend
+        resend: (email.tags || []).some((tag: string) => tag.startsWith('_resend.id:')) ? t('field.resend') : null,
       };
     });
 });

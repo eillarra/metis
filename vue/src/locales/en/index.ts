@@ -152,6 +152,7 @@ export default {
     sent_at: 'Sent at',
     send_at: 'Send at',
     sent_to: 'Sent to',
+    resend: 'Resend | Resends',
     description: 'Description | Descriptions',
     visibility: 'Visibility',
     visibility_options: {
@@ -249,6 +250,12 @@ export default {
         confirm_change_primary: 'Are you sure you want to make {email} the primary email address for {name}?',
         changed_primary: 'Primary email address changed',
       },
+    },
+    email: {
+      resend: 'Resend',
+      resent: 'Email resent',
+      confirm_resend: 'Are you sure you want to resend this email ({subject})?',
+      resend_queued: 'A resend of this email is already queued',
     },
     email_template: {
       save: 'Save email template',
