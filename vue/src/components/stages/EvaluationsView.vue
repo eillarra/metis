@@ -95,15 +95,19 @@
           </thead>
           <tbody>
             <tr v-for="item in section.items" :key="item.value">
-              <td>{{ item.label[l] }}</td>
+              <td>
+                {{ item.label[l] }}
+                <marked-div v-if="item.description" :text="item.description[l]" class="q-mt-none text-body2" />
+              </td>
               <td
                 v-for="evaluation in groupedEvaluations[etype] || []"
                 :key="evaluation.id"
-                class="text-center dense"
+                class="text-center dense q-gutter-sm"
                 :class="{ 'text-orange-8': !evaluation.is_approved }"
               >
                 <span
                   v-if="
+                    item.score_type == 'score' &&
                     evaluation.data.sections[section.code].scores[item.value] &&
                     evaluation.data.sections[section.code].scores[item.value][0]
                   "
@@ -119,12 +123,30 @@
                     class="q-ml-xs"
                   />
                 </span>
-                <span v-else>-</span>
+                <span
+                  v-else-if="item.score_type == 'yes_no' && evaluation.data.sections[section.code].scores[item.value]"
+                >
+                  <span v-if="evaluation.data.sections[section.code].scores[item.value][0] == 'yes'">{{
+                    $t('yes')
+                  }}</span>
+                  <span v-else>{{ $t('no') }}</span>
+                </span>
+                <span
+                  v-else-if="item.score_type == 'points' && evaluation.data.sections[section.code].scores[item.value]"
+                  >{{ evaluation.data.sections[section.code].scores[item.value][0] }}</span
+                >
+                <table-row-remark
+                  v-if="
+                    evaluation.data.sections[section.code].scores[item.value] &&
+                    evaluation.data.sections[section.code].scores[item.value][2]
+                  "
+                  :remark="evaluation.data.sections[section.code].scores[item.value][2] || ''"
+                />
               </td>
             </tr>
           </tbody>
-          <tfoot v-if="section.with_score">
-            <tr>
+          <tfoot v-if="section.with_score || section.with_remarks">
+            <tr v-if="section.with_score">
               <td class="bg-grey-1"><small>Deelscore</small></td>
               <td
                 v-for="evaluation in groupedEvaluations[etype] || []"
@@ -142,12 +164,14 @@
               <td :colspan="1 + evaluations.length" class="force-wrap bg-grey-3 text-body2">
                 <p class="q-my-sm">
                   <span v-for="evaluation in groupedEvaluations[etype] || []" :key="evaluation.id">
-                    <q-badge v-if="evaluation.intermediate === 0" outline color="dark">{{
-                      $t('evaluation_final')
-                    }}</q-badge>
-                    <q-badge v-else outline color="dark">#{{ evaluation.intermediate }}</q-badge>
-                    <span class="q-ml-sm">{{ evaluation.data.sections[section.code].remarks || '-' }}</span>
-                    <br />
+                    <q-badge v-if="evaluation.intermediate === 0" outline color="dark">
+                      {{ $t('remark', 9) }} (<span class="text-lowercase">{{ $t('evaluation_final') }}</span
+                      >)
+                    </q-badge>
+                    <q-badge v-else outline color="dark">
+                      <span>{{ $t('remark', 9) }} (#{{ evaluation.intermediate }})</span>
+                    </q-badge>
+                    <marked-div :text="evaluation.data.sections[section.code].remarks || ''" />
                   </span>
                 </p>
               </td>
@@ -210,6 +234,7 @@ import { formatDate } from '@/utils/dates';
 
 import BigMessage from '@/components/BigMessage.vue';
 import MarkedDiv from '@/components/MarkedDiv.vue';
+import TableRowRemark from '@/components/TableRowRemark.vue';
 
 import { iconDownload, iconDraft } from '@/icons';
 

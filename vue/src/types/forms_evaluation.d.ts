@@ -10,6 +10,12 @@ interface EvaluationPeriod {
   deadline: string;
 }
 
+interface EvaluationPointsConfig {
+  max: number;
+  min: number;
+  step: number;
+}
+
 interface EvaluationScore {
   value: str | null;
   label: Translation;
@@ -20,7 +26,10 @@ interface EvaluationScore {
 interface EvaluationItem {
   value: string;
   label: Translation;
+  description: Translation | null;
+  score_type: 'score' | 'yes_no' | 'points';
   score_help_texts: [string, Translation][];
+  score_config: object | EvaluationPointsConfig;
 }
 
 interface EvaluationSection {
@@ -56,7 +65,7 @@ interface EvaluationData {
     [key: string]: {
       score: string | null | undefined;
       scores: {
-        [key: string]: [string | null, string | null];
+        [key: string]: [string | number, null, string | null, string | null];
       };
       remarks?: string;
     };
