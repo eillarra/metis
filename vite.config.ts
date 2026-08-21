@@ -14,7 +14,7 @@ function findMainEntries(dir: string, entries: Record<string, string> = {}) {
       findMainEntries(fullPath, entries);
     } else if (file.name === 'main.ts') {
       // Generate a unique key based on the full path relative to ./vue/src/apps
-      const relPath = fullPath.replace(resolve(__dirname, './vue/src/apps') + '/', '');
+      const relPath = fullPath.replace(resolve(import.meta.dirname, './vue/src/apps') + '/', '');
       const pathParts = relPath.split('/');
       // Remove the 'main.ts' part from the end
       pathParts.pop();
@@ -26,7 +26,7 @@ function findMainEntries(dir: string, entries: Record<string, string> = {}) {
   return entries;
 }
 
-const appsToBuild = findMainEntries(resolve(__dirname, './vue/src/apps'));
+const appsToBuild = findMainEntries(resolve(import.meta.dirname, './vue/src/apps'));
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -35,11 +35,11 @@ export default defineConfig({
       template: { transformAssetUrls },
     }),
     quasar({
-      sassVariables: resolve(__dirname, './vue/src/assets/quasar-variables.scss'),
+      sassVariables: resolve(import.meta.dirname, './vue/src/assets/quasar-variables.scss'),
     }),
   ],
   root: resolve('./vue/src'),
-  cacheDir: resolve(__dirname, 'node_modules/.vite'),
+  cacheDir: resolve(import.meta.dirname, 'node_modules/.vite'),
   base: '/static/vite/',
   server: {
     host: 'localhost',
@@ -57,7 +57,7 @@ export default defineConfig({
   resolve: {
     extensions: ['.vue', '.ts', '.js', '.json'],
     alias: {
-      '@': resolve(__dirname, './vue/src'),
+      '@': resolve(import.meta.dirname, './vue/src'),
     },
   },
   build: {
@@ -97,7 +97,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
-      reportsDirectory: resolve(__dirname, '.coverage_ts'),
+      reportsDirectory: resolve(import.meta.dirname, '.coverage_ts'),
     },
   },
 });
