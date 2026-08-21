@@ -948,7 +948,7 @@ requires-dist = [
     { name = "gunicorn" },
     { name = "holidays" },
     { name = "huey" },
-    { name = "inertia-django" },
+    { name = "inertia-django", specifier = ">=2.0,<3.0" },
     { name = "markdown" },
     { name = "mysqlclient" },
     { name = "nh3" },
