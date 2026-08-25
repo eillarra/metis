@@ -188,6 +188,7 @@ export default {
     send_email_to: 'Mailen naar {email}',
     send_welcome_email: 'Welkomstmail versturen',
     email_sent: 'E-mail verstuurd',
+    email_sent_error: 'E-mail versturen is mislukt',
     add_to_place: 'Voeg toe aan stageplaats',
     add_to_project: 'Voeg toe aan project',
     pending_fields: 'Velden die nog ingevuld moeten worden',
@@ -353,6 +354,13 @@ export default {
       approve_msg_contact: 'Contacteer het stageplaats beheerder om deze stage goed te keuren',
       propose_place: 'Stageplaats voorstellen',
       error_proposing_place: 'Stageplaats voorstellen is mislukt',
+      no_place_admin:
+        'Er is geen beheerder (is_admin) voor deze stageplaats. Voeg eerst een beheerder toe voordat je de stage definitief maakt, anders kan geen aanvaardingsmail verstuurd worden.',
+      confirm_definitive:
+        'Ben je zeker dat je deze stage definitief wil maken? Er wordt een aanvaardingsmail verstuurd naar de stageplaats beheerder(s): {recipients}',
+      resend_place_email: 'Aanvaardingsmail opnieuw versturen',
+      confirm_resend_place_email:
+        'Ben je zeker dat je de aanvaardingsmail opnieuw wil versturen naar de stageplaats beheerder(s): {recipients}?',
       intermediate_evaluations: {
         label: 'Aantal tussentijdse evaluaties',
       },

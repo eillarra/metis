@@ -9,11 +9,12 @@ if TYPE_CHECKING:
     from metis.models.users import User
 
 
-def _get_recipient(internship: "Internship", to: str) -> "User":
-    """Get the recipients for the email.
+def _get_recipient(internship: "Internship", to: str) -> Optional["User"]:
+    """Get the recipient user for the email.
 
     :param internship: The internship to communicate about.
     :param to: "student" or "place", the recipient of the email.
+    :returns: The recipient user, or None when a place recipient is requested but the place has no admin.
     :raises ValueError: If the recipient is invalid.
     """
     if to not in ["student", "place"]:
@@ -22,7 +23,35 @@ def _get_recipient(internship: "Internship", to: str) -> "User":
     if to == "student":
         return internship.student.user  # type: ignore
 
-    return internship.place.admins.first().user  # type: ignore
+    admin = internship.place.admins.first() if internship.place else None
+    return admin.user if admin else None
+
+
+def get_place_recipient_emails(internship: "Internship") -> list[str]:
+    """Get the email addresses of the admin contacts of the internship's place.
+
+    :param internship: The internship to communicate about.
+    :returns: The list of admin user email addresses. Empty when the place has no admin.
+    """
+    if not internship.place:
+        return []
+
+    return [admin.user.email for admin in internship.place.admins.all()]
+
+
+def _require_place_recipient(internship: "Internship") -> "User":
+    """Resolve the place recipient, raising a clear error when none exists.
+
+    :param internship: The internship to communicate about.
+    :returns: The admin user receiving the email.
+    :raises ValueError: If the place has no admin contact.
+    """
+    user = _get_recipient(internship, "place")
+
+    if user is None:
+        raise ValueError("No place admin contact found for this internship's place.")
+
+    return user
 
 
 def _get_email_tags(template_code: str, internship_id: int, user_id: int, place: Optional["Place"] = None) -> list[str]:
@@ -111,7 +140,7 @@ def schedule_internship_approve_email(internship: "Internship") -> None:
     template_code = "internship.approve"
     template = get_template(education, template_code, language=place_language)
 
-    user = _get_recipient(internship, "place")
+    user = _require_place_recipient(internship)
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
     context = _internship_context(internship, user)
 
@@ -141,7 +170,7 @@ def schedule_internship_definitive_email(internship: "Internship") -> None:
     if not education.configuration["automatic_internship_approval"]:
         return
 
-    user = _get_recipient(internship, "place")
+    user = _require_place_recipient(internship)
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
     context = _internship_context(internship, user)
 

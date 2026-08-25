@@ -12,11 +12,14 @@
           ><span>Enkel definitieve en 'goedgekeurde' stages zullen zichtbaar zijn voor studenten.</span> Het wijzigen
           van de status naar definitief zal een aanvaardingsmail sturen naar de stageplaats beheerder(s).</q-item-label
         >
+        <q-item-label v-if="!hasAdmin" class="text-red">
+          {{ $t('form.internship.no_place_admin') }}
+        </q-item-label>
       </q-item-section>
       <q-item-section side center class="q-py-sm">
         <q-btn
-          :disable="!obj.project_place"
-          @click="updateStatus('definitive')"
+          :disable="!obj.project_place || !hasAdmin"
+          @click="updateStatus('definitive', t('form.internship.confirm_definitive', { recipients }))"
           outline
           color="ugent"
           label="Zet stage als 'definitief'"
@@ -45,6 +48,13 @@
           outline
           color="ugent"
           label="Herinnering sturen"
+        />
+        <q-btn
+          v-if="obj.is_approved"
+          @click="resendPlaceEmail"
+          outline
+          color="ugent"
+          :label="$t('form.internship.resend_place_email')"
         />
       </q-item-section>
     </q-item>
@@ -131,6 +141,7 @@ import { notify } from '@/notify';
 
 import { useStore } from '../../store.js';
 import FormBtn from '@/components/buttons/FormBtn.vue';
+import { getPlaceAdminRecipientsLabel, getPlaceEmailCode, hasPlaceAdmin } from './internshipActionsUtils';
 
 const emit = defineEmits(['delete:obj']);
 
@@ -152,6 +163,13 @@ const studentSeesNonApproved = computed<boolean>(
   () => education.value?.configuration.student_sees_non_approved_internships ?? false,
 );
 
+const hasAdmin = computed<boolean>(() => hasPlaceAdmin(obj.value.Place));
+
+const recipients = computed<string>(() => {
+  const label = getPlaceAdminRecipientsLabel(obj.value.Place);
+  return label || t('form.internship.no_place_admin');
+});
+
 function setStatus(status: string) {
   obj.value.status = status;
 
@@ -166,10 +184,10 @@ function setStatus(status: string) {
   save().then(() => {
     if (status == 'definitive') {
       if (education.value?.configuration.automatic_internship_approval && obj.value.is_approved) {
-        sendEmail('internship.definitive');
+        sendEmail(getPlaceEmailCode(education.value?.configuration));
         sendEmail('internship.approved');
       } else if (!education.value?.configuration.automatic_internship_approval && !obj.value.is_approved) {
-        sendEmail('internship.approve');
+        sendEmail(getPlaceEmailCode(education.value?.configuration));
       }
 
       if (studentSeesNonApproved.value && !obj.value.is_approved) {
@@ -207,8 +225,20 @@ function save() {
 }
 
 function sendEmail(code: string) {
-  return api.post(`${obj.value.self}send_email/`, { code: code }).then(() => {
-    notify.success(t('form.email_sent'));
+  return api
+    .post(`${obj.value.self}send_email/`, { code: code })
+    .then(() => {
+      notify.success(t('form.email_sent'));
+    })
+    .catch(() => {
+      notify.error(t('form.email_sent_error'));
+    });
+}
+
+function resendPlaceEmail() {
+  const recipients = getPlaceAdminRecipientsLabel(obj.value.Place);
+  confirm(t('form.internship.confirm_resend_place_email', { recipients }), () => {
+    sendEmail(getPlaceEmailCode(education.value?.configuration));
   });
 }
 

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from metis.models import Education, Internship, Mentor, Project, Signature, Supervisor, User
 from metis.services.mailer.internships import (
+    get_place_recipient_emails,
     schedule_internship_approve_email,
     schedule_internship_approved_email,
     schedule_internship_definitive_email,
@@ -148,7 +149,17 @@ class InternshipViewSet(ProjectNestedModelViewSet):
         except KeyError as exc:
             raise ValidationError({"code": "Invalid email code."}) from exc
 
-        schedule_email(internship)
+        # Place-directed emails require an admin contact on the place.
+        if email_code in ("internship.approve", "internship.definitive") and not get_place_recipient_emails(internship):
+            return Response(
+                {"detail": "No place admin contact found for this internship's place."},
+                status=status.BAD_REQUEST,
+            )
+
+        try:
+            schedule_email(internship)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.BAD_REQUEST)
 
         return Response(status=status.NO_CONTENT)
 

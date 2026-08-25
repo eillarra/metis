@@ -189,6 +189,7 @@ export default {
     send_email_to: 'Mail to {email}',
     send_welcome_email: 'Send welcome email',
     email_sent: 'Email sent',
+    email_sent_error: 'Failed to send email',
     add_to_place: 'Add to place',
     add_to_project: 'Add to project',
     pending_fields: 'Pending fields',
@@ -353,6 +354,13 @@ export default {
       approve_msg_contact: 'Contact the internship coordinator to approve this internship',
       propose_place: 'Propose internship place',
       error_proposing_place: 'Could not propose internship place',
+      no_place_admin:
+        'This internship place has no admin (is_admin) contact. Add a place admin before making the internship definitive, otherwise no acceptance email can be sent.',
+      confirm_definitive:
+        'Are you sure you want to make this internship definitive? An acceptance email will be sent to the place admin(s): {recipients}',
+      resend_place_email: 'Resend acceptance email',
+      confirm_resend_place_email:
+        'Are you sure you want to resend the acceptance email to the place admin(s): {recipients}?',
       intermediate_evaluations: {
         label: 'Number of intermediate evaluations',
       },

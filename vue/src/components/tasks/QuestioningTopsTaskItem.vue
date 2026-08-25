@@ -333,8 +333,7 @@ watch(
   (value) => {
     responses.value = value;
     response.value = value.find((response) => response.questioning === props.questioning.id) as
-      | TopsFormResponse
-      | undefined;
+      TopsFormResponse | undefined;
   },
 );
 
