@@ -1,5 +1,5 @@
 import logging
-from email.utils import parseaddr
+from email.utils import formataddr, parseaddr
 from typing import TYPE_CHECKING, Optional
 
 from django.utils import translation
@@ -34,10 +34,11 @@ def format_address(user: "User") -> str:
     """Format a user's email as an RFC 5322 address with a display name.
 
     :param user: The user to format the address for.
-    :returns: ``"Name <email>"`` when the user has a non-empty name, otherwise the bare email.
+    :returns: ``"Name <email>"`` (quoted as needed) when the user has a non-empty name,
+        otherwise the bare email.
     """
     name = (user.name or "").strip()
-    return f"{name} <{user.email}>" if name else user.email
+    return formataddr((name, user.email)) if name else user.email
 
 
 def _bare_address(address: str) -> str:

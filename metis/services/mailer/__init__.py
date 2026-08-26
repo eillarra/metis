@@ -1,5 +1,6 @@
 from .base import (
     clean_shared_email,
+    format_address,
     get_template,
     render_context,
     schedule_email,
@@ -9,6 +10,7 @@ from .base import (
 
 __all__ = [
     "clean_shared_email",
+    "format_address",
     "get_template",
     "render_context",
     "schedule_email",

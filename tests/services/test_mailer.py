@@ -1,7 +1,8 @@
 import pytest
+from django.core.mail.backends.smtp import EmailBackend
 
 from metis.models import EmailLog
-from metis.services.mailer import clean_shared_email, schedule_email
+from metis.services.mailer import clean_shared_email, format_address, schedule_email
 
 
 @pytest.mark.parametrize(
@@ -63,3 +64,22 @@ def test_schedule_email_dedupes_within_cc(db):
     log = EmailLog.objects.get(subject="dedupe within cc")
 
     assert log.cc == ["mentor@example.com"]
+
+
+@pytest.mark.unit
+def test_format_address_quotes_display_name_with_period():
+    """A display name containing a period must be quoted (RFC 5322 dot-atom rules)."""
+    user = type("FakeUser", (), {"name": "Dr. Annick Vermeersch", "email": "annick@example.com"})()
+
+    assert format_address(user) == '"Dr. Annick Vermeersch" <annick@example.com>'
+
+
+@pytest.mark.unit
+def test_format_address_with_period_survives_smtp_prep_address():
+    """Regression for METIS-BACKEND-84: an unquoted period in the display name made
+    Django's SMTP backend raise ``ValueError: ... period in 'phrase'`` in ``prep_address``.
+    """
+    user = type("FakeUser", (), {"name": "Dr. Annick Vermeersch", "email": "annick@example.com"})()
+
+    # prep_address doesn't use `self`, so it can be called unbound without a live SMTP connection.
+    EmailBackend.prep_address(None, format_address(user))
