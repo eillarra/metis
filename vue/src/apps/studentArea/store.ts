@@ -28,11 +28,13 @@ export const useStore = defineStore('studentArea', () => {
   });
 
   const textsToSign = computed<TextEntry[]>(() => {
-    return (
-      education.value?.configuration.project_text_types
-        .filter((textType) => textType.signature_required)
-        .map((textType) => projectTexts.value.find((pText) => pText.code === textType.code) as TextEntry) ?? []
-    );
+    const configuredTypes = education.value?.configuration.project_text_types ?? [];
+    return configuredTypes
+      .filter((textType) => textType.signature_required)
+      .flatMap((textType) => {
+        const text = projectTexts.value.find((pText) => pText.code === textType.code);
+        return text ? [text] : [];
+      });
   });
 
   const allSigned = computed<boolean | undefined>(() => {
