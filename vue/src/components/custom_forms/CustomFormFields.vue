@@ -81,12 +81,7 @@
                 (mutable[field.code] as (number | string)[]).includes(field.other_option)
               "
               v-model="(mutable as any)[`${field.code}__${field.other_option}`]"
-              :label="
-                field.other_label ||
-                ((field.options as TranslatedFieldOption[]).find(
-                  (option: TranslatedFieldOption) => option.value === field.other_option,
-                )?.label as string)
-              "
+              :label="getOtherOptionLabel(field as ChoiceField)"
               type="text"
               filled
               dense
@@ -241,6 +236,15 @@ const displayLang = computed(() => props.lang || locale.value);
 // Translation helpers
 function getTextValue(translation: Translation): string {
   return utilsGetTextValue(translation, displayLang.value);
+}
+
+// Label for the "other" free-text input of an option_group: prefer the explicit
+// other_label, fall back to the matched option's label (string or Translation).
+function getOtherOptionLabel(field: ChoiceField): string {
+  if (field.other_label) return getTextValue(field.other_label);
+  const option = field.options.find((o) => o.value === field.other_option);
+  if (!option) return '';
+  return typeof option.label === 'string' ? option.label : getTextValue(option.label);
 }
 
 // Time validation for regular fields
