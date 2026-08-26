@@ -1,3 +1,4 @@
+from django.db.utils import IntegrityError
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.decorators import action
@@ -60,26 +61,55 @@ class EducationNestedModelViewSet(BaseModelViewSet):
         return self._education
 
     def perform_create(self, serializer) -> None:
-        """Create model instance."""
+        """Create model instance.
+
+        :raises ValidationError: If a uniqueness constraint is violated at insert time
+            (race window between :meth:`validate` and the INSERT).
+        """
         self.validate(serializer)
-        serializer.save(education=self.get_education(), created_by=self.request.user)
+        try:
+            serializer.save(education=self.get_education(), created_by=self.request.user)
+        except IntegrityError as exc:
+            raise ValidationError(str(exc)) from exc
 
     def perform_update(self, serializer) -> None:
-        """Update model instance."""
+        """Update model instance.
+
+        :raises ValidationError: If a uniqueness constraint is violated at update time.
+        """
         self.validate(serializer)
-        serializer.save(education=self.get_education(), updated_by=self.request.user)
+        try:
+            serializer.save(education=self.get_education(), updated_by=self.request.user)
+        except IntegrityError as exc:
+            raise ValidationError(str(exc)) from exc
 
     def validate(self, serializer) -> None:
-        """Validate model instance."""
+        """Validate model instance, including uniqueness constraints.
+
+        Builds a transient model instance from serializer data and runs both
+        :meth:`~django.db.models.Model.clean` (model-level cross-field validation)
+        and :meth:`~django.db.models.Model.validate_unique` (DB-backed uniqueness
+        checks). For updates the existing primary key is carried over so that
+        :meth:`validate_unique` excludes the row being updated from its lookup.
+        """
         try:
             Model = serializer.Meta.model
 
             if serializer.instance:
                 instance_data = self._get_instance_data_for_validation(serializer, exclude_fields=["education"])
                 instance_data.update(serializer.validated_data)
-                Model(education=self.get_education(), **instance_data).clean()
+                instance = Model(education=self.get_education(), **instance_data)
+                # Mark as a persisted row so validate_unique skips the
+                # primary-key self-collision check and excludes self from
+                # unique_together lookups (Django only does so when
+                # ``_state.adding`` is False).
+                instance.pk = serializer.instance.pk
+                instance._state.adding = False
             else:
-                Model(education=self.get_education(), **serializer.validated_data).clean()
+                instance = Model(education=self.get_education(), **serializer.validated_data)
+
+            instance.clean()
+            instance.validate_unique()
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
 

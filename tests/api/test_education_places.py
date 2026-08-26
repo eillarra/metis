@@ -252,3 +252,30 @@ class TestForOfficeMember(TestForPlaceAdmin):
         response = api_client.delete(url)
         assert response.status_code == status.FORBIDDEN
         assert project.places.filter(id=place.id).count() == 1
+
+    def test_create_place_with_duplicate_code_returns_400(self, api_client, t_education, t_place):
+        """Regression for METIS-BACKEND-6P.
+
+        A second place reusing an existing ``(education, code)`` pair must be
+        rejected with 400 BAD_REQUEST, not leak an unhandled IntegrityError as 500.
+        """
+        url = reverse("v1:education-place-list", args=[t_education.id])
+        data = self._get_place_create_data(t_education)
+        data["code"] = t_place.code
+        response = api_client.post(url, data)
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_update_place_with_duplicate_code_returns_400(self, api_client, t_education, t_place):
+        """Updating a place to clash with another place's code returns 400."""
+        other = PlaceFactory(education=t_education)
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        data = self._get_place_update_data(t_education) | {"code": other.code}
+        response = api_client.put(url, data)
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_update_place_keeps_own_code(self, api_client, t_education, t_place):
+        """Patching a place without changing its code must not trip uniqueness."""
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"name": "Renamed place"})
+        assert response.status_code == status.OK
+        assert response.data["name"] == "Renamed place"
