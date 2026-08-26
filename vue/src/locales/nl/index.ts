@@ -55,6 +55,7 @@ export default {
     pdf: 'Als PDF downloaden',
   },
   draft: 'Concept | Concepten',
+  send_emails: 'E-mails versturen',
   email_plan: 'E-mailplan | E-mailplannen',
   email_template: 'E-mail sjabloon | E-mail sjablonen',
   evaluation: 'Evaluatie | Evaluaties',

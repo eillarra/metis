@@ -11,6 +11,7 @@ import {
   symSharpBubble,
   symSharpCalendarMonth,
   symSharpCall,
+  symSharpCampaign,
   symSharpCancel,
   symSharpChatBubble,
   symSharpCheck,
@@ -151,6 +152,7 @@ export const iconRadioUnchecked = symSharpRadioButtonUnchecked;
 export const iconRobot = symSharpSmartToy;
 export const iconSearch = symSharpSearch;
 export const iconSend = symSharpSend;
+export const iconSendEmails = symSharpCampaign;
 export const iconSettings = symSharpSettings;
 export const iconShared = symSharpNoEncryption;
 export const iconSharedUrl = symSharpBubble;

@@ -56,6 +56,7 @@ export default {
     pdf: 'Download as PDF',
   },
   draft: 'Draft | Drafts',
+  send_emails: 'Send e-mails',
   email_plan: 'Email plan | Email plans',
   email_template: 'Email template | Email templates',
   evaluation: 'Evaluation | Evaluations',
