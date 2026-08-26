@@ -223,6 +223,7 @@ class EmailLog(TagsMixin, models.Model):
     )
     from_email = models.CharField(max_length=255)
     to = models.JSONField(default=list)
+    cc = models.JSONField(default=list)
     bcc = models.JSONField(default=list)
     reply_to = models.JSONField(default=list)
     subject = models.TextField()
@@ -311,6 +312,7 @@ class EmailLog(TagsMixin, models.Model):
             project=self.project,
             from_email=self.from_email,
             to=list(self.to),
+            cc=list(self.cc),
             bcc=list(self.bcc),
             reply_to=list(self.reply_to),
             subject=self.subject,

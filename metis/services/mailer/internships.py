@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Optional
 
-from .base import get_template, schedule_template_email
+from .base import format_address, get_template, schedule_template_email
 
 
 if TYPE_CHECKING:
@@ -39,19 +39,26 @@ def get_place_recipient_emails(internship: "Internship") -> list[str]:
     return [admin.user.email for admin in internship.place.admins.all()]
 
 
-def _require_place_recipient(internship: "Internship") -> "User":
-    """Resolve the place recipient, raising a clear error when none exists.
+def _get_place_admin_users(internship: "Internship") -> list["User"]:
+    """Get all admin users for the internship's place.
 
     :param internship: The internship to communicate about.
-    :returns: The admin user receiving the email.
-    :raises ValueError: If the place has no admin contact.
+    :returns: List of admin users for the place. Empty when the place has no admin contacts or no place.
     """
-    user = _get_recipient(internship, "place")
+    if not internship.place:
+        return []
 
-    if user is None:
-        raise ValueError("No place admin contact found for this internship's place.")
+    return [admin.user for admin in internship.place.admins.all()]
 
-    return user
+
+def _get_internship_mentor_users_excluding(internship: "Internship", exclude_emails: set[str]) -> list["User"]:
+    """Get mentor users for the internship, excluding any whose email is in ``exclude_emails``.
+
+    :param internship: The internship to communicate about.
+    :param exclude_emails: Bare email addresses already receiving the email via another field (e.g. as ``to``).
+    :returns: Mentor users not in ``exclude_emails``. Empty when the internship has no mentors.
+    """
+    return [mentor.user for mentor in internship.mentors.all() if mentor.user.email not in exclude_emails]
 
 
 def _get_email_tags(template_code: str, internship_id: int, user_id: int, place: Optional["Place"] = None) -> list[str]:
@@ -140,15 +147,29 @@ def schedule_internship_approve_email(internship: "Internship") -> None:
     template_code = "internship.approve"
     template = get_template(education, template_code, language=place_language)
 
-    user = _require_place_recipient(internship)
-    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
-    context = _internship_context(internship, user)
+    users = _get_place_admin_users(internship)
+    if not users:
+        raise ValueError("No place admin contact found for this internship's place.")
+
+    admin_emails = {user.email for user in users}
+    mentors = _get_internship_mentor_users_excluding(internship, exclude_emails=admin_emails)
+
+    tags = _get_email_tags(template_code, internship.pk, users[0].pk, internship.place)
+    for user in users[1:]:
+        tag = f"user.id:{user.pk}"
+        if tag not in tags:
+            tags.append(tag)
+    for mentor in mentors:
+        tag = f"user.id:{mentor.pk}"
+        if tag not in tags:
+            tags.append(tag)
+    context = _internship_context(internship, users[0])
 
     schedule_template_email(
         template=template,
-        to=[user.email],
+        to=[format_address(user) for user in users],
+        cc=[format_address(mentor) for mentor in mentors],
         context=context,
-        log_user=user,
         log_project=internship.project,
         tags=tags,
     )
@@ -170,15 +191,29 @@ def schedule_internship_definitive_email(internship: "Internship") -> None:
     if not education.configuration["automatic_internship_approval"]:
         return
 
-    user = _require_place_recipient(internship)
-    tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place)
-    context = _internship_context(internship, user)
+    users = _get_place_admin_users(internship)
+    if not users:
+        raise ValueError("No place admin contact found for this internship's place.")
+
+    admin_emails = {user.email for user in users}
+    mentors = _get_internship_mentor_users_excluding(internship, exclude_emails=admin_emails)
+
+    tags = _get_email_tags(template_code, internship.pk, users[0].pk, internship.place)
+    for user in users[1:]:
+        tag = f"user.id:{user.pk}"
+        if tag not in tags:
+            tags.append(tag)
+    for mentor in mentors:
+        tag = f"user.id:{mentor.pk}"
+        if tag not in tags:
+            tags.append(tag)
+    context = _internship_context(internship, users[0])
 
     schedule_template_email(
         template=template,
-        to=[user.email],
+        to=[format_address(user) for user in users],
+        cc=[format_address(mentor) for mentor in mentors],
         context=context,
-        log_user=user,
         log_project=internship.project,
         tags=tags,
     )

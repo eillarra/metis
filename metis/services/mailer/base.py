@@ -1,4 +1,5 @@
 import logging
+from email.utils import parseaddr
 from typing import TYPE_CHECKING, Optional
 
 from django.utils import translation
@@ -27,6 +28,52 @@ def clean_shared_email(fake_email: str) -> str:
         return fake_email
 
     return fake_email.split("++")[0] + "@" + fake_email.split("@")[1]
+
+
+def format_address(user: "User") -> str:
+    """Format a user's email as an RFC 5322 address with a display name.
+
+    :param user: The user to format the address for.
+    :returns: ``"Name <email>"`` when the user has a non-empty name, otherwise the bare email.
+    """
+    name = (user.name or "").strip()
+    return f"{name} <{user.email}>" if name else user.email
+
+
+def _bare_address(address: str) -> str:
+    """Return the bare email address from a possibly display-name-formatted string.
+
+    :param address: an email address, optionally formatted as ``"Name <email>"``.
+    :returns: the bare email address, or the input when it cannot be parsed.
+    """
+    parsed = parseaddr(address)[1]
+    return parsed or address
+
+
+def _dedupe_addresses(to: list[str], bcc: list[str], cc: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """Deduplicate ``to``, ``bcc`` and ``cc`` on the bare email address.
+
+    ``to`` wins: an address already present in ``to`` is dropped from ``bcc`` and ``cc``.
+    Within each list the first occurrence is kept (preserving order) and later duplicates are dropped.
+
+    :param to: primary recipients.
+    :param bcc: blind-carbon-copy recipients.
+    :param cc: carbon-copy recipients.
+    :returns: a tuple of deduplicated ``(to, bcc, cc)`` lists.
+    """
+    seen: set[str] = set()
+
+    def _keep(addresses: list[str]) -> list[str]:
+        kept: list[str] = []
+        for address in addresses:
+            bare = _bare_address(address)
+            if bare in seen:
+                continue
+            seen.add(bare)
+            kept.append(address)
+        return kept
+
+    return _keep(to), _keep(bcc), _keep(cc)
 
 
 def get_template(education: "Education", code: str, language: str = "nl") -> "EmailTemplate":
@@ -61,6 +108,7 @@ def schedule_email(
     subject: str,
     text_content: str,
     bcc: list[str] | None = None,
+    cc: list[str] | None = None,
     reply_to: list[str] | None = None,
     log_user: Optional["User"] = None,
     log_project: Optional["Project"] = None,
@@ -71,9 +119,10 @@ def schedule_email(
     :param from_email: The email address to send the email from.
     :param to: The email addresses to send the email to.
     :param subject: The subject of the email.
-    :param text_content: The text content of the email.
-    :param bcc: The email addresses to send the email bcc to.
-    :param reply_to: The email addresses to set as reply-to.
+    :param text_content: text content of the email.
+    :param bcc: email addresses to send email bcc to.
+    :param cc: email addresses to send email cc to.
+    :param reply_to: email addresses to set reply-to.
     :param log_user: The user to log the email for.
     :param log_project: The project to log the email for.
     :param tags: The tags to log the email with.
@@ -87,16 +136,20 @@ def schedule_email(
 
     # Clean shared emails
     to = [clean_shared_email(email) for email in to]
+    cc = [clean_shared_email(email) for email in (cc or [])]
+    bcc = [clean_shared_email(email) for email in (bcc or [])]
 
-    # Remove duplicate entries
-    unique_to = list(set(to))
-    unique_bcc = list(set(bcc or []))
+    # Remove duplicate entries, comparing on the bare email address so that
+    # "Name <a@b.com>" and "a@b.com" collapse, and a recipient in ``to`` is
+    # never also sent a copy via ``cc`` or ``bcc``.
+    unique_to, unique_bcc, unique_cc = _dedupe_addresses(to, bcc, cc)
     unique_tags = list(set(tags))
 
     EmailLog.objects.create(
         from_email=from_email,
         to=unique_to,
         bcc=unique_bcc,
+        cc=unique_cc,
         reply_to=reply_to or [],
         subject=subject,
         body=text_content,
@@ -110,6 +163,7 @@ def schedule_template_email(
     template: "EmailTemplate",
     to: list[str],
     bcc: list[str] | None = None,
+    cc: list[str] | None = None,
     reply_to: list[str] | None = None,
     context: dict | None = None,
     log_user: Optional["User"] = None,
@@ -119,10 +173,11 @@ def schedule_template_email(
     """Schedule an email based on a template.
 
     :param template: The email template to use.
-    :param to: The email addresses to send the email to.
-    :param bcc: The email addresses to send the email bcc to.
-    :param reply_to: The email addresses to set as reply-to.
-    :param context: The context to render the email with.
+    :param to: email addresses to send email to.
+    :param bcc: email addresses to send email bcc to.
+    :param cc: email addresses to send email cc to.
+    :param reply_to: email addresses to set reply-to.
+    :param context: context to render the email with.
     :param log_user: The user to log the email for.
     :param log_project: The project to log the email for.
     :param tags: The tags to log the email with.
@@ -158,6 +213,7 @@ def schedule_template_email(
             subject=subject,
             text_content=text_content,
             bcc=template.bcc + (bcc or []),
+            cc=cc,
             reply_to=reply_to,
             log_user=log_user,
             log_project=log_project,

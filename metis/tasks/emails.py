@@ -60,6 +60,7 @@ def send_email() -> None:
                 email.body,
                 from_email=email.from_email,
                 to=email.to,
+                cc=email.cc,
                 bcc=email.bcc,
                 reply_to=email.reply_to,
             )
