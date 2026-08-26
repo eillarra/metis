@@ -24,7 +24,6 @@ function makeContact(over: Partial<Contact> = {}): Contact {
       last_login: null,
     },
     is_admin: true,
-    is_staff: false,
     is_mentor: false,
     remark_count: 0,
     place: 1,

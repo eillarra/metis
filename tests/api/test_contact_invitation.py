@@ -71,7 +71,6 @@ class TestForOfficeMember(TestForAuthenticated):
             "emails": ["contact@uzgent.be"],
             "data": {
                 "is_mentor": False,
-                "is_staff": False,
             },
         }
 
@@ -84,7 +83,6 @@ class TestForOfficeMember(TestForAuthenticated):
                 "emails": ["contact@uzgent"],
                 "data": {
                     "is_mentor": False,
-                    "is_staff": False,
                 },
             },
             {
@@ -92,7 +90,6 @@ class TestForOfficeMember(TestForAuthenticated):
                 "emails": ["contact@uzgent.be; anotheremail@uzgent.be"],
                 "data": {
                     "is_mentor": False,
-                    "is_staff": False,
                 },
             },
         ],

@@ -60,10 +60,6 @@ const contactsExcelPath = computed(() => {
 
 const profileOptions = [
   {
-    label: t('staff'),
-    value: 'staff',
-  },
-  {
     label: t('mentor'),
     value: 'mentor',
   },
@@ -76,9 +72,8 @@ const profileOptions = [
 const filteredContacts = computed<Contact[]>(() => {
   return contacts.value.filter((obj) =>
     selectedProfile.value
-      ? (selectedProfile.value == 'staff' && obj.is_staff) ||
-        (selectedProfile.value == 'mentor' && obj.is_mentor) ||
-        (selectedProfile.value == 'contact_only' && !obj.is_staff && !obj.is_mentor)
+      ? (selectedProfile.value == 'mentor' && obj.is_mentor) ||
+        (selectedProfile.value == 'contact_only' && !obj.is_admin && !obj.is_mentor)
       : true,
   );
 });

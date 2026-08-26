@@ -103,7 +103,6 @@ interface Contact extends ApiObject {
   rel_remarks: ApiEndpoint;
   user: UserLastLogin;
   is_admin: boolean;
-  is_staff: boolean;
   is_mentor: boolean;
   remark_count: number;
   place: number;

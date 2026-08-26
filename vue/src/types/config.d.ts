@@ -77,7 +77,6 @@ interface EducationConfig {
   allow_different_blocks_per_user_in_project: boolean;
   automatic_internship_approval: boolean;
   project_text_types: ProjectTextEntryType[];
-  place_contact_is_staff: boolean;
   send_welcome_email: boolean;
   has_certificate: boolean;
   generated_document_types?: GeneratedDocumentTypeConfig[];

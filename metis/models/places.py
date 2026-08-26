@@ -167,15 +167,14 @@ def find_place_by_name(name: str, education: "Education") -> Place | None:
 class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
     """Contact information for a place.
 
-    Contacts can have administrative rights for a place for a education (`is_staff`).
+    Contacts can have administrative rights for a place for an education (`is_admin`).
     Contacts can also be designed as mentors. These mentors can be then assigned to specific internships.
-    Contacts that are no staff or mentor have limited read-only access to the place information.
+    Contacts that are no admin or mentor have limited read-only access to the place information.
     """
 
     place = models.ForeignKey("metis.Place", related_name="contacts", on_delete=models.CASCADE)
     user = models.ForeignKey("metis.User", related_name="contact_set", on_delete=models.CASCADE)
     is_admin = models.BooleanField(default=False)
-    is_staff = models.BooleanField(default=False)
     is_mentor = models.BooleanField(default=True)
 
     class Meta:  # noqa: D106
@@ -184,12 +183,6 @@ class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
 
     def __str__(self) -> str:
         return f"{self.user} ({self.place.code})"
-
-    def save(self, *args, **kwargs) -> None:
-        """Set `is_staff` if `is_admin` is True."""
-        if self.is_admin:
-            self.is_staff = True
-        super().save(*args, **kwargs)
 
     def can_be_managed_by(self, user) -> bool:
         """Check if the user can manage this contact."""

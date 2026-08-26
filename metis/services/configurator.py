@@ -231,10 +231,6 @@ class EducationConfig(BaseModel):
         description="Generated PDF documents supported by this education (e.g. affiche, infofiche_student, logboek)",
     )
 
-    place_contact_is_staff: bool = Field(  # TODO: this should be replaced by another solution
-        default=False,
-        description="Whether staff level contacts are allowed, or just a simple contact > mentor > admin hierarchy",
-    )
     allow_preplanning_without_place: bool = Field(
         default=False,
         description=("Whether the education allows creating preplanning internships without a place."),

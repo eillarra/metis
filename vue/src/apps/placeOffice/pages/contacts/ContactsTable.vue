@@ -60,7 +60,6 @@ const rows = computed(() => {
     _self: obj,
     name: obj.user.name,
     is_mentor: obj.is_mentor,
-    is_staff: obj.is_staff,
     is_admin: obj.is_admin,
     email: obj.user.email,
     last_login: obj.user.last_login ? formatDate(obj.user.last_login) : '-',

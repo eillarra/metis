@@ -7,12 +7,6 @@
           <div class="q-gutter-sm q-mt-sm">
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
-              <q-checkbox
-                v-if="education?.configuration.place_contact_is_staff"
-                v-model="formData.is_staff"
-                :label="t('staff')"
-                class="col-6 col-md-3"
-              />
               <q-checkbox v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
             </div>
             <readonly-field v-if="parent" :label="$t('place')" :value="parent.name" />
@@ -59,12 +53,6 @@
           <div class="q-gutter-sm q-mt-sm">
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
-              <q-checkbox
-                v-if="education?.configuration.place_contact_is_staff"
-                v-model="formData.is_staff"
-                :label="t('staff')"
-                class="col-6 col-md-3"
-              />
               <q-checkbox v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
             </div>
             <readonly-field v-if="parent" :label="$t('place')" :value="parent.name" />
@@ -133,7 +121,6 @@ const formData = ref({
   name: null as string | null,
   email: null as string | null,
   is_mentor: false,
-  is_staff: false,
   is_admin: false,
 });
 
@@ -170,7 +157,6 @@ function addContact() {
     place_id: selectedPlace.value.id,
     user_id: formData.value.user.id,
     is_mentor: formData.value.is_mentor,
-    is_staff: formData.value.is_staff,
     is_admin: formData.value.is_admin,
   };
 
@@ -204,7 +190,6 @@ function createContact() {
         project_id: project.value?.id || null,
         data: {
           is_mentor: formData.value.is_mentor,
-          is_staff: formData.value.is_staff,
           is_admin: formData.value.is_admin,
         },
       };

@@ -17,12 +17,6 @@
             <readonly-field v-if="obj.Place" :label="$t('place')" :value="obj.Place?.name" />
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-model="obj.is_mentor" :label="t('mentor')" class="col-6 col-md-2" />
-              <q-checkbox
-                v-if="education?.configuration.place_contact_is_staff"
-                v-model="obj.is_staff"
-                :label="t('staff')"
-                class="col-6 col-md-2"
-              />
               <q-checkbox v-model="obj.is_admin" :label="t('admin')" class="col-6 col-md-2" />
             </div>
             <div class="q-mt-md">
@@ -140,7 +134,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStore();
-const { education, project } = storeToRefs(store);
+const { project } = storeToRefs(store);
 
 const tab = ref<string>('info');
 const obj = ref<Contact>(props.obj);

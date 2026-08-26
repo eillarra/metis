@@ -25,7 +25,7 @@ import ContactForm from './ContactForm.vue';
 
 const { t } = useI18n();
 const store = useStore();
-const { education, isLoading } = storeToRefs(store);
+const { isLoading } = storeToRefs(store);
 
 const props = defineProps<{
   contacts: Contact[];
@@ -58,12 +58,6 @@ const allColumns = [
     align: 'center',
   },
   {
-    name: 'is_staff',
-    field: 'is_staff',
-    label: t('staff'),
-    align: 'center',
-  },
-  {
     name: 'is_admin',
     field: 'is_admin',
     label: t('admin'),
@@ -85,21 +79,13 @@ const allColumns = [
   },
 ];
 
-const columnsWithoutStaff = [...allColumns.slice(0, 3), ...allColumns.slice(4, 7)];
-
-const columns = computed(() => {
-  if (education.value?.configuration.place_contact_is_staff === false) {
-    return columnsWithoutStaff;
-  }
-  return allColumns;
-});
+const columns = allColumns;
 
 const rows = computed(() => {
   return props.contacts.map((obj) => ({
     _self: obj,
     name: obj.user.name,
     is_mentor: obj.is_mentor,
-    is_staff: obj.is_staff,
     is_admin: obj.is_admin,
     place: obj.Place?.name || '-',
     email: obj.user.email,

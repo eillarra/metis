@@ -39,7 +39,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStore();
-const { education, places } = storeToRefs(store);
+const { places } = storeToRefs(store);
 
 const processing = ref(false);
 const queryColumns = ['name', 'email', 'place'];
@@ -64,12 +64,6 @@ const allColumns = [
     align: 'center',
   },
   {
-    name: 'is_staff',
-    field: 'is_staff',
-    label: t('staff'),
-    align: 'center',
-  },
-  {
     name: 'is_admin',
     field: 'is_admin',
     label: t('admin'),
@@ -91,21 +85,13 @@ const allColumns = [
   },
 ];
 
-const columnsWithoutStaff = [...allColumns.slice(0, 3), ...allColumns.slice(4, 7)];
-
-const columns = computed(() => {
-  if (education.value?.configuration.place_contact_is_staff === false) {
-    return columnsWithoutStaff;
-  }
-  return allColumns;
-});
+const columns = allColumns;
 
 const rows = computed(() => {
   return (place.value?.contacts || []).map((obj) => ({
     _self: obj,
     name: obj.user.name,
     is_mentor: obj.is_mentor,
-    is_staff: obj.is_staff,
     is_admin: obj.is_admin,
     email: obj.user.email,
     last_login: obj.user.last_login ? formatDate(obj.user.last_login) : '-',

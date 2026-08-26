@@ -220,20 +220,17 @@ class TestForOfficeMember(TestForPlaceAdmin):
         return {
             "place_id": place.id,
             "user_id": UserFactory().id,  # type: ignore
-            "is_staff": True,
         }
 
     def _get_contact_update_data(self, place):
         return {
             "place_id": place.id,
             "user_id": UserFactory().id,  # type: ignore
-            "is_staff": False,
             "is_mentor": True,
         }
 
     def _get_contact_partial_update_data(self):
         return {
-            "is_staff": True,
             "is_mentor": False,
         }
 
