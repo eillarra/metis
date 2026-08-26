@@ -30,12 +30,13 @@
               :disable="!!found"
             />
             <q-space />
-            <q-btn
+            <form-btn
               unelevated
               @click="addProjectPlace"
               color="ugent"
               :label="$t('form.add_to_project')"
-              :disable="!found || !disciplines.length"
+              :loading="submitting"
+              :disable="!found || !disciplines.length || submitting"
             />
           </q-stepper-navigation>
         </q-step>
@@ -59,12 +60,13 @@
         <template #left>
           <q-btn unelevated @click="step = 1" color="blue-1" text-color="ugent" :label="$t('form.back')" />
         </template>
-        <q-btn
+        <form-btn
           unelevated
           @click="createPlace"
           color="ugent"
           :label="$t('form.add_to_project')"
-          :disable="!obj.name || !obj.code || !disciplines.length"
+          :loading="submitting"
+          :disable="!obj.name || !obj.code || !disciplines.length || submitting"
         />
       </dialog-footer>
     </template>
@@ -85,6 +87,7 @@ import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
 import DialogForm from '@/components/forms/DialogForm.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
+import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { iconAdd, iconSearch } from '@/icons';
 
@@ -101,6 +104,7 @@ const obj = ref({
   name: '',
   code: '',
 });
+const submitting = ref(false);
 
 function placeMapper(data: ApiObject[]) {
   return data.map((obj) => ({
@@ -111,38 +115,45 @@ function placeMapper(data: ApiObject[]) {
   }));
 }
 
-function addProjectPlace() {
-  if (!project.value || !found.value || !disciplines.value.length) {
+async function addProjectPlace() {
+  if (submitting.value || !project.value || !found.value || !disciplines.value.length) {
     return;
   }
 
-  const data = {
-    place_id: (found.value as Place).id,
-    disciplines: disciplines.value,
-  };
+  submitting.value = true;
+  try {
+    const data = {
+      place_id: (found.value as Place).id,
+      disciplines: disciplines.value,
+    };
 
-  api.post(project.value.rel_places, data).then((res) => {
+    const res = await api.post(project.value.rel_places, data);
     res.data.Disciplines = disciplines.value.map((id: number) => disciplineMap.value.get(id));
     store.createObj('projectPlace', res.data);
     notify.success(t('form.place.create.success'));
     emit('create:obj');
-  });
+  } finally {
+    submitting.value = false;
+  }
 }
 
-function createPlace() {
-  api.post((education.value as Education).rel_places, obj.value).then((res) => {
-    api
-      .post((project.value as Project).rel_places, {
-        place_id: res.data.id,
-        disciplines: disciplines.value,
-      })
-      .then((res) => {
-        res.data.Disciplines = disciplines.value.map((id: number) => disciplineMap.value.get(id));
-        store.createObj('projectPlace', res.data);
-        notify.success(t('form.place.create.success'));
-        emit('create:obj');
-      });
-  });
+async function createPlace() {
+  if (submitting.value) return;
+
+  submitting.value = true;
+  try {
+    const placeRes = await api.post((education.value as Education).rel_places, obj.value);
+    const res = await api.post((project.value as Project).rel_places, {
+      place_id: placeRes.data.id,
+      disciplines: disciplines.value,
+    });
+    res.data.Disciplines = disciplines.value.map((id: number) => disciplineMap.value.get(id));
+    store.createObj('projectPlace', res.data);
+    notify.success(t('form.place.create.success'));
+    emit('create:obj');
+  } finally {
+    submitting.value = false;
+  }
 }
 
 /**
