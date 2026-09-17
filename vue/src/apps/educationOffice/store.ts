@@ -307,7 +307,9 @@ export const useStore = defineStore('educationOffice', () => {
     }
 
     await api.get(project.value.rel_internships).then((res) => {
-      projectInternships.value = res.data;
+      // Non-array payloads (e.g. error responses) must not reach the internships
+      // computed — it maps over this ref unconditionally.
+      projectInternships.value = Array.isArray(res.data) ? res.data : [];
     });
   }
 
@@ -484,9 +486,10 @@ export const useStore = defineStore('educationOffice', () => {
     }
   });
 
-  return {
+return {
     init,
     fetchStudents,
+    fetchInternships,
     fetchEmailTemplates,
     fetchEmails,
     fetchEmailPlans,
