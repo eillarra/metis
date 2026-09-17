@@ -93,6 +93,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'happy-dom',
+    pool: 'vmThreads',
+    fsModuleCache: true,
     include: ['**/__tests__/**/*.{test,spec}.ts'],
     coverage: {
       provider: 'v8',
