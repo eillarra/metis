@@ -4,6 +4,7 @@ import { Quasar } from 'quasar';
 import { createI18n } from 'vue-i18n';
 
 import EmailTemplateCheatSheet from '../EmailTemplateCheatSheet.vue';
+import messages from '@/locales';
 
 vi.mock('quasar', async () => {
   const actual = await vi.importActual<typeof import('quasar')>('quasar');
@@ -23,34 +24,7 @@ vi.mock('@/notify', () => ({
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: {
-    en: {
-      'cheat_sheet.title': 'Cheat sheet',
-      'cheat_sheet.hint': 'Tags reflect the selected project.',
-      'cheat_sheet.general_tags': 'General tags',
-      'cheat_sheet.project_file_types': 'Project file types',
-      'cheat_sheet.places_file_types': 'Places file types',
-      'cheat_sheet.document_types': 'Document types',
-      'cheat_sheet.tag.user.first_name': 'Recipient first name',
-      'cheat_sheet.tag.user.name': 'Recipient name',
-      'cheat_sheet.tag.user.email': 'Recipient email',
-      'cheat_sheet.tag.student.name': 'Student name',
-      'cheat_sheet.tag.internship.start_date': 'Internship start date',
-      'cheat_sheet.tag.internship.end_date': 'Internship end date',
-      'cheat_sheet.tag.internship.block_name': 'Internship block name',
-      'cheat_sheet.tag.project.name': 'Project name',
-      'cheat_sheet.tag.project.full_name': 'Project full name',
-      'cheat_sheet.tag.place.name': 'Place name',
-      'cheat_sheet.tag.education.short_name': 'Education short name',
-      'cheat_sheet.tag.evaluation.name': 'Evaluation name',
-      'cheat_sheet.tag.questioning.end_at': 'Questioning end date',
-      'cheat_sheet.tag.form_url': 'Form URL',
-      'cheat_sheet.tag.confirm_uptodate_url': 'Up-to-date confirmation URL',
-      'cheat_sheet.tag.base_url': 'Base URL',
-      copied_to_clipboard: 'Copied to clipboard',
-      'shared_files.copy_failed': 'Copy failed',
-    },
-  },
+  messages,
 });
 
 const mockProject = {

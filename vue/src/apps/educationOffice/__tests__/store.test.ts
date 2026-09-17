@@ -19,10 +19,19 @@ describe('educationOffice store', () => {
     // Regression METIS-FRONTEND-7D: an error payload must not crash the
     // internships computed, which maps over the fetched internships.
     const store = useStore();
-    store.project = { rel_internships: '/api/v1/projects/1/internships/' } as unknown as Project;
-    store.students = [{ student_set: [] } as unknown as StudentUser];
+    store.projects = [{ id: 1, rel_internships: '/api/v1/projects/1/internships/', periods: [] } as unknown as Project];
+    store.selectedProjectId = 1;
 
-    apiGet.mockResolvedValue({ data: { detail: 'Internal Server Error' } });
+    apiGet.mockImplementation((url?: string) => {
+      const path = url ?? '';
+      if (path.includes('internships')) {
+        return Promise.resolve({ data: { detail: 'Internal Server Error' } });
+      }
+      if (path.includes('students')) {
+        return Promise.resolve({ data: [{ student_set: [] }] });
+      }
+      return Promise.resolve({ data: [] });
+    });
 
     await store.fetchInternships();
 

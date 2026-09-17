@@ -5,25 +5,13 @@ import { Quasar } from 'quasar';
 import { nextTick } from 'vue';
 
 import EmailDialog from '../EmailDialog.vue';
+import messages from '@/locales';
 
-// Mock i18n with the keys used by the component
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: {
-    en: {
-      form: {
-        email: {
-          resend: 'Resend',
-          resent: 'Email resent',
-          confirm_resend: 'Are you sure you want to resend this email ({subject})?',
-          resend_queued: 'A resend of this email is already queued',
-        },
-      },
-      copied_to_clipboard: 'Copied',
-    },
-  },
-} as any);
+  messages,
+});
 
 // Mock the api module
 const postMock = vi.fn();
