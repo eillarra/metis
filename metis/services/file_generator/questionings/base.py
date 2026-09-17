@@ -32,6 +32,7 @@ class QuestioningExcel(Excel):
         """Generate an Excel file with all the responses of a questioning, based on type."""
         try:
             sheets = {
+                Questioning.CUSTOM_FORM: get_custom_form_sheets,
                 Questioning.PROJECT_PLACE_INFORMATION: get_custom_form_sheets,
                 Questioning.STUDENT_INFORMATION: get_custom_form_sheets,
                 Questioning.STUDENT_TOPS: get_student_tops_sheets,

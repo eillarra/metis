@@ -134,11 +134,33 @@ def test_questioning_excel_filename():
 
 @pytest.mark.unit
 def test_questioning_excel_unknown_type_raises():
-    """QuestioningExcel.get_sheets() raises NotImplementedError for unsupported types."""
+    """QuestioningExcel.get_sheets() raises NotImplementedError unsupported types."""
     questioning = _make_questioning("unknown_type")
     excel = QuestioningExcel(questioning)
     with pytest.raises(NotImplementedError):
         excel.get_sheets()
+
+
+@pytest.mark.unit
+def test_questioning_excel_custom_form_returns_sheets():
+    """Regression METIS-BACKEND-8F: `custom_form` questionings export to Excel."""
+    questioning = _make_questioning("custom_form")
+    questioning.form_definition = {
+        "fieldsets": [
+            {
+                "fields": [
+                    {"type": "text", "code": "my_field", "label": {"nl": "Veld", "en": "Field"}},
+                ]
+            }
+        ]
+    }
+    questioning.responses.all.return_value = []
+
+    excel = QuestioningExcel(questioning)
+
+    sheets = excel.get_sheets()
+    assert len(sheets) == 1
+    assert "my_field" in list(sheets[0].df.columns)
 
 
 # ---------------------------------------------------------------------------
