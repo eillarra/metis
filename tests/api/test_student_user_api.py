@@ -3,6 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
+from metis.api.views.user import student as student_api_views
 from metis.models import Contact, Internship, Place
 from tests._factories import ContactFactory, InternshipFactory, PlaceFactory, StudentFactory, UserFactory
 
@@ -139,9 +140,38 @@ class TestAuthStudentProposeInternshipPlaceViewSet:
         assert internship.project_place is not None
         assert internship.mentors.filter(user=existing_contact.user).exists()
 
-        # Verify no new objects were created
+        # Verify no new objects created
         assert Place.objects.count() == initial_place_count
         assert Contact.objects.count() == initial_contact_count
+
+    def test_create_new_place_handles_concurrent_duplicate(self, api_client, internship, monkeypatch):
+        """Regression METIS-BACKEND-8G: concurrent place creation must not fail with IntegrityError.
+
+        Simulates another request creating the same place between the fuzzy lookup and
+        the insert; the endpoint should return the existing place instead of a 500.
+        """
+        self.setup_internship_and_auth(api_client, internship)
+
+        def create_place_concurrently(name, education):
+            """Simulate the racing request: create the place, then find nothing."""
+            Place.objects.create(name=name, code=name, education=education)
+            return None
+
+        monkeypatch.setattr(student_api_views, "find_place_by_name_fuzzy", create_place_concurrently)
+
+        url = reverse("v1:student-preplanned-internship-list")
+        data = {
+            "internship_id": internship.id,
+            "place_name": "Concurrent Test Place",
+            "place_address": "Test Street 1",
+            "place_contact_name": "Test Contact",
+            "place_contact_email": "contact@concurrentplace.com",
+        }
+
+        response = api_client.post(url, data, format="json")
+
+        assert response.status_code == status.CREATED
+        assert Place.objects.filter(name="Concurrent Test Place").count() == 1
 
     def test_search_places_endpoint(self, api_client, internship, existing_place):
         """Test the search places endpoint."""

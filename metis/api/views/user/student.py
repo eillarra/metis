@@ -1,6 +1,7 @@
 from datetime import datetime
 from http import HTTPStatus as status
 
+from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.decorators import action
@@ -253,6 +254,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 existing_place_result = find_similar_places(
                     place_name, place_address, place_contact_email, internship.project.education
                 )
+
                 if existing_place_result:
                     # Place found, use existing place but create new mentor
                     place = existing_place_result[0]
@@ -264,12 +266,24 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                     user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
                         place_contact_name, [place_contact_email]
                     )
-                    place = find_place_by_name_fuzzy(place_name, internship.project.education) or Place.objects.create(
-                        name=place_name,
-                        code=place_name,
-                        education=internship.project.education,
-                        created_by=request.user,
-                    )
+                    place = find_place_by_name_fuzzy(place_name, internship.project.education)
+
+                    if place is None:
+                        try:
+                            # Savepoint: the failed insert must not poison the surrounding
+                            # transaction, otherwise the re-fetch below would also fail.
+                            with transaction.atomic():
+                                place = Place.objects.create(
+                                    name=place_name,
+                                    code=place_name,
+                                    education=internship.project.education,
+                                    created_by=request.user,
+                                )
+                        except IntegrityError:
+                            # A concurrent request created the same place between the
+                            # fuzzy lookup and the insert (unique on education + code).
+                            place = Place.objects.get(education=internship.project.education, code=place_name)
+
             except ValueError as e:
                 raise ValidationError(str(e)) from e
 
