@@ -1,3 +1,4 @@
+import logging
 import os
 from datetime import timedelta
 from unittest import mock
@@ -209,3 +210,48 @@ def test_reregister_inactive_users_already_enabled(db):
     # Should only check user status, no registration
     assert len([c for c in responses.calls if "/users" in c.request.url]) == 1
     assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 0
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@responses.activate
+def test_reregister_inactive_users_rejection_logged_as_warning(db, caplog):
+    """Regression METIS-BACKEND-87: expected Azure rejections are warnings, not errors."""
+    inactive_user = UserFactory(last_login=timezone.now() - timedelta(days=91), email="rejected@test.be")
+
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        "https://graph.microsoft.com/v1.0/users",
+        json={"value": []},
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        "https://graph.microsoft.com/v1.0/invitations",
+        json={"error": {"code": "BadRequest", "message": "UserState is neither accepted nor pending."}},
+        status=412,
+    )
+
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        # settings.test calls logging.disable(); re-enable for this assertion.
+        logging.disable(logging.NOTSET)
+        try:
+            reregister_inactive_users([inactive_user.pk])
+        finally:
+            logging.disable()
+
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert any("rejected@test.be" in r.message for r in warnings)
+    assert errors == []

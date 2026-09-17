@@ -244,9 +244,15 @@ def reregister_inactive_users(user_ids: list[int]) -> None:
                     f"User re-registered at UGent: {user.email} (ID: {user.pk})",
                     extra={"user_id": user.pk, "email": user.email},
                 )
-            except (requests.HTTPError, ValueError) as e:
-                logger.error(
+            except ValueError as e:
+                # Expected Azure AD rejection (user state can't accept a re-invite).
+                # Not actionable — keep visible in logs, don't alert as error.
+                logger.warning(
                     f"Failed to re-register user {user.email} (ID: {user.pk}): {e}",
-                    exc_info=True,
+                    extra={"user_id": user.pk, "email": user.email},
+                )
+            except requests.HTTPError:
+                logger.exception(
+                    f"Failed to re-register user {user.email} (ID: {user.pk})",
                     extra={"user_id": user.pk, "email": user.email},
                 )
