@@ -8,6 +8,30 @@ from django.http import HttpResponse
 from django.views import View
 
 
+SHEET_NAME_MAX_LENGTH = 24
+
+
+def unique_sheet_name(name: str, existing: set[str]) -> str:
+    """Return a worksheet name truncated to a safe length, unique within `existing`.
+
+    Excel requires worksheet names to be at most 31 characters; we truncate to
+    a lower limit for margin. Collisions after truncation are resolved with a
+    numbered `~n` suffix.
+
+    :param name: The desired worksheet name.
+    :param existing: Names already used in the workbook; the result is added to this set.
+    :returns: A unique worksheet name of at most 24 characters.
+    """
+    sheet_name = name[:SHEET_NAME_MAX_LENGTH]
+    counter = 1
+    while sheet_name in existing:
+        suffix = f"~{counter}"
+        sheet_name = name[: SHEET_NAME_MAX_LENGTH - len(suffix)] + suffix
+        counter += 1
+    existing.add(sheet_name)
+    return sheet_name
+
+
 class ExcelSheet(NamedTuple):
     """A sheet of an Excel file."""
 
@@ -44,11 +68,8 @@ class Excel:
 
         with pl.Config(float_precision=2), xlsxwriter.Workbook(buffer) as workbook:
             for sheet in self.get_sheets():
-                sheet_name = sheet.name
-                while sheet_name in sheet_names:
-                    sheet_name += "_"
+                sheet_name = unique_sheet_name(sheet.name, sheet_names)
                 sheet.df.write_excel(workbook=workbook, worksheet=sheet_name)
-                sheet_names.add(sheet_name)
 
         buffer.seek(0)  # rewind the buffer
 

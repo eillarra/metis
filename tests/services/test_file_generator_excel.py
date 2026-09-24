@@ -39,22 +39,22 @@ def test_excel_response_content_disposition():
 class _SimpleExcel(Excel):
     """Minimal concrete Excel subclass for testing the base class."""
 
+    def __init__(self, sheet_names: list[str]):
+        self._sheet_names = sheet_names
+
     def get_filename(self) -> str:  # noqa: D102
         return "simple_report"
 
     def get_sheets(self) -> list[ExcelSheet]:  # noqa: D102
         import polars as pl
 
-        return [
-            ExcelSheet(name="Sheet1", df=pl.DataFrame({"a": [1, 2], "b": [3, 4]})),
-            ExcelSheet(name="Sheet2", df=pl.DataFrame({"x": ["hello"]})),
-        ]
+        return [ExcelSheet(name=name, df=pl.DataFrame({"a": [1], "b": [2]})) for name in self._sheet_names]
 
 
 @pytest.mark.unit
 def test_excel_get_response_returns_excel_response():
     """Excel.get_response() returns an ExcelResponse with OOXML content type."""
-    response = _SimpleExcel().get_response()
+    response = _SimpleExcel(["Sheet1", "Sheet2"]).get_response()
     assert isinstance(response, ExcelResponse)
     assert "spreadsheetml.sheet" in response["Content-Type"]
 
@@ -62,14 +62,38 @@ def test_excel_get_response_returns_excel_response():
 @pytest.mark.unit
 def test_excel_get_response_filename():
     """Excel.get_response() sets the filename from get_filename()."""
-    response = _SimpleExcel().get_response()
+    response = _SimpleExcel(["Sheet1", "Sheet2"]).get_response()
     assert 'filename="simple_report.xlsx"' in response["Content-Disposition"]
 
 
 @pytest.mark.unit
 def test_excel_get_response_is_non_empty():
     """Excel.get_response() produces a non-empty byte stream."""
-    response = _SimpleExcel().get_response()
+    response = _SimpleExcel(["Sheet1", "Sheet2"]).get_response()
+    assert len(response.content) > 0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Oproeplijst stage UGent Gezondheidsbevordering",  # 45 chars, regression METIS-BACKEND-8J
+        "x" * 31,
+    ],
+)
+def test_excel_long_sheet_name_does_not_raise(name):
+    """Regression METIS-BACKEND-8J: sheet names longer than 31 chars are truncated."""
+    response = _SimpleExcel([name]).get_response()
+    assert len(response.content) > 0
+
+
+@pytest.mark.unit
+def test_excel_duplicate_long_sheet_names_are_unique():
+    """Sheets with identical too-long names all end up in the workbook under distinct names."""
+    name = "Oproeplijst stage UGent Gezondheidsbevordering"
+
+    response = _SimpleExcel([name, name]).get_response()
+
     assert len(response.content) > 0
 
 
