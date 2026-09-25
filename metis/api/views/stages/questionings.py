@@ -24,7 +24,7 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
         """Render the questioning email with sample context."""
         questioning = self.get_object()
 
-        from metis.services.templating import get_preview_context, render_context
+        from metis.services.templating import get_preview_context, is_preview_context_in_scope, render_context
 
         context = get_preview_context(
             questioning=questioning,
@@ -34,6 +34,8 @@ class QuestioningViewSet(ProjectNestedModelViewSet):
             project_place_id=request.data.get("project_place_id"),
             evaluation_id=request.data.get("evaluation_id"),
         )
+        if not is_preview_context_in_scope(context, project=questioning.project):
+            raise PermissionDenied("You do not have permission to render this email with this data.")
 
         subject_content = request.data.get("email_subject", questioning.email_subject)
         body_content = request.data.get("email_body", questioning.email_body)
