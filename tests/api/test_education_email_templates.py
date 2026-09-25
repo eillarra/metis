@@ -133,6 +133,22 @@ class TestForOfficeMember(TestForAuthenticated):
         assert "#not-found-CERTIFICATE" in response.data["rendered_body"]
         assert "Error rendering body" not in response.data["rendered_body"]
 
+    def test_render_rejects_student_from_other_education(self, api_client, t_education):  # noqa: D102
+        """A student from another education cannot be used as preview context."""
+        other_student = StudentFactory()
+        template = EmailTemplateFactory(education=t_education, body="{{ student.user.email }}")
+        url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
+        response = api_client.post(url, {"student_id": other_student.pk}, format="json")
+        assert response.status_code == status.FORBIDDEN
+
+    def test_render_rejects_project_from_other_education(self, api_client, t_education):  # noqa: D102
+        """A project from another education cannot be used as preview context."""
+        other_project = StudentFactory().project
+        template = EmailTemplateFactory(education=t_education, body="{{ student.user.email }}")
+        url = reverse("v1:education-email-template-render", args=[t_education.id, template.id])
+        response = api_client.post(url, {"project_id": other_project.pk}, format="json")
+        assert response.status_code == status.FORBIDDEN
+
     def test_render_uses_project_id_when_latest_project_has_no_internships(self, api_client, t_education, t_project):  # noqa: D102
         """`project_id` scopes the preview to the active project, not the latest one.
 

@@ -3,7 +3,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from metis.services.templating import get_preview_context, render_context
+from metis.services.templating import get_preview_context, is_preview_context_in_scope, render_context
 
 from ...permissions import IsSharedRelManager
 from ...serializers.rel.texts import TextEntrySerializer
@@ -53,14 +53,20 @@ class TextEntryViewSet(RelModelViewSet):
                 extra_context = get_preview_context(**preview_kwargs)
                 context.update(extra_context)
 
-        # 3. Security check: If not manager, must be valid student context
-        # If user is a student, the student in context MUST be themselves
-        if not content_object.can_be_managed_by(request.user) and (
-            not context.get("student") or context["student"].user != request.user
-        ):
+        # 2. Scope check: only office members of a project/education text may preview any of its
+        # students (and unsaved text); everyone else only gets the stored text with their own data.
+        is_manager = model_name in ("project", "education") and content_object.can_be_managed_by(request.user)
+        if model_name == "project" and is_manager:
+            in_scope = is_preview_context_in_scope(context, project=content_object)
+        elif is_manager:
+            in_scope = is_preview_context_in_scope(context, education=content_object)
+        else:
+            in_scope = is_preview_context_in_scope(context, student_user=request.user)
+
+        if not in_scope:
             raise PermissionDenied("You do not have permission to render this text.")
 
         # Render
-        text_content = request.data.get("text_content", text_entry.text)
+        text_content = request.data.get("text_content", text_entry.text) if is_manager else text_entry.text
         rendered_text = render_context(text_content, context)
         return Response({"rendered_text": rendered_text})

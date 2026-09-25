@@ -225,3 +225,51 @@ def get_preview_context(
         context["user"] = user
 
     return context
+
+
+def is_preview_context_in_scope(
+    context: dict[str, Any],
+    project: Optional["Project"] = None,
+    education: Optional["Education"] = None,
+    student_user: Any | None = None,
+) -> bool:
+    """Check that every object resolved into a preview context belongs to the given scope.
+
+    ``get_preview_context`` loads the explicit ``*_id`` overrides by primary key without any
+    scoping, so views rendering user-supplied IDs must validate the result with this.
+
+    :param context: The context returned by ``get_preview_context``.
+    :param project: The project all resolved objects must belong to.
+    :param education: The education all resolved objects must belong to.
+    :param student_user: If given, the context must only describe this user's own student data.
+    :returns: Whether the context stays within the given scope.
+    """
+    ctx_project = context.get("project")
+    student = context.get("student")
+    internship = context.get("internship")
+    project_place = context.get("project_place")
+    evaluation = context.get("evaluation")
+
+    if ctx_project is not None:
+        if project is not None and ctx_project.pk != project.pk:
+            return False
+        if education is not None and ctx_project.education_id != education.pk:
+            return False
+
+    # With an internship, student and project place are always taken from it.
+    ctx_project_id = ctx_project.pk if ctx_project is not None else None
+    scoped_objects = (internship,) if internship is not None else (student, project_place)
+    if any(obj is not None and obj.project_id != ctx_project_id for obj in scoped_objects):
+        return False
+
+    if evaluation is not None and (internship is None or evaluation.internship_id != internship.pk):
+        return False
+
+    if student_user is not None:
+        if student is None or student.user_id != student_user.pk:
+            return False
+        # Only the project place of the student's own internship may be exposed.
+        if project_place is not None and internship is None:
+            return False
+
+    return True

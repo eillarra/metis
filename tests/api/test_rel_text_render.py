@@ -3,7 +3,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 from rest_framework import status
 
+from metis.models import EvaluationForm
 from metis.models.rel import TextEntry
+from tests._factories.stages.evaluations import EvaluationFactory
 from tests._factories.stages.internships import InternshipFactory
 from tests._factories.stages.students import StudentFactory
 
@@ -77,3 +79,63 @@ class TestTextEntryRender:
 
         response = api_client.post(url)
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def _render_url(self, text_entry):
+        ct = ContentType.objects.get_for_model(text_entry.content_object)
+        return reverse("v1:text-render", args=[ct.id, text_entry.object_id, text_entry.pk])
+
+    def test_manager_render_text_content(self, api_client, t_office_member, text_entry):
+        """Manager can preview unsaved text."""
+        api_client.force_authenticate(user=t_office_member)
+        response = api_client.post(self._render_url(text_entry), {"text_content": "Draft {{ project.name }}"})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["rendered_text"] == f"Draft {text_entry.content_object.name}"
+
+    def test_manager_render_student_from_other_project(self, api_client, t_office_member, text_entry):
+        """Manager CANNOT render a text with a student from another project."""
+        api_client.force_authenticate(user=t_office_member)
+        other_student = StudentFactory()
+
+        response = api_client.post(self._render_url(text_entry), {"student_id": other_student.pk})
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_student_render_other_students_evaluation(self, api_client, t_project, text_entry, t_internship):
+        """Student CANNOT combine their own internship with another student's evaluation."""
+        victim_internship = InternshipFactory(
+            period__project=t_project, project=t_project, student=StudentFactory(project=t_project)
+        )
+        evaluation = EvaluationFactory(
+            internship=victim_internship,
+            form=EvaluationForm.objects.filter(project=t_project).first(),
+            data={"secret": "VICTIM-GRADE"},
+        )
+        api_client.force_authenticate(user=t_internship.student.user)
+
+        response = api_client.post(
+            self._render_url(text_entry), {"internship_id": t_internship.pk, "evaluation_id": evaluation.pk}
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_student_render_other_project_place(self, api_client, t_project, t_project_place, text_entry):
+        """Student without an internship CANNOT render a project place context."""
+        student = StudentFactory(project=t_project)
+        api_client.force_authenticate(user=student.user)
+
+        response = api_client.post(
+            self._render_url(text_entry), {"student_id": student.pk, "project_place_id": t_project_place.pk}
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_student_render_ignores_text_content(self, api_client, t_project, text_entry, t_internship):
+        """Student CANNOT supply their own template, only the stored text is rendered."""
+        other_student = StudentFactory(project=t_project)
+        api_client.force_authenticate(user=t_internship.student.user)
+
+        response = api_client.post(
+            self._render_url(text_entry),
+            {"text_content": "{% for s in project.students.all %}{{ s.user.email }} {% endfor %}"},
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert other_student.user.email not in response.data["rendered_text"]
+        assert t_internship.student.user.first_name in response.data["rendered_text"]

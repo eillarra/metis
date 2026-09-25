@@ -3,7 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from tests._factories import QuestioningFactory
+from tests._factories import QuestioningFactory, StudentFactory
 
 
 @pytest.fixture
@@ -51,6 +51,23 @@ class TestForOfficeMember(TestForAuthenticated):
     @pytest.fixture(autouse=True)
     def setup(self, api_client, t_office_member):  # noqa: D102
         api_client.force_authenticate(user=t_office_member)
+
+    def test_render_email_with_project_student(self, api_client, t_project, questioning):  # noqa: D102
+        student = StudentFactory(project=t_project)
+        url = reverse(
+            "v1:project-questioning-render-email", args=[t_project.education_id, t_project.id, questioning.id]
+        )
+        response = api_client.post(url, {"student_id": student.pk, "email_body": "{{ student.user.email }}"})
+        assert response.status_code == status.OK
+        assert response.data["rendered_body"] == student.user.email
+
+    def test_render_email_rejects_student_from_other_project(self, api_client, t_project, questioning):  # noqa: D102
+        other_student = StudentFactory()
+        url = reverse(
+            "v1:project-questioning-render-email", args=[t_project.education_id, t_project.id, questioning.id]
+        )
+        response = api_client.post(url, {"student_id": other_student.pk, "email_body": "{{ student.user.email }}"})
+        assert response.status_code == status.FORBIDDEN
 
     def test_patch_questioning_form_definition(self, api_client, t_project, questioning):
         """Test that PATCH request with form_definition works correctly.

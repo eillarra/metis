@@ -3,6 +3,7 @@ import random
 from http import HTTPStatus as status
 
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import SearchFilter
 from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
 from rest_framework.permissions import IsAuthenticated
@@ -11,7 +12,7 @@ from rest_framework.viewsets import GenericViewSet
 
 from metis.models import EmailLog, EmailPlan, EmailTemplate
 from metis.services.email_context import resolve_template_schema, validate_template
-from metis.services.templating import get_preview_context, render_context
+from metis.services.templating import get_preview_context, is_preview_context_in_scope, render_context
 
 from ..permissions import IsEducationOfficeMember
 from ..serializers.emails import (
@@ -102,6 +103,8 @@ class EducationEmailTemplateViewSet(EducationNestedModelViewSet):
             evaluation_id=request.data.get("evaluation_id"),
             project_id=request.data.get("project_id"),
         )
+        if not is_preview_context_in_scope(context, education=self.get_education()):
+            raise PermissionDenied("You do not have permission to render this template with this data.")
 
         # Render
         subject_content = request.data.get("subject", template.subject)
