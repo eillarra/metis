@@ -26,6 +26,7 @@ from ...serializers import (
     InternshipFullInertiaSerializer,
     PreplanningInternshipSerializer,
 )
+from ..base import get_validated_email
 
 
 class AuthStudentViewSet(ListModelMixin, GenericViewSet):
@@ -184,6 +185,9 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 place_contact_email = data["place_contact_email"]
             except KeyError as exc:
                 raise ValidationError(f"Missing mentor contact data: {exc}") from exc
+
+            # Reject malformed mentor emails before creating anything (raises DRF ValidationError).
+            get_validated_email(place_contact_email)
 
             try:
                 place = Place.objects.get(id=place_id, education=internship.project.education)

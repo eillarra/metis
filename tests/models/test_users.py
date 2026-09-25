@@ -34,6 +34,40 @@ def test_find_user_by_email_case_insensitive():
 
 
 @pytest.mark.django_db
+def test_create_from_name_emails_rejects_malformed_email():
+    """Regression METIS-BACKEND-8K: malformed addresses must never create user records."""
+    with pytest.raises(ValueError, match="Invalid email address"):
+        User.create_from_name_emails("Laure Decreton", ["laure.decreton@ugent.be>"])
+
+    assert not User.objects.filter(email="laure.decreton@ugent.be>").exists()
+    assert not EmailAddress.objects.filter(email="laure.decreton@ugent.be>").exists()
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "laure.decreton@ugent.be>",
+        "not-an-email",
+        "@missing-local.org",
+        "missing-domain@",
+    ],
+)
+def test_validate_email_address_rejects_malformed(email):
+    """Malformed addresses raise ValueError; valid ones are normalized."""
+    from metis.utils.emails import validate_email_address
+
+    with pytest.raises(ValueError):
+        validate_email_address(email)
+
+
+def test_validate_email_address_normalizes():
+    """Whitespace is stripped and the address is lowercased."""
+    from metis.utils.emails import validate_email_address
+
+    assert validate_email_address("  John.Doe@Example.COM ") == "john.doe@example.com"
+
+
+@pytest.mark.django_db
 def test_create_from_name_emails_single_email():
     """Test creating a user from name and single email."""
     user = User.create_from_name_emails("John Doe", ["john@example.com"])

@@ -11,10 +11,10 @@ from io import BytesIO
 from typing import TYPE_CHECKING
 
 import polars as pl
-from django.core.validators import validate_email
 from django.db import transaction
 
 from metis.models import ProgramBlock, Student, Track, User
+from metis.utils.emails import validate_email_address
 
 
 if TYPE_CHECKING:
@@ -66,10 +66,9 @@ def _resolve_tracks(education) -> dict[str, list[Track]]:
 def _validate_email(email: str) -> str | None:
     """Return a normalized lowercased email, or None if invalid."""
     try:
-        validate_email(email)
-    except Exception:  # noqa: BLE001
+        return validate_email_address(email)
+    except ValueError:
         return None
-    return email.lower()
 
 
 def _normalize_name(name: str) -> str:

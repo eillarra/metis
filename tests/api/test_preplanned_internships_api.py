@@ -12,7 +12,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
-from metis.models import Internship
+from metis.models import Internship, User
 from tests._factories import (
     EducationFactory,
     FacultyFactory,
@@ -142,6 +142,25 @@ class TestInvalidPhoneNumber:
         assert response.status_code == status.BAD_REQUEST
         assert "error" not in response.data
         assert "phone" in str(response.data).lower()
+
+    def test_scenario2_invalid_mentor_email_returns_bad_request(self, api_client, student_with_two_educations):
+        """Regression METIS-BACKEND-8K: a malformed mentor email returns a 400 and creates no user."""
+        student, internship1, _ = student_with_two_educations
+        api_client.force_authenticate(user=student.user)
+
+        place = PlaceFactory.create(education=internship1.project.education)
+        url = reverse("v1:student-preplanned-internship-list")
+        data = {
+            "internship_id": internship1.id,
+            "place_id": place.id,
+            "place_contact_name": "Test Mentor",
+            "place_contact_email": "laure.decreton@ugent.be>",
+        }
+
+        response = api_client.post(url, data, format="json")
+
+        assert response.status_code == status.BAD_REQUEST
+        assert not User.objects.filter(email="laure.decreton@ugent.be>").exists()
 
 
 @pytest.mark.api

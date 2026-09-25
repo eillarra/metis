@@ -9,6 +9,7 @@ from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
 
 from metis.services.graph import register_emails_at_ugent
+from metis.utils.emails import validate_email_address
 
 from .rel import AddressesMixin, LinksMixin, PhoneNumbersMixin
 
@@ -95,7 +96,9 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         if not emails or not all(emails):
             raise ValueError("At least one email is required")
 
-        emails = [email.lower() for email in emails]
+        # Reject malformed addresses at the source: they poison the user record,
+        # the EmailAddress table and the email send queue.
+        emails = [validate_email_address(email) for email in emails]
         primary_email = emails[0]
 
         for email in emails:

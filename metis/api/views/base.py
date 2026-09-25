@@ -1,14 +1,14 @@
 from http import HTTPStatus as status
 from typing import Any
 
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import validate_email
 from django.db.models.deletion import ProtectedError
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
+
+from metis.utils.emails import validate_email_address
 
 
 def get_validated_email(email: str) -> str:
@@ -19,10 +19,8 @@ def get_validated_email(email: str) -> str:
     :raises ValidationError: If email is invalid.
     """
     try:
-        email = email.strip()
-        validate_email(email)
-        return email.lower()
-    except DjangoValidationError as exc:
+        return validate_email_address(email)
+    except ValueError as exc:
         raise ValidationError({"email": ["Invalid email address."]}) from exc
 
 
