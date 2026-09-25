@@ -168,7 +168,7 @@ class GraphAPI:
         return True, response.json()["invitedUser"]["id"], True
 
     @classmethod
-    def user_invitation_expired(cls, user: "User") -> bool:
+    def user_invitation_expired(cls, user: User) -> bool:
         """Check if a user account invitation could be expired at UGent.
 
         :param user: The user to check.
@@ -178,7 +178,7 @@ class GraphAPI:
         return not user.last_login and user.date_joined < expired_at
 
     @classmethod
-    def user_is_inactive(cls, user: "User") -> bool:
+    def user_is_inactive(cls, user: User) -> bool:
         """Check if a user account could be inactive at UGent.
 
         :param user: The user to check.

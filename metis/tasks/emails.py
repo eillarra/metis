@@ -35,7 +35,7 @@ def extract_and_reregister_users(emails: QuerySet[EmailLog]) -> None:
                 try:
                     user_id = int(tag.split(":")[1])
                     user_ids.add(user_id)
-                except (ValueError, IndexError):
+                except ValueError, IndexError:
                     continue
 
     if user_ids:

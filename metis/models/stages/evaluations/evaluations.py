@@ -47,7 +47,7 @@ class Evaluation(RemarksMixin, SignaturesMixin, BaseModel):
         return super().clean()
 
     @classmethod
-    def approve(cls, evaluation: "Evaluation", signature: "Signature") -> None:
+    def approve(cls, evaluation: Evaluation, signature: Signature) -> None:
         """Approve an evaluation, without calling clean() on the model. A signature is required."""
         if not signature or not signature.content_object == evaluation:
             raise ValidationError("A signature is required to approve an evaluation.")
@@ -90,7 +90,7 @@ class Evaluation(RemarksMixin, SignaturesMixin, BaseModel):
         """The evaluation periods for the associated internship."""
         return self.internship.get_evaluation_periods(self.form)
 
-    def can_be_viewed_by(self, user: "User") -> bool:
+    def can_be_viewed_by(self, user: User) -> bool:
         """Return whether the user can view this evaluation."""
         return self.internship.can_be_viewed_by(user)
 

@@ -16,7 +16,7 @@ class IsStudent(IsAuthenticated):
         """Only authenticated users can update the student."""
         return super().has_permission(request, view) and view.action in self.allowed_actions
 
-    def has_object_permission(self, request, view, obj: "Student") -> bool:
+    def has_object_permission(self, request, view, obj: Student) -> bool:
         """Only place admins can update the place."""
         if view.action in self.allowed_actions:
             return obj.user == request.user

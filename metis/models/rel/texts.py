@@ -1,5 +1,3 @@
-from typing import Optional
-
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
@@ -40,7 +38,7 @@ class TextEntriesMixin(models.Model):
     class Meta:  # noqa: D106
         abstract = True
 
-    def get_text(self, code: str) -> Optional["TextEntry"]:
+    def get_text(self, code: str) -> TextEntry | None:
         """Get the text entry with the given code."""
         try:
             return self.texts.filter(code=code).order_by("-version").first()

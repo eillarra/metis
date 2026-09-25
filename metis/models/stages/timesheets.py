@@ -38,7 +38,7 @@ class Absence(FilesMixin, RemarksMixin, BaseModel):
             raise ValidationError("Absence end date cannot be after internship end date.")
 
     @classmethod
-    def approve(cls, absence: "Absence", signature: "Signature") -> None:
+    def approve(cls, absence: Absence, signature: Signature) -> None:
         """Approve an absence, without calling clean() on the model. A signature is required."""
         if not signature or not signature.content_object == absence:
             raise ValidationError("A signature is required to approve an absence.")
@@ -92,7 +92,7 @@ class Timesheet(SignaturesMixin, BaseModel):
             raise ValidationError("The difference between start_time_pm and end_time_am must be at least 30 minutes.")
 
     @classmethod
-    def approve(cls, timesheet: "Timesheet", signature: "Signature") -> None:
+    def approve(cls, timesheet: Timesheet, signature: Signature) -> None:
         """Approve a timesheet, without calling clean() on the model. A signature is required."""
         if not signature or not signature.content_object == timesheet:
             raise ValidationError("A signature is required to approve a timesheet.")

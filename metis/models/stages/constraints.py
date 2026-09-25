@@ -127,11 +127,11 @@ class DisciplineConstraintsMixin(models.Model):
         constraint = self.constraints.create(min_count=1, max_count=1, max_repeat=1)
         constraint.disciplines.set([discipline])
 
-    def get_available_disciplines(self) -> "QuerySet[Discipline]":
+    def get_available_disciplines(self) -> QuerySet[Discipline]:
         return get_disciplines_from_constraints(self.constraints.all())
 
 
-def get_disciplines_from_constraints(constraints: models.QuerySet) -> "QuerySet[Discipline]":
+def get_disciplines_from_constraints(constraints: models.QuerySet) -> QuerySet[Discipline]:
     """Returns a set of all disciplines included in the given constraints."""
     disciplines = Discipline.objects.none()
 

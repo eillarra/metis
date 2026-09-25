@@ -28,7 +28,7 @@ class EmailRecipientService:
     """Service for resolving email plan recipients based on filters."""
 
     @staticmethod
-    def get_recipients(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def get_recipients(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get recipients based on filter criteria.
 
         :param project: The project to filter recipients within.
@@ -39,7 +39,7 @@ class EmailRecipientService:
         return list({ctx.user for ctx in contexts})
 
     @staticmethod
-    def get_recipients_with_context(project: "Project", filters: "EmailPlanFilters") -> list[RecipientContext]:
+    def get_recipients_with_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get recipients with their specific context (Student, Internship, Place)."""
         if filters.custom_recipient_ids:
             return [RecipientContext(u) for u in User.objects.filter(id__in=filters.custom_recipient_ids)]
@@ -58,15 +58,13 @@ class EmailRecipientService:
         return []
 
     @staticmethod
-    def _get_students_context(project: "Project", filters: "EmailPlanFilters") -> list[RecipientContext]:
+    def _get_students_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get context for students."""
         users = EmailRecipientService._get_students_in_block(project, filters)
         return [RecipientContext(user=u, student=u) for u in users]
 
     @staticmethod
-    def _get_students_with_internship_context(
-        project: "Project", filters: "EmailPlanFilters"
-    ) -> list[RecipientContext]:
+    def _get_students_with_internship_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get context for students with internship."""
         # This is strictly one-to-one usually, but if multiple internships exist, we might want multiple emails?
         # Usually a student has one active internship per period.
@@ -88,7 +86,7 @@ class EmailRecipientService:
         return contexts
 
     @staticmethod
-    def _get_contacts_context(project: "Project", filters: "EmailPlanFilters") -> list[RecipientContext]:
+    def _get_contacts_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         users = EmailRecipientService._get_contacts(project, filters)
         contexts = []
         for user in users:
@@ -99,9 +97,7 @@ class EmailRecipientService:
         return contexts
 
     @staticmethod
-    def _get_contacts_with_availability_context(
-        project: "Project", filters: "EmailPlanFilters"
-    ) -> list[RecipientContext]:
+    def _get_contacts_with_availability_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         users = EmailRecipientService._get_contacts_with_availability(project, filters)
         contexts = []
         for user in users:
@@ -111,9 +107,7 @@ class EmailRecipientService:
         return contexts
 
     @staticmethod
-    def _get_contacts_with_internship_context(
-        project: "Project", filters: "EmailPlanFilters"
-    ) -> list[RecipientContext]:
+    def _get_contacts_with_internship_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get contacts linked to specific internships with context."""
         contexts = []
         types = filters.contact_types or []
@@ -176,7 +170,7 @@ class EmailRecipientService:
         return list(unique_map.values())
 
     @staticmethod
-    def _get_students_in_block(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_students_in_block(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get ALL students in the project, possibly filtered by Block."""
         # Ensure we filter on the same student record by putting all constraints in one filter call/Q object
         # Otherwise Django might join on student_set twice (finding a student in Project P, and a student in Block B,
@@ -195,7 +189,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_students_with_internship(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_students_with_internship(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get students with an internship, filtered by Period (Internship) and Discipline."""
         # Use single filter set to avoid join issues
         qs_filters = {
@@ -262,7 +256,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_contacts_with_availability(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_contacts_with_availability(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get contacts of places that have availability (max > 0) in the filtered periods."""
         # Use simple single-query construction if possible, or distinct correctly.
         # We start from User, join to Contact -> Place -> ProjectPlace -> Availability
@@ -304,7 +298,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_contacts(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_contacts(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get contact recipients (Mentors and/or Place Admins) based on filters."""
         # "Contacts" means all potential contacts (Contacts at Places in the Project).
         # It should NOT be limited to only those with active internships (Mentors via Mentorship).
@@ -333,7 +327,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_contacts_with_internship(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_contacts_with_internship(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get contacts linked to specific internships (Active Mentors)."""
         # This matches the old _get_contacts behavior which respected period_ids
         # for Mentors (via mentorship->internship->period)
@@ -375,7 +369,7 @@ class EmailRecipientService:
         return list(recipients)
 
     @staticmethod
-    def _get_students(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_students(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get student recipients based on filters."""
         # Always filter active students
         queryset = User.objects.filter(student_set__project=project, student_set__is_active=True)
@@ -403,7 +397,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_mentors(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_mentors(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get mentor recipients based on filters."""
         # Always filter active students
         queryset = User.objects.filter(
@@ -416,7 +410,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_place_admins(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_place_admins(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get place admin recipients based on filters."""
         queryset = User.objects.filter(
             contact_set__place__project_place_set__project=project, contact_set__is_admin=True
@@ -432,7 +426,7 @@ class EmailRecipientService:
         return list(queryset.distinct())
 
     @staticmethod
-    def _get_supervisors(project: "Project", filters: "EmailPlanFilters") -> list[User]:
+    def _get_supervisors(project: Project, filters: EmailPlanFilters) -> list[User]:
         """Get project supervisor recipients based on filters."""
         queryset = User.objects.filter(supervisor_set__project=project)
 

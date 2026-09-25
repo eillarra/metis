@@ -31,12 +31,12 @@ class IsRelManager(BasePermission):
 
     shared = False
 
-    def has_permission(self, request, view: "RelModelViewSet") -> bool:
+    def has_permission(self, request, view: RelModelViewSet) -> bool:
         return bool(request.user and request.user.is_authenticated) and view.get_content_object().can_be_managed_by(
             request.user
         )
 
-    def has_object_permission(self, request, view: "RelModelViewSet", obj) -> bool:
+    def has_object_permission(self, request, view: RelModelViewSet, obj) -> bool:
         """Only real owner can UPDATE or DELETE a related object."""
         if request.method in ("PUT", "PATCH", "DELETE"):
             return self.shared or obj.created_by_id == request.user.pk

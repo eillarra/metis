@@ -80,7 +80,7 @@ def tops_form_to_markdown(form_definition: dict, response: dict, project_places:
     return md
 
 
-def response_to_markdown(response: "FormResponse"):
+def response_to_markdown(response: FormResponse):
     if response.questioning.type == response.questioning.STUDENT_TOPS:
         questioning = response.questioning
         return tops_form_to_markdown(

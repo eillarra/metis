@@ -43,7 +43,7 @@ class PeriodBreak(PydanticBaseModel):
         return value
 
     @model_validator(mode="after")
-    def check_dates(self) -> "PeriodBreak":  # noqa: D102
+    def check_dates(self) -> PeriodBreak:  # noqa: D102
         if self.start_date > self.end_date:
             raise ValueError("The start date should be before the end date.")
         return self
@@ -58,7 +58,7 @@ class PeriodBreaks(RootModel):
         return iter(self.root)
 
 
-def validate_breaks(obj: "Period") -> None:
+def validate_breaks(obj: Period) -> None:
     """Validate the breaks for a Period.
 
     This function checks whether the breaks are valid for the given period.
@@ -105,7 +105,7 @@ class ProjectManager(models.Manager):
             )
         return super().get_queryset().filter(is_active=True)
 
-    def filter_by_place(self, place: "Place", *, prefetch_related: bool = False):
+    def filter_by_place(self, place: Place, *, prefetch_related: bool = False):
         """Filter projects by a specific place.
 
         :param place: The place to filter projects by.
@@ -194,7 +194,7 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
         )
 
     @property
-    def project_places(self) -> models.QuerySet["ProjectPlace"]:
+    def project_places(self) -> models.QuerySet[ProjectPlace]:
         """ProjectPlaces for this project.
 
         This is just an alias for the place_set to use similar syntax as for periods.
@@ -202,7 +202,7 @@ class Project(FilesMixin, TextEntriesMixin, SecretFileMixin, BaseModel):
         return self.place_set.all()  # type: ignore
 
     @property
-    def required_texts(self) -> models.QuerySet["TextEntry"]:
+    def required_texts(self) -> models.QuerySet[TextEntry]:
         """Texts required for this project."""
         required_codes = {text_type["code"] for text_type in self.education.configuration["project_text_types"]}
         return self.texts.filter(code__in=required_codes)
@@ -319,16 +319,16 @@ class Period(BaseModel):
         return self.is_open or (self.end_date + timezone.timedelta(days=extension_days) < timezone.localtime().date())
 
     @property
-    def project_places(self) -> models.QuerySet["ProjectPlace"]:
+    def project_places(self) -> models.QuerySet[ProjectPlace]:
         """ProjectPlaces that have availability for this period."""
         return self.get_project_places(ignore_availability=False)
 
     @property
-    def students(self, *, active: bool = True) -> models.QuerySet["Student"]:
+    def students(self, *, active: bool = True) -> models.QuerySet[Student]:
         """Students that are enrolled in this period's Block."""
         return self.project.students.filter(is_active=active, block=self.program_internship.block)  # type: ignore
 
-    def get_project_places(self, *, ignore_availability: bool = False) -> models.QuerySet["ProjectPlace"]:
+    def get_project_places(self, *, ignore_availability: bool = False) -> models.QuerySet[ProjectPlace]:
         """Get ProjectPlaces for this period.
 
         :param ignore_availability: If True, return all ProjectPlaces, even if they have no availability.

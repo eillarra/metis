@@ -55,7 +55,7 @@ def validate_tops_form_definition(definition: dict) -> TopsForm:
         raise ValueError(exc) from exc
 
 
-def validate_tops_form_response(form_definition: dict, data: dict, project: "Project") -> dict:
+def validate_tops_form_response(form_definition: dict, data: dict, project: Project) -> dict:
     """Validate form data against a form definition.
 
     Response data has this structure:
@@ -113,7 +113,7 @@ def validate_tops_form_response(form_definition: dict, data: dict, project: "Pro
     return data
 
 
-def _validate_tops_locations_response(constraint: TopsLocationsConstraint, tops: list[int], project: "Project") -> None:
+def _validate_tops_locations_response(constraint: TopsLocationsConstraint, tops: list[int], project: Project) -> None:
     """Validate a TOPS locations constraint response.
 
     :raises: ValueError if the tops data is invalid.
@@ -126,7 +126,7 @@ def _validate_tops_locations_response(constraint: TopsLocationsConstraint, tops:
         raise ValueError(f"Locations '{' - '.join(constraint.location_codes)}' allow max {constraint.limit} selections")
 
 
-def _validate_tops_postcodes_response(constraint: TopsPostcodesConstraint, tops: list[int], project: "Project") -> None:
+def _validate_tops_postcodes_response(constraint: TopsPostcodesConstraint, tops: list[int], project: Project) -> None:
     """Validate a TOPS postcodes constraint response.
 
     :raises: ValueError if the tops data is invalid.

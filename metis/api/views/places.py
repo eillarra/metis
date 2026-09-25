@@ -106,11 +106,11 @@ class PlaceNestedModelViewSet(BaseModelViewSet):
         """Get queryset for place child models."""
         return super().get_queryset().filter(place=self.get_place())
 
-    def get_education(self) -> "Education":
+    def get_education(self) -> Education:
         """Get education from place object."""
         return self.get_place().education
 
-    def get_place(self) -> "Place":
+    def get_place(self) -> Place:
         """Get place object."""
         if not self._place:
             self._place = Place.objects.select_related("education").get(id=self.kwargs["parent_lookup_place_id"])

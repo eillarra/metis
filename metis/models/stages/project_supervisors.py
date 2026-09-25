@@ -32,6 +32,6 @@ class ProjectSupervisor(RemarksMixin, BaseModel):
         return self.education.can_be_managed_by(user)
 
     @property
-    def education(self) -> "Education":
+    def education(self) -> Education:
         """Education of the ProjectSupervisor (shortcut)."""
         return self.project.education

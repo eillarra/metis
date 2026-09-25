@@ -1,7 +1,7 @@
 from metis import models
 
 
-def check_file_access(file: "models.File", user: "models.User") -> bool:
+def check_file_access(file: models.File, user: models.User) -> bool:
     """Check if a user has access to a file.
 
     This is done in one place to have a better overview of the access control for private files.

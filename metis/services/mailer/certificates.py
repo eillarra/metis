@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from metis.models.stages.certificates import CertificateData
 
 
-def schedule_certificate_notification(certificate_data: "CertificateData") -> None:
+def schedule_certificate_notification(certificate_data: CertificateData) -> None:
     """Schedule an email notification to educational office about a new certificate that was requested.
 
     :param certificate_data: The certificate data to notify about.
@@ -37,7 +37,7 @@ def schedule_certificate_notification(certificate_data: "CertificateData") -> No
     )
 
 
-def schedule_certificate_approved_notification(certificate_data: "CertificateData") -> None:
+def schedule_certificate_approved_notification(certificate_data: CertificateData) -> None:
     """Schedule an email notification to the student about their certificate being approved.
 
     :param certificate_data: The certificate data to notify about.

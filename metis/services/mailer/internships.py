@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from .base import format_address, get_template, schedule_template_email
 
@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from metis.models.users import User
 
 
-def _get_recipient(internship: "Internship", to: str) -> Optional["User"]:
+def _get_recipient(internship: Internship, to: str) -> User | None:
     """Get the recipient user for the email.
 
     :param internship: The internship to communicate about.
@@ -27,7 +27,7 @@ def _get_recipient(internship: "Internship", to: str) -> Optional["User"]:
     return admin.user if admin else None
 
 
-def get_place_recipient_emails(internship: "Internship") -> list[str]:
+def get_place_recipient_emails(internship: Internship) -> list[str]:
     """Get the email addresses of the admin contacts of the internship's place.
 
     :param internship: The internship to communicate about.
@@ -39,7 +39,7 @@ def get_place_recipient_emails(internship: "Internship") -> list[str]:
     return [admin.user.email for admin in internship.place.admins.all()]
 
 
-def _get_place_admin_users(internship: "Internship") -> list["User"]:
+def _get_place_admin_users(internship: Internship) -> list[User]:
     """Get all admin users for the internship's place.
 
     :param internship: The internship to communicate about.
@@ -51,7 +51,7 @@ def _get_place_admin_users(internship: "Internship") -> list["User"]:
     return [admin.user for admin in internship.place.admins.all()]
 
 
-def _get_internship_mentor_users_excluding(internship: "Internship", exclude_emails: set[str]) -> list["User"]:
+def _get_internship_mentor_users_excluding(internship: Internship, exclude_emails: set[str]) -> list[User]:
     """Get mentor users for the internship, excluding any whose email is in ``exclude_emails``.
 
     :param internship: The internship to communicate about.
@@ -61,7 +61,7 @@ def _get_internship_mentor_users_excluding(internship: "Internship", exclude_ema
     return [mentor.user for mentor in internship.mentors.all() if mentor.user.email not in exclude_emails]
 
 
-def _get_email_tags(template_code: str, internship_id: int, user_id: int, place: Optional["Place"] = None) -> list[str]:
+def _get_email_tags(template_code: str, internship_id: int, user_id: int, place: Place | None = None) -> list[str]:
     """Get the tags for the email.
 
     :param template_code: The code of the email template.
@@ -81,7 +81,7 @@ def _get_email_tags(template_code: str, internship_id: int, user_id: int, place:
     return tags
 
 
-def _internship_context(internship: "Internship", user) -> dict:
+def _internship_context(internship: Internship, user) -> dict:
     """Build the send context for an internship email.
 
     Includes the top-level keys declared available by the internship EmailContextSchema
@@ -103,7 +103,7 @@ def _internship_context(internship: "Internship", user) -> dict:
     }
 
 
-def schedule_internship_introductory_interview_email(internship: "Internship") -> None:
+def schedule_internship_introductory_interview_email(internship: Internship) -> None:
     """Schedule extra emails to students for an introductory interview.
 
     :param internship: The internship to communicate about.
@@ -128,7 +128,7 @@ def schedule_internship_introductory_interview_email(internship: "Internship") -
     )
 
 
-def schedule_internship_approve_email(internship: "Internship") -> None:
+def schedule_internship_approve_email(internship: Internship) -> None:
     """Schedule an email for a definitive internship.
 
     This is sent when the education office marks an internship as definitive.
@@ -175,7 +175,7 @@ def schedule_internship_approve_email(internship: "Internship") -> None:
     )
 
 
-def schedule_internship_definitive_email(internship: "Internship") -> None:
+def schedule_internship_definitive_email(internship: Internship) -> None:
     """Schedule an email for a definitive internship.
 
     This is only sent to a place when an internship is marked as definitive
@@ -219,7 +219,7 @@ def schedule_internship_definitive_email(internship: "Internship") -> None:
     )
 
 
-def schedule_internship_definitive_student_email(internship: "Internship") -> None:
+def schedule_internship_definitive_student_email(internship: Internship) -> None:
     """Schedule an email for a definitive internship to the student.
 
     This is only sent to a student when an internship is marked as definitive
@@ -249,7 +249,7 @@ def schedule_internship_definitive_student_email(internship: "Internship") -> No
     )
 
 
-def schedule_internship_approved_email(internship: "Internship", to: str = "student") -> None:
+def schedule_internship_approved_email(internship: Internship, to: str = "student") -> None:
     """Schedule an email for an approved internship.
 
     This is sent when a place approves an internship.

@@ -18,7 +18,7 @@ class QuestioningUpdateInfoSheetConfirmationView(View):
         try:
             original = signer.unsign(token)
             qid, ppid = original.split(":")
-        except (BadSignature, ValueError):
+        except BadSignature, ValueError:
             return HttpResponseBadRequest("Invalid token")
 
         questioning = get_object_or_404(Questioning, pk=qid)

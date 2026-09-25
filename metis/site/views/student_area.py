@@ -59,7 +59,7 @@ class StudentAreaFirewallMixin(View):
             self.education = get_object_or_404(Education, code=self.kwargs.get("education_code"))
         return self.education
 
-    def get_student_set(self, user) -> "QuerySet['Student']":
+    def get_student_set(self, user) -> QuerySet[Student]:
         """Get the student set for the user."""
         if not hasattr(self, "student_set"):
             self.student_set = user.student_set.filter(project__education=self.get_education())

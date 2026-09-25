@@ -40,14 +40,14 @@ class Command(BaseCommand):
                         try:
                             project_id = int(config_dict["project_id"])
                             self.stdout.write(f"Found Project ID {project_id} in Configuration sheet")
-                        except (ValueError, TypeError):
+                        except ValueError, TypeError:
                             pass
 
                     if not period_id and "period_id" in config_dict:
                         try:
                             period_id = int(config_dict["period_id"])
                             self.stdout.write(f"Found Period ID {period_id} in Configuration sheet")
-                        except (ValueError, TypeError):
+                        except ValueError, TypeError:
                             pass
             except Exception:
                 # Configuration sheet might not exist or be readable

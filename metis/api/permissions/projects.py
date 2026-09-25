@@ -13,7 +13,7 @@ class ProjectNestedPermission(BasePermission):
     Basically, education office members can do everything, supervisors can only read.
     """
 
-    def has_permission(self, request, view: "ProjectNestedModelViewSet"):
+    def has_permission(self, request, view: ProjectNestedModelViewSet):
         """Check if the user has permission to access the view."""
         if not bool(request.user and request.user.is_authenticated):
             return False
@@ -28,7 +28,7 @@ class ProjectNestedPermission(BasePermission):
 
         return project.education.can_be_managed_by(request.user)
 
-    def has_object_permission(self, request, view: "ProjectNestedModelViewSet", obj):
+    def has_object_permission(self, request, view: ProjectNestedModelViewSet, obj):
         """Check if the user has permission to manipulate the Timesheet object."""
         if request.method in SAFE_METHODS:
             return True

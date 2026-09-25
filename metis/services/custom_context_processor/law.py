@@ -19,7 +19,7 @@ def format_percentage(value: float, total: float, default: str = "0%") -> str:
     return f"{percentage:.1f}%"
 
 
-def get_stageoverzicht_context(internship: "Internship", config: dict) -> dict:
+def get_stageoverzicht_context(internship: Internship, config: dict) -> dict:
     """Get the stageoverzicht context.
 
     This helper goes through the timesheets for a given Audio / Logo internship and combines the

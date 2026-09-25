@@ -173,15 +173,15 @@ class InternshipNestedModelViewSet(BaseModelViewSet):
         """Get queryset for internship child models."""
         return super().get_queryset().filter(internship=self.get_internship())
 
-    def get_education(self) -> "Education":
+    def get_education(self) -> Education:
         """Get education from internship object."""
         return self.get_project().education
 
-    def get_project(self) -> "Project":
+    def get_project(self) -> Project:
         """Get project from internship object."""
         return self.get_internship().project
 
-    def get_internship(self) -> "Internship":
+    def get_internship(self) -> Internship:
         """Get internship object."""
         if not self._internship:
             self._internship = Internship.objects.select_related("project__education").get(

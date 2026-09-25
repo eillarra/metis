@@ -24,11 +24,11 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
     def __str__(self) -> str:
         return f"{self.username} ({self.name})"
 
-    def can_be_managed_by(self, user: "User") -> bool:
+    def can_be_managed_by(self, user: User) -> bool:
         """Check if the user can be managed by an user instance."""
         return user.is_superuser or user == self
 
-    def has_file_access(self, file: "File") -> bool:
+    def has_file_access(self, file: File) -> bool:
         """Check if the user has access to a specific file."""
         return file.is_accessible_by_user(self)
 
@@ -78,12 +78,12 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         return self.supervisor_set.exists()  # type: ignore
 
     @classmethod
-    def bot(cls) -> "User":
+    def bot(cls) -> User:
         """Shortcut to return the bot user."""
         return cls.objects.get(username="metis")
 
     @classmethod
-    def create_from_name_emails(cls, name: str, emails: list[str], register_at_ugent: bool = True) -> "User":
+    def create_from_name_emails(cls, name: str, emails: list[str], register_at_ugent: bool = True) -> User:
         """Create a user from a name and a list of emails.
 
         Handles race conditions by checking if a user already exists

@@ -190,7 +190,7 @@ class ProjectEmailViewSet(ProjectNestedModelViewSet):
         return Response(serializer.data, status=status.CREATED)
 
 
-def _prefill_recipient_counts(plans: list["EmailPlan"]) -> None:
+def _prefill_recipient_counts(plans: list[EmailPlan]) -> None:
     """Prefill ``_recipient_count`` on each plan, computed once per distinct filter set.
 
     The tiny serializer honours a precomputed ``_recipient_count`` attribute; without

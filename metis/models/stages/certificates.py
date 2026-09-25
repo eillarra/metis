@@ -33,7 +33,7 @@ class CertificateData(SignaturesMixin, BaseModel):
             raise ValidationError("Cannot modify approved certificate data.")
 
     @classmethod
-    def approve(cls, certificate_data: "CertificateData", signature: "Signature") -> None:
+    def approve(cls, certificate_data: CertificateData, signature: Signature) -> None:
         """Approve certificate data, without calling clean() on the model. A signature is required."""
         if not signature or not signature.content_object == certificate_data:
             raise ValidationError("A signature is required to approve certificate data.")

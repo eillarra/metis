@@ -123,7 +123,7 @@ class File(TagsMixin, models.Model):
             pass
         super().delete(*args, **kwargs)
 
-    def is_accessible_by_user(self, user: "User") -> bool:
+    def is_accessible_by_user(self, user: User) -> bool:
         """Check if the file is accessible by the user."""
         if self.file.name.startswith("public/"):
             return True
@@ -159,7 +159,7 @@ class File(TagsMixin, models.Model):
         secret_input = f"{self.uuid}{timestamp}{settings.SECRET_KEY}"
         return sha256(secret_input.encode()).hexdigest()[:24]
 
-    def get_shared_url(self, request: "HttpRequest | None" = None) -> str:
+    def get_shared_url(self, request: HttpRequest | None = None) -> str:
         """Get secure shared URL for this file.
 
         When no ``request`` is provided, an absolute URL is built from the
@@ -314,7 +314,7 @@ class SecretFileMixin(models.Model):
 
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
-    def _get_shared_url(self, category: str, request: "HttpRequest | None" = None) -> str:
+    def _get_shared_url(self, category: str, request: HttpRequest | None = None) -> str:
         """Get shared URL for a file category using secure file-level UUIDs and secrets.
 
         When the file category does not exist for this object, or public access is
@@ -339,7 +339,7 @@ class SecretFileMixin(models.Model):
         except ValueError:
             return f"#not-found-{category}"
 
-    def _get_shared_file(self, category: str) -> "File | None":
+    def _get_shared_file(self, category: str) -> File | None:
         """Get file object for a category.
 
         :param category: The file category.

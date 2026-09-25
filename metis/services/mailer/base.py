@@ -1,6 +1,6 @@
 import logging
 from email.utils import formataddr, parseaddr
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
@@ -32,7 +32,7 @@ def clean_shared_email(fake_email: str) -> str:
     return fake_email.split("++")[0] + "@" + fake_email.split("@")[1]
 
 
-def format_address(user: "User") -> str:
+def format_address(user: User) -> str:
     """Format a user's email as an RFC 5322 address with a display name.
 
     :param user: The user to format the address for.
@@ -114,7 +114,7 @@ def _dedupe_addresses(to: list[str], bcc: list[str], cc: list[str]) -> tuple[lis
     return _keep(to), _keep(bcc), _keep(cc)
 
 
-def get_template(education: "Education", code: str, language: str = "nl") -> "EmailTemplate":
+def get_template(education: Education, code: str, language: str = "nl") -> EmailTemplate:
     """Get an email template for an education.
 
     :param education: The education to get the email template for.
@@ -148,8 +148,8 @@ def schedule_email(
     bcc: list[str] | None = None,
     cc: list[str] | None = None,
     reply_to: list[str] | None = None,
-    log_user: Optional["User"] = None,
-    log_project: Optional["Project"] = None,
+    log_user: User | None = None,
+    log_project: Project | None = None,
     tags: list[str] | None = None,
 ) -> None:
     """Schedule an email to be sent.
@@ -203,14 +203,14 @@ def schedule_email(
 
 def schedule_template_email(
     *,
-    template: "EmailTemplate",
+    template: EmailTemplate,
     to: list[str],
     bcc: list[str] | None = None,
     cc: list[str] | None = None,
     reply_to: list[str] | None = None,
     context: dict | None = None,
-    log_user: Optional["User"] = None,
-    log_project: Optional["Project"] = None,
+    log_user: User | None = None,
+    log_project: Project | None = None,
     tags: list[str] | None = None,
 ) -> None:
     """Schedule an email based on a template.

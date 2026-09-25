@@ -32,7 +32,7 @@ class ProjectViewSet(EducationNestedModelViewSet):
     permission_classes = (IsEducationOfficeMember,)
     serializer_class = ProjectSerializer
 
-    def get_project(self) -> "Project":
+    def get_project(self) -> Project:
         """Get project object.
 
         This is an alias for the `get_object` method, so we can use the ProjectNestedPermission.
@@ -109,11 +109,11 @@ class ProjectNestedModelViewSet(BaseModelViewSet):
         """Get queryset for project child models."""
         return super().get_queryset().filter(project=self.get_project())
 
-    def get_education(self) -> "Education":
+    def get_education(self) -> Education:
         """Get education from project object."""
         return self.get_project().education
 
-    def get_project(self) -> "Project":
+    def get_project(self) -> Project:
         """Get project object."""
         if not self._project:
             self._project = Project.objects.get(id=self.kwargs["parent_lookup_project_id"])

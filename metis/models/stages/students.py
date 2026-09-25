@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from ..educations import Education
 
 
-def get_student_tags(obj: "Student", *, type: str = "all") -> list[str]:
+def get_student_tags(obj: Student, *, type: str = "all") -> list[str]:
     """For an internship, process the tags.
 
     :param obj: An instance of the Place class.
@@ -57,7 +57,7 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
         return super().save(*args, **kwargs)
 
     @classmethod
-    def update_tags(cls, student: "Student", *, type: str = "all") -> None:
+    def update_tags(cls, student: Student, *, type: str = "all") -> None:
         """Update tags for a student, without calling clean() on the model."""
         tags = get_student_tags(student, type=type)
         cls.objects.filter(id=student.id).update(tags=tags)
@@ -72,7 +72,7 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
             content_type=text_entry_content_type, object_id__in=required_text_ids
         ).count() == len(self.project.required_texts)
 
-    def get_internship_history(self, definitive_only: bool = True) -> models.QuerySet["Internship"]:
+    def get_internship_history(self, definitive_only: bool = True) -> models.QuerySet[Internship]:
         """Get all internships of the student in the block.
 
         The block of the student can be used to track internships across different programs.
@@ -119,6 +119,6 @@ class Student(FormResponsesMixin, InfoSheetsMixin, RemarksMixin, TagsMixin, Base
         return self.user.photo_url
 
     @property
-    def education(self) -> "Education":
+    def education(self) -> Education:
         """Education of the ProjectPlace (shortcut)."""
         return self.project.education

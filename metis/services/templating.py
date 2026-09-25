@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from django.contrib.sites.models import Site
 from django.template import Context, Template
@@ -36,9 +36,9 @@ def render_context(body: str, context: dict, schema: EmailContextSchema | None =
 
 
 def get_preview_context(
-    education: Optional["Education"] = None,
-    project: Optional["Project"] = None,
-    questioning: Optional["Questioning"] = None,
+    education: Education | None = None,
+    project: Project | None = None,
+    questioning: Questioning | None = None,
     user: Any | None = None,
     student_id: int | None = None,
     internship_id: int | None = None,
@@ -229,8 +229,8 @@ def get_preview_context(
 
 def is_preview_context_in_scope(
     context: dict[str, Any],
-    project: Optional["Project"] = None,
-    education: Optional["Education"] = None,
+    project: Project | None = None,
+    education: Education | None = None,
     student_user: Any | None = None,
 ) -> bool:
     """Check that every object resolved into a preview context belongs to the given scope.

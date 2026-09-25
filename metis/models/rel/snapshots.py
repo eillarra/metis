@@ -1,5 +1,5 @@
 import logging
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
@@ -33,7 +33,7 @@ class Snapshot(models.Model):
         return f"{self.content_type} #{self.object_id} ({self.created_at})"
 
 
-def save_snapshot(sender: type["BaseModel"], instance: models.Model, *, user: Optional["User"]) -> None:
+def save_snapshot(sender: type[BaseModel], instance: models.Model, *, user: User | None) -> None:
     """Save a snapshot of a given Django model instance.
 
     This method is intended to be used as a signal handler for the `post_save` signal.

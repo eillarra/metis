@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from metis.models.places import Contact
 from metis.models.users import find_user_by_email
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from metis.models.stages.projects import Project
 
 
-def schedule_welcome_email(contact: Contact, *, project: Optional["Project"] = None) -> None:
+def schedule_welcome_email(contact: Contact, *, project: Project | None = None) -> None:
     """Schedule a welcome email for a contact.
 
     :param contact: The contact to send the welcome email to.

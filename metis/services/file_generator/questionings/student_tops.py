@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from metis.models.stages import Questioning
 
 
-def get_student_tops_sheets(questioning: "Questioning") -> list["ExcelSheet"]:
+def get_student_tops_sheets(questioning: Questioning) -> list[ExcelSheet]:
     """Generate an Excel file with responses from student tops questionings."""
     period = questioning.period
     project_places = period.project_places.order_by("place__name")

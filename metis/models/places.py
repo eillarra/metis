@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from .educations import Education
 
 
-def get_place_tags(obj: "Place", *, type: str = "all") -> list[str]:
+def get_place_tags(obj: Place, *, type: str = "all") -> list[str]:
     """For an internship, process the tags.
 
     :param obj: An instance of the Place class.
@@ -126,7 +126,7 @@ class Place(
             raise ValidationError("Place type must be in the same education.")
 
     @classmethod
-    def update_tags(cls, place: "Place", *, type: str = "all") -> None:
+    def update_tags(cls, place: Place, *, type: str = "all") -> None:
         """Update tags for a place, without calling clean() on the model."""
         tags = get_place_tags(place, type=type)
         cls.objects.filter(id=place.id).update(tags=tags)
@@ -156,7 +156,7 @@ class Place(
         return self.contacts.filter(is_admin=True)  # type: ignore
 
 
-def find_place_by_name(name: str, education: "Education") -> Place | None:
+def find_place_by_name(name: str, education: Education) -> Place | None:
     """Find a place by name."""
     try:
         return Place.objects.get(name=name, education=education)
@@ -197,6 +197,6 @@ class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
             return None
 
     @property
-    def education(self) -> "Education":
+    def education(self) -> Education:
         """The education of the place."""
         return self.place.education

@@ -10,8 +10,8 @@ if TYPE_CHECKING:
 class IsEducationOfficeMember(IsManager):
     """Only members of the education office can update an object."""
 
-    def has_permission(self, request, view: "EducationNestedModelViewSet") -> bool:
+    def has_permission(self, request, view: EducationNestedModelViewSet) -> bool:
         return view.get_education().can_be_managed_by(request.user)
 
-    def has_object_permission(self, request, view: "EducationNestedModelViewSet", obj) -> bool:
+    def has_object_permission(self, request, view: EducationNestedModelViewSet, obj) -> bool:
         return view.get_education().can_be_managed_by(request.user)

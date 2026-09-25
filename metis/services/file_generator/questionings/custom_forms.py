@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from metis.models.stages import Questioning
 
 
-def get_custom_form_sheets(questioning: "Questioning") -> list["ExcelSheet"]:
+def get_custom_form_sheets(questioning: Questioning) -> list[ExcelSheet]:
     """Generate an Excel file with responses from custom form questionings."""
     form = CustomForm(**questioning.form_definition)
     questioning_responses = questioning.responses.all()

@@ -74,7 +74,7 @@ def find_similar_places(
     place_name: str,
     address: str,
     contact_email: str,
-    education: "Education",
+    education: Education,
     name_threshold: float = 0.8,
     address_threshold: float = 0.9,
 ) -> list[Place]:
@@ -137,7 +137,7 @@ def find_similar_places(
     return [item[0] for item in similar_places]
 
 
-def find_place_by_name_fuzzy(name: str, education: "Education") -> Place | None:
+def find_place_by_name_fuzzy(name: str, education: Education) -> Place | None:
     """Enhanced version of find_place_by_name with fuzzy matching.
 
     :param name: The place name to search for.
@@ -162,7 +162,7 @@ def find_place_by_name_fuzzy(name: str, education: "Education") -> Place | None:
     return similar_places[0] if similar_places else None
 
 
-def search_places_for_student(query: str, education: "Education", limit: int = 10) -> list[dict]:
+def search_places_for_student(query: str, education: Education, limit: int = 10) -> list[dict]:
     """Search places that students can select from.
 
     :param query: The search query.

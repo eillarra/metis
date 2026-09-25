@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import TYPE_CHECKING, Literal, Optional
+from typing import TYPE_CHECKING, Literal
 
 from django.core.exceptions import ValidationError
 from django.db import connection, models
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from .users import User
 
 
-def get_email_template_tags(obj: "EmailTemplate", *, type: str = "all") -> list[str]:
+def get_email_template_tags(obj: EmailTemplate, *, type: str = "all") -> list[str]:
     """For an internship, process the tags.
 
     :param obj: An instance of the Place class.
@@ -60,7 +60,7 @@ class EmailTemplate(RemarksMixin, TagsMixin, BaseModel):
         return f"{self.education} - {self.code}"
 
     @classmethod
-    def update_tags(cls, email_template: "EmailTemplate", *, type: str = "all") -> None:
+    def update_tags(cls, email_template: EmailTemplate, *, type: str = "all") -> None:
         """Update tags for a place, without calling clean() on the model."""
         tags = get_email_template_tags(email_template, type=type)
         cls.objects.filter(id=email_template.id).update(tags=tags)  # type: ignore
@@ -207,7 +207,7 @@ class EmailPlan(BaseModel):
             return EmailPlanFilters(target_type="students")
         return EmailPlanFilters(**self.recipient_filters)
 
-    def get_recipients(self) -> list["User"]:
+    def get_recipients(self) -> list[User]:
         """Get the actual recipients based on filters."""
         from ..services.email_recipients import EmailRecipientService
 
@@ -239,7 +239,7 @@ class EmailLog(TagsMixin, models.Model):
         return f"{self.from_email} to {','.join(self.to)} - ({self.sent_at})"
 
     @property
-    def internship(self) -> Optional["Internship"]:
+    def internship(self) -> Internship | None:
         """Get internship related to the email. Only if tags contain 'internship.id:{id}'."""
         if self.project and any(tag.startswith("internship.id:") for tag in self.tags):
             internship_id = next((tag.split(":")[1] for tag in self.tags if tag.startswith("internship.id:")), None)
@@ -264,7 +264,7 @@ class EmailLog(TagsMixin, models.Model):
         if resend_tag:
             try:
                 return int(resend_tag.split(":")[1])
-            except (ValueError, IndexError):
+            except ValueError, IndexError:
                 return None
         return None
 
@@ -286,7 +286,7 @@ class EmailLog(TagsMixin, models.Model):
 
         return any(resend_tag in (email.tags or []) for email in queued.only("tags"))
 
-    def resend(self) -> "EmailLog":
+    def resend(self) -> EmailLog:
         """Create a duplicate EmailLog scheduled for sending again.
 
         The new log keeps the same fields as this one but clears sent_at

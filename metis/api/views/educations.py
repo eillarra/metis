@@ -54,7 +54,7 @@ class EducationNestedModelViewSet(BaseModelViewSet):
         """Get queryset for education child models."""
         return super().get_queryset().filter(education=self.get_education())
 
-    def get_education(self) -> "Education":
+    def get_education(self) -> Education:
         """Get education object."""
         if not self._education:
             self._education = Education.objects.get(id=self.kwargs["parent_lookup_education_id"])

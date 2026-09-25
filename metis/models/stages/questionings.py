@@ -16,7 +16,7 @@ from .students import Student
 class QuestioningManager(models.Manager):
     """Custom manager for the Questioning model."""
 
-    def filter_active(self) -> models.QuerySet["Questioning"]:
+    def filter_active(self) -> models.QuerySet[Questioning]:
         """Filter the active questionings."""
         return self.filter(start_at__lte=timezone.localtime(), end_at__gte=timezone.localtime())
 
@@ -96,7 +96,7 @@ class Questioning(RemarksMixin, BaseModel):
         """Returns the title of this questioning."""
         try:
             return self.form_definition["title"]["nl"]
-        except (KeyError, TypeError):
+        except KeyError, TypeError:
             return self.type.replace("_", " ").capitalize()
 
     def get_places_pdf(self) -> str:
@@ -163,7 +163,7 @@ class Questioning(RemarksMixin, BaseModel):
             return {"project_places": self.project.project_places.select_related("place").all()}
         return {}
 
-    def get_target_group(self) -> models.QuerySet["ProjectPlace"] | models.QuerySet["Student"]:
+    def get_target_group(self) -> models.QuerySet[ProjectPlace] | models.QuerySet[Student]:
         """Return the target group for this questioning."""
         queryset = models.QuerySet()
 
@@ -195,7 +195,7 @@ class Questioning(RemarksMixin, BaseModel):
         return self.target_group in {"students", "students_with_internship"}
 
 
-def get_project_places_for_questioning(questioning: Questioning) -> models.QuerySet["ProjectPlace"]:
+def get_project_places_for_questioning(questioning: Questioning) -> models.QuerySet[ProjectPlace]:
     """Return the places that should be notified for a given questioning."""
     if questioning.period:
         return questioning.period.project_places
@@ -203,7 +203,7 @@ def get_project_places_for_questioning(questioning: Questioning) -> models.Query
     return questioning.project.project_places
 
 
-def get_students_for_questioning(questioning: Questioning) -> models.QuerySet["Student"]:
+def get_students_for_questioning(questioning: Questioning) -> models.QuerySet[Student]:
     """Return the students that should be notified for a given questioning."""
     if questioning.period:
         return questioning.period.students

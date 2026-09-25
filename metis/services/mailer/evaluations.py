@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from metis.models.stages.internships import EvaluationPeriod, Internship
 
 
-def schedule_evaluation_reminder(internship: "Internship", evaluation_period: "EvaluationPeriod") -> None:
+def schedule_evaluation_reminder(internship: Internship, evaluation_period: EvaluationPeriod) -> None:
     """Schedule an email reminder for an evaluation.
 
     :param internship: The internship to remind about.
@@ -54,7 +54,7 @@ def schedule_evaluation_reminder(internship: "Internship", evaluation_period: "E
     )
 
 
-def schedule_evaluation_notification(evaluation: "Evaluation") -> None:
+def schedule_evaluation_notification(evaluation: Evaluation) -> None:
     """Schedule an email notification for a new evaluation.
 
     :param evaluation: The evaluation to notify about.

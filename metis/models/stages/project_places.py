@@ -63,7 +63,7 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
         return self.place.name
 
     @property
-    def education(self) -> "Education":
+    def education(self) -> Education:
         """Education of the ProjectPlace (shortcut)."""
         return self.project.education
 

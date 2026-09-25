@@ -3,7 +3,7 @@ from collections import Counter
 from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 from math import ceil
-from typing import TYPE_CHECKING, NamedTuple, Optional
+from typing import TYPE_CHECKING, NamedTuple
 from uuid import uuid4
 
 from django.conf import settings
@@ -50,7 +50,7 @@ class InternshipBreak(PydanticBaseModel):
         return value
 
     @model_validator(mode="after")
-    def check_dates(self) -> "InternshipBreak":  # noqa: D102
+    def check_dates(self) -> InternshipBreak:  # noqa: D102
         if self.start_date > self.end_date:
             raise ValueError("The start date should be before the end date.")
         return self
@@ -106,7 +106,7 @@ class InternshipDatePeriod(NamedTuple):
 
 def get_cached_evaluation_form(
     project_id: int, period_id: int | None = None, discipline_id: int | None = None
-) -> Optional["EvaluationForm"]:
+) -> EvaluationForm | None:
     """Get the evaluation form for a period and discipline.
 
     This checks a cache of evaluation forms for the project, period and discipline to reduce database queries.
@@ -403,7 +403,7 @@ def _create_evaluation_period(intermediate: int, start_date: date, end_date: dat
     )
 
 
-def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
+def get_internship_tags(obj: Internship, *, type: str = "all") -> list[str]:
     """For an internship, process the tags.
 
     :param obj: An instance of the Internship class.
@@ -472,7 +472,7 @@ def get_internship_tags(obj: "Internship", *, type: str = "all") -> list[str]:
     return list(set(tags))
 
 
-def get_remaining_discipline_constraints(obj: "Internship") -> list[dict]:
+def get_remaining_discipline_constraints(obj: Internship) -> list[dict]:
     """Calculate the remaining discipline constraints based on the track constraints.
 
     :param obj: An instance of the Internship class.
@@ -508,7 +508,7 @@ def get_remaining_discipline_constraints(obj: "Internship") -> list[dict]:
     return remaining_constraints
 
 
-def validate_breaks(obj: "Internship") -> None:
+def validate_breaks(obj: Internship) -> None:
     """Validate the breaks for an internship.
 
     This function checks whether the breaks are valid for the given internship.
@@ -532,7 +532,7 @@ def validate_breaks(obj: "Internship") -> None:
             raise ValidationError("Breaks should be within the start and end date of the internship.")
 
 
-def validate_discipline_choice(obj: "Internship") -> None:
+def validate_discipline_choice(obj: Internship) -> None:
     """TODO: this needs refactoring."""
     """
     Validate if the chosen discipline for an internship is available and meets the constraints.
@@ -666,7 +666,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         return InternshipConfig.model_validate(self.config)
 
     @classmethod
-    def approve(cls, internship: "Internship", signature: "Signature") -> None:
+    def approve(cls, internship: Internship, signature: Signature) -> None:
         """Approve an internship, without calling clean() on the model. A signature is required.
 
         This is done by the Place admin.
@@ -678,7 +678,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
             cls.objects.filter(id=internship.id).update(is_approved=True)  # type: ignore
 
     @classmethod
-    def update_tags(cls, internship: "Internship", *, type: str = "all") -> None:
+    def update_tags(cls, internship: Internship, *, type: str = "all") -> None:
         """Update tags for an internship, without calling clean() on the model."""
         tags = get_internship_tags(internship, type=type)
         cls.objects.filter(id=internship.id).update(tags=tags)
@@ -722,12 +722,12 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         return ceil((self.end_date - self.start_date).days / 7)
 
     @property
-    def education(self) -> "Education":
+    def education(self) -> Education:
         """The education of the internship."""
         return self.project.education
 
     @property
-    def evaluation_form(self) -> Optional["EvaluationForm"]:
+    def evaluation_form(self) -> EvaluationForm | None:
         """The evaluation form for this internship."""
         return get_cached_evaluation_form(self.project_id, self.period_id, self.discipline_id)  # type: ignore
 
@@ -740,12 +740,12 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         return self.get_evaluation_periods(self.evaluation_form)
 
     @property
-    def place(self) -> Optional["Place"]:
+    def place(self) -> Place | None:
         """The place of the internship."""
         return self.project_place.place if self.project_place else None
 
     @property
-    def program(self) -> Optional["Program"]:
+    def program(self) -> Program | None:
         """The program of the internship."""
         return self.period.program_internship.block.program if self.period else None
 
@@ -793,7 +793,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
         """Check if the internship accepts cases."""
         raise NotImplementedError
 
-    def get_available_disciplines(self) -> models.QuerySet["Discipline"]:
+    def get_available_disciplines(self) -> models.QuerySet[Discipline]:
         """Return a set of all available disciplines included in the constraints.
 
         :returns: A QuerySet of Discipline objects.
@@ -805,7 +805,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
 
         return self.track.get_available_disciplines() if self.track else Discipline.objects.none()
 
-    def get_covered_disciplines(self) -> models.QuerySet["Discipline"]:
+    def get_covered_disciplines(self) -> models.QuerySet[Discipline]:
         """If a track exists, it returns a list of disciplines that have already been covered by this student.
 
         :returns: A QuerySet of Discipline objects.
@@ -831,7 +831,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
 
         return Counter(self.get_covered_disciplines().values_list("id", flat=True))
 
-    def get_intermediate_evaluations_count(self, evaluation_form: "EvaluationForm") -> int:
+    def get_intermediate_evaluations_count(self, evaluation_form: EvaluationForm) -> int:
         """Get the number of intermediate evaluations for the internship.
 
         Checks the custom configuration first, falls back to form default.
@@ -846,7 +846,7 @@ class Internship(FilesMixin, RemarksMixin, TagsMixin, SecretFileMixin, BaseModel
 
         return intermediate_evaluations
 
-    def get_evaluation_periods(self, evaluation_form: "EvaluationForm") -> list[EvaluationPeriod]:
+    def get_evaluation_periods(self, evaluation_form: EvaluationForm) -> list[EvaluationPeriod]:
         """Get the evaluation periods for the internship."""
         intermediate_evaluations = self.get_intermediate_evaluations_count(evaluation_form)
         return get_evaluation_periods(self.start_date, self.end_date, intermediate_evaluations, self.breaks)
