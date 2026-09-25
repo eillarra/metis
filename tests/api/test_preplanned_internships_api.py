@@ -119,6 +119,32 @@ class TestEducationFiltering:
 
 
 @pytest.mark.api
+class TestInvalidPhoneNumber:
+    """Bug fix 4: an invalid phone number returns a DRF 400, not a 500."""
+
+    def test_scenario3_invalid_phone_returns_bad_request(self, api_client, student_with_two_educations):
+        """A malformed phone number in scenario 3 returns a clean 400 error."""
+        student, internship1, _ = student_with_two_educations
+        api_client.force_authenticate(user=student.user)
+
+        url = reverse("v1:student-preplanned-internship-list")
+        data = {
+            "internship_id": internship1.id,
+            "place_name": "Test Place",
+            "place_address": "Test Address",
+            "place_contact_name": "Test Mentor",
+            "place_contact_email": "mentor@example.com",
+            "place_contact_phone_number": "not-a-phone",
+        }
+
+        response = api_client.post(url, data, format="json")
+
+        assert response.status_code == status.BAD_REQUEST
+        assert "error" not in response.data
+        assert "phone" in str(response.data).lower()
+
+
+@pytest.mark.api
 class TestSearchPlacesEducation:
     """Bug fix 2: search_places must use the ``education`` query parameter."""
 

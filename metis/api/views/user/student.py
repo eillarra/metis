@@ -1,6 +1,7 @@
 from datetime import datetime
 from http import HTTPStatus as status
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -211,9 +212,12 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 # Add phone number if provided
                 place_contact_phone_number = data.get("place_contact_phone_number")
                 if place_contact_phone_number:
-                    PhoneNumber.objects.create_or_pass(  # type: ignore
-                        content_object=place, number=place_contact_phone_number, type=PhoneNumber.MOBILE
-                    )
+                    try:
+                        PhoneNumber.objects.create_or_pass(  # type: ignore
+                            content_object=place, number=place_contact_phone_number, type=PhoneNumber.MOBILE
+                        )
+                    except DjangoValidationError as e:
+                        raise ValidationError("Invalid phone number") from e
 
                 # Create project place relationship
                 internship.project_place, _ = ProjectPlace.objects.get_or_create(  # type: ignore
@@ -296,9 +300,12 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
 
         # Add phone number if provided
         if place_contact_phone_number:
-            PhoneNumber.objects.create_or_pass(  # type: ignore
-                content_object=place, number=place_contact_phone_number, type=PhoneNumber.LANDLINE
-            )
+            try:
+                PhoneNumber.objects.create_or_pass(  # type: ignore
+                    content_object=place, number=place_contact_phone_number, type=PhoneNumber.LANDLINE
+                )
+            except DjangoValidationError as e:
+                raise ValidationError("Invalid phone number") from e
 
         # Create mentor relationship
         mentor, _ = Mentor.objects.get_or_create(

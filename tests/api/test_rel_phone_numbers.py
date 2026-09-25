@@ -111,6 +111,18 @@ class TestForOfficeMember(TestForAuthenticated):
         self.created_by = t_office_member
         api_client.force_authenticate(user=t_office_member)
 
+    def test_create_phone_number_invalid_number_returns_bad_request(self, api_client, t_place):  # noqa: D102
+        """Regression METIS-BACKEND-8N: an unparseable number returns a clean 400, not a 500."""
+        ct = ContentType.objects.get_for_model(t_place)
+        url = reverse("v1:phone-number-list", args=[ct.id, t_place.id])
+        data = self._get_phone_number_data()
+        data["number"] = "not-a-phone"
+
+        response = api_client.post(url, data)
+
+        assert response.status_code == status.BAD_REQUEST
+        assert "phone" in str(response.data).lower()
+
 
 class TestForOfficeMemberTwo(TestForOfficeMember):
     """Tests for a second office member in t_education."""
