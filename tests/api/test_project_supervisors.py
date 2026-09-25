@@ -3,6 +3,7 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
+from metis.models import User
 from tests._factories import ProjectSupervisorFactory, UserFactory
 
 
@@ -116,3 +117,14 @@ class TestForOfficeMember(TestForAuthenticated):
             "name": "Metis Supervisor",
             "emails": ["metis.supervisor@ugent.be"],
         }
+
+    def test_invite_supervisor_invalid_email_rejected(self, api_client, t_project):  # noqa: D102
+        """Regression METIS-BACKEND-8K: malformed emails must not create users with poisoned addresses."""
+        url = reverse("v1:project-supervisor-invite", args=[t_project.education_id, t_project.id])
+        data = self._get_supervisor_invite_data(t_project.id)
+        data["emails"] = ["laure.decreton@ugent.be>"]
+
+        response = api_client.post(url, data)
+
+        assert response.status_code == status.BAD_REQUEST
+        assert not User.objects.filter(email="laure.decreton@ugent.be>").exists()

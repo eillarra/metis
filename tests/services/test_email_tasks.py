@@ -1,7 +1,10 @@
+import datetime
 from unittest import mock
 
+import pytest
+
 from metis.models.emails import EmailLog
-from metis.tasks.emails import extract_and_reregister_users
+from metis.tasks.emails import extract_and_reregister_users, send_email
 from tests._factories import UserFactory
 
 
@@ -89,3 +92,42 @@ def test_extract_and_reregister_users_empty_queryset(mock_reregister, db):
 
     # Should not call reregister function with empty list
     mock_reregister.assert_not_called()
+
+
+@pytest.mark.unit
+@mock.patch("metis.tasks.emails.sleep")
+@mock.patch("metis.tasks.emails.reregister_inactive_users")
+def test_send_email_sends_valid_email(mock_reregister, mock_sleep, db, mailoutbox):
+    """A scheduled email with valid addresses is sent and marked as sent."""
+    log = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["recipient@example.com"],
+        subject="valid email",
+        body="Body",
+    )
+
+    send_email()
+
+    assert len(mailoutbox) == 1
+    log.refresh_from_db()
+    assert log.sent_at is not None
+
+
+@pytest.mark.unit
+@mock.patch("metis.tasks.emails.reregister_inactive_users")
+def test_send_email_marks_log_failed_on_invalid_address(mock_reregister, db):
+    """Regression METIS-BACKEND-8K: an invalid address is a terminal failure, not an endless retry."""
+    log = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["laure.decreton@ugent.be>"],
+        subject="poison",
+        body="Body",
+    )
+
+    with mock.patch("metis.tasks.emails.EmailMultiAlternatives") as mock_msg:
+        mock_msg.return_value.send.side_effect = ValueError("invalid address in address-list")
+
+        send_email()
+
+    log.refresh_from_db()
+    assert log.sent_at == datetime.datetime.fromtimestamp(0, datetime.UTC)

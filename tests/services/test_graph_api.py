@@ -255,3 +255,68 @@ def test_reregister_inactive_users_rejection_logged_as_warning(db, caplog):
     errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
     assert any("rejected@test.be" in r.message for r in warnings)
     assert errors == []
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@responses.activate
+def test_reregister_inactive_users_skips_invalid_email(db):
+    """Regression METIS-BACKEND-8M: an invalid address is skipped instead of hitting Graph with a 400."""
+    inactive_user = UserFactory(last_login=timezone.now() - timedelta(days=91), email="laure.decreton@ugent.be>")
+
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        reregister_inactive_users([inactive_user.pk])
+
+    assert len([c for c in responses.calls if "/users" in c.request.url]) == 0
+    assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 0
+
+
+@mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})
+@mock.patch("metis.services.graph.settings.ENV", "production")
+@responses.activate
+def test_register_emails_at_ugent_skips_invalid_email(db):
+    """Regression METIS-BACKEND-8M: register_emails_at_ugent filters out invalid addresses."""
+    from metis.services.graph import register_emails_at_ugent
+
+    responses.add(
+        responses.POST,
+        "https://login.microsoftonline.com/tenant_id/oauth2/v2.0/token",
+        json={"token_type": "Bearer", "access_token": "mock_token", "expires_in": 3600},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        "https://graph.microsoft.com/v1.0/users",
+        json={"value": []},
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        "https://graph.microsoft.com/v1.0/invitations",
+        json={"invitedUser": {"id": "azure_user_id"}},
+        status=201,
+    )
+
+    with mock.patch("metis.services.graph.SocialApp.objects.get") as mock_social_app:
+        mock_app = mock.MagicMock()
+        mock_app.client_id = "test_client"
+        mock_app.secret = "test_secret"
+        mock_social_app.return_value = mock_app
+
+        register_emails_at_ugent(["laure.decreton@ugent.be>", "valid@example.com"])
+
+    invitations = [c for c in responses.calls if "/invitations" in c.request.url]
+    assert len(invitations) == 1
+    assert b"valid@example.com" in invitations[0].request.body

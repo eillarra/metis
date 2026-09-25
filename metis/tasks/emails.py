@@ -78,6 +78,17 @@ def send_email() -> None:
                 extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
             )
             raise e
+        except ValueError as e:
+            # Permanent failure (e.g. malformed recipient address). Retrying will never
+            # succeed, so mark the log as failed to unblock the queue.
+            email.sent_at = datetime.datetime.fromtimestamp(0, datetime.UTC)
+            email.save()
+            logger.error(
+                f"Email permanently failed: {e}",
+                exc_info=True,
+                extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
+            )
+            raise e
         except Exception as e:
             logger.error(
                 f"Error while sending email: {e}",

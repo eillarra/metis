@@ -2,7 +2,12 @@ import pytest
 from django.core.mail.backends.smtp import EmailBackend
 
 from metis.models import EmailLog
-from metis.services.mailer import clean_shared_email, format_address, schedule_email
+from metis.services.mailer import (
+    clean_shared_email,
+    format_address,
+    sanitize_address,
+    schedule_email,
+)
 
 
 @pytest.mark.parametrize(
@@ -64,6 +69,48 @@ def test_schedule_email_dedupes_within_cc(db):
     log = EmailLog.objects.get(subject="dedupe within cc")
 
     assert log.cc == ["mentor@example.com"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("admin@example.com", "admin@example.com"),
+        ("Admin One <admin@example.com>", "Admin One <admin@example.com>"),
+        ("info++asterix@comic.com", "info@comic.com"),
+        ("laure.decreton@ugent.be>", None),
+        ("not-an-email", None),
+    ],
+)
+def test_sanitize_address(raw, expected):
+    """Valid addresses (bare, display-name, shared aliases) are normalized; malformed ones are rejected."""
+    assert sanitize_address(raw) == expected
+
+
+@pytest.mark.unit
+def test_schedule_email_drops_malformed_addresses(db):
+    """Regression METIS-BACKEND-8K: a malformed address is dropped instead of poisoning the send queue."""
+    schedule_email(
+        to=["laure.decreton@ugent.be>", "admin@example.com"],
+        subject="drop malformed",
+        text_content="body",
+    )
+
+    log = EmailLog.objects.get(subject="drop malformed")
+
+    assert log.to == ["admin@example.com"]
+
+
+@pytest.mark.unit
+def test_schedule_email_skips_log_when_no_valid_recipients(db):
+    """When every recipient is invalid, no email log is queued."""
+    schedule_email(
+        to=["laure.decreton@ugent.be>"],
+        subject="no valid recipients",
+        text_content="body",
+    )
+
+    assert not EmailLog.objects.filter(subject="no valid recipients").exists()
 
 
 @pytest.mark.unit

@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, NamedTuple
 import requests
 from allauth.socialaccount.models import SocialApp
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.utils import timezone
 
-from metis.services.mailer import clean_shared_email
+from metis.services.mailer import clean_shared_email, sanitize_addresses
 
 
 if TYPE_CHECKING:
@@ -189,8 +191,12 @@ class GraphAPI:
 def register_emails_at_ugent(emails: list[str]) -> None:
     """Register one or more email addresses on the UGent tenant.
 
+    Invalid addresses are skipped: the Graph API rejects them with a 400.
+
     :param emails: The email addresses to register.
     """
+    emails = sanitize_addresses(emails)
+
     if settings.ENV == "production":
         with GraphAPI() as graph:
             for email in emails:
@@ -231,6 +237,15 @@ def reregister_inactive_users(user_ids: list[int]) -> None:
     with GraphAPI() as graph:
         for user in users_to_reregister:
             if not user.email:
+                continue
+
+            try:
+                validate_email(user.email)
+            except DjangoValidationError:
+                logger.warning(
+                    f"Skipping re-registration for invalid email: {user.email} (ID: {user.pk})",
+                    extra={"user_id": user.pk, "email": user.email},
+                )
                 continue
 
             try:

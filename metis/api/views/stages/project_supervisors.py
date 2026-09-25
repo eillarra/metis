@@ -8,6 +8,7 @@ from metis.models import ProjectSupervisor, User
 
 from ...permissions import IsEducationOfficeMember
 from ...serializers import ProjectSupervisorSerializer
+from ..base import get_validated_email
 from .projects import ProjectNestedModelViewSet
 
 
@@ -22,7 +23,9 @@ class ProjectSupervisorViewSet(ProjectNestedModelViewSet):
     @action(detail=False, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite a new project supervisor."""
-        emails = request.data.get("emails", [])
+        # Unvalidated addresses previously created users with malformed emails,
+        # which then poisoned the email send loop.
+        emails = [get_validated_email(email) for email in request.data.get("emails", [])]
 
         if not emails:
             raise ValidationError({"emails": ["Must provide emails"]})

@@ -2,6 +2,8 @@ import logging
 from email.utils import formataddr, parseaddr
 from typing import TYPE_CHECKING, Optional
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.utils import translation
 
 from metis.services.email_context import MissingContextKeyError, resolve_template_schema
@@ -49,6 +51,41 @@ def _bare_address(address: str) -> str:
     """
     parsed = parseaddr(address)[1]
     return parsed or address
+
+
+def sanitize_address(address: str) -> str | None:
+    """Normalize and validate a single email address.
+
+    Handles display-name formatting (``"Name <email>"``) and shared-email aliases
+    (``address++part@fld.com``). Malformed addresses (e.g. a stray ``>``) are rejected:
+    they poison the send loop, since Django's SMTP backend raises ``ValueError`` on them.
+
+    :param address: an email address, optionally formatted as ``"Name <email>"``.
+    :returns: the normalized address (display name preserved when present), or None when invalid.
+    """
+    name, bare = parseaddr(address.strip())
+    bare = clean_shared_email(bare or address.strip())
+    try:
+        validate_email(bare)
+    except DjangoValidationError:
+        return None
+    return formataddr((name, bare)) if name else bare
+
+
+def sanitize_addresses(addresses: list[str]) -> list[str]:
+    """Sanitize a list of email addresses, dropping invalid ones with a warning.
+
+    :param addresses: the addresses to sanitize.
+    :returns: the list of valid, normalized addresses.
+    """
+    sanitized = []
+    for address in addresses:
+        valid = sanitize_address(address)
+        if valid is None:
+            logger.warning("Dropping invalid email address: %r", address)
+            continue
+        sanitized.append(valid)
+    return sanitized
 
 
 def _dedupe_addresses(to: list[str], bcc: list[str], cc: list[str]) -> tuple[list[str], list[str], list[str]]:
@@ -135,10 +172,15 @@ def schedule_email(
     if log_user and f"user.id:{log_user.pk}" not in tags:
         tags.append(f"user.id:{log_user.pk}")
 
-    # Clean shared emails
-    to = [clean_shared_email(email) for email in to]
-    cc = [clean_shared_email(email) for email in (cc or [])]
-    bcc = [clean_shared_email(email) for email in (bcc or [])]
+    # Clean shared emails, normalize display-name formatting, and drop invalid
+    # addresses (a malformed address crashes the send task and is retried forever).
+    to = sanitize_addresses(to)
+    cc = sanitize_addresses(cc or [])
+    bcc = sanitize_addresses(bcc or [])
+
+    if not to and not cc and not bcc:
+        logger.warning("No valid recipients, skipping email: %s", subject, extra={"subject": subject})
+        return
 
     # Remove duplicate entries, comparing on the bare email address so that
     # "Name <a@b.com>" and "a@b.com" collapse, and a recipient in ``to`` is
@@ -151,7 +193,7 @@ def schedule_email(
         to=unique_to,
         bcc=unique_bcc,
         cc=unique_cc,
-        reply_to=reply_to or [],
+        reply_to=sanitize_addresses(reply_to) if reply_to else [],
         subject=subject,
         body=text_content,
         project=log_project,
