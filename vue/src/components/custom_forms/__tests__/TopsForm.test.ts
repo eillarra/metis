@@ -25,7 +25,7 @@ const QSelect = {
   methods: {
     update(event: Event) {
       const select = event.target as HTMLSelectElement;
-      // @ts-ignore
+      // @ts-expect-error -- stub options are loosely typed
       this.$emit('update:modelValue', this.options[select.selectedIndex]);
     },
   },

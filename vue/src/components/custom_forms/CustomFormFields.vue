@@ -24,7 +24,7 @@
           <date-select
             v-if="isDateTimeField(field)"
             v-model="mutable[field.code] as string"
-            :type="(field as InputField).type as 'date' | 'time' | 'datetime'"
+            :type="getDateTimeType(field)"
             :disable="disable"
             :options="getTimeValidationOptions(field as InputField)"
             dense
@@ -132,7 +132,7 @@
                   <date-select
                     v-if="isDateTimeField(f)"
                     v-model="((mutable[field.code] as any) || [])[rowIdx][f.code]"
-                    :type="f.type as 'date' | 'time' | 'datetime'"
+                    :type="getDateTimeType(f)"
                     :disable="disable"
                     :options="getCompositeTimeValidationOptions(f as InputField, field.code, Number(rowIdx))"
                     disable-popups
@@ -245,6 +245,12 @@ function getOtherOptionLabel(field: ChoiceField): string {
   const option = field.options.find((o) => o.value === field.other_option);
   if (!option) return '';
   return typeof option.label === 'string' ? option.label : getTextValue(option.label);
+}
+
+// `as 'date' | 'time' | 'datetime'` cannot live in the template: the union `|`
+// is parsed as a (deprecated) Vue 2 filter pipe by vue-eslint-parser.
+function getDateTimeType(field: { type: string }): 'date' | 'time' | 'datetime' {
+  return field.type as 'date' | 'time' | 'datetime';
 }
 
 // Time validation for regular fields

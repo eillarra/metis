@@ -95,7 +95,7 @@ const deleting = ref<boolean>(false);
 const obj = ref<Contact>(props.obj);
 
 const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
-  return obj.value.email_addresses.sort((a, b) => {
+  return [...obj.value.email_addresses].sort((a, b) => {
     return a.email.localeCompare(b.email);
   });
 });

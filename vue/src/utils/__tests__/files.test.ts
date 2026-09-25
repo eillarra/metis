@@ -9,11 +9,10 @@ vi.mock('vue-i18n', () => ({
 
 describe('get_internship_auto_files', () => {
   it('returns empty array if no education or internship', () => {
-    // @ts-ignore
     expect(get_internship_auto_files(undefined, undefined)).toEqual([]);
-    // @ts-ignore
+    // @ts-expect-error -- intentionally invalid arguments
     expect(get_internship_auto_files({}, undefined)).toEqual([]);
-    // @ts-ignore
+    // @ts-expect-error -- intentionally invalid arguments
     expect(get_internship_auto_files(undefined, {})).toEqual([]);
   });
 

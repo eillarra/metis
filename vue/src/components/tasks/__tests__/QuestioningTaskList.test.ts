@@ -26,7 +26,7 @@ const QuestioningTaskItemStub = {
 describe('QuestioningTaskList.vue', () => {
   const defaultProps = {
     student: { id: 1 },
-    responses: [],
+    modelValue: [],
     questionings: [],
   };
 

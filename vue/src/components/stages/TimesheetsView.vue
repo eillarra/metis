@@ -103,7 +103,7 @@ const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
   return timesheet?.form || null;
 });
 
-const withComments = computed<boolean>(() => internshipTimesheetForm !== null);
+const withComments = computed<boolean>(() => internshipTimesheetForm.value !== null);
 
 const selectedPendingApproval = computed(() => {
   return selected.value

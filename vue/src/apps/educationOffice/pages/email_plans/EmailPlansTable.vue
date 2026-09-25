@@ -86,7 +86,7 @@ const columns = [
 
 const rows = computed(() => {
   return emailPlans.value.map((obj: EmailPlan) => {
-    let status = '';
+    let status: string;
 
     if (obj.processed_at) {
       status = t('form.email_plan.status.sent');

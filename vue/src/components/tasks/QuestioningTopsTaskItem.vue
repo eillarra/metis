@@ -73,7 +73,11 @@
             <template #left>
               <div v-if="locationsConstraints && locationsConstraints.length">
                 <strong>{{ $t('questionings.constraints.tops_locations') }}</strong>
-                <p v-for="constraint in locationsConstraints" class="q-pa-none">
+                <p
+                  v-for="(constraint, constraintIndex) in locationsConstraints"
+                  :key="constraintIndex"
+                  class="q-pa-none"
+                >
                   - {{ constraint.location_codes.map((code) => locationsMap[code]?.name).join(',') }}:
                   {{ $t('questionings.constraints.max_choices', { count: constraint.limit }) }}
                 </p>

@@ -18,7 +18,7 @@
         v-if="activeQuestionings"
         :student="student"
         :questionings="activeQuestionings"
-        :responses="formResponses"
+        v-model="formResponses"
       />
     </div>
   </div>

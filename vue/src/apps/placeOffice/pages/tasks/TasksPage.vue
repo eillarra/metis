@@ -9,7 +9,6 @@
       :project="project as Project"
       :project-place="projectPlace as ProjectPlaceTiny"
       :questionings="activeQuestionings as Questioning[]"
-      :responses="formResponses"
       class="q-mb-lg"
     />
 

@@ -200,7 +200,7 @@ const projectPlaceOptions = computed<ProjectPlaceOption[]>(() => {
 
 function save(): void {
   saving.value = true;
-  let massagedData: Record<string, unknown> = {};
+  let massagedData: Record<string, unknown>;
 
   if (mutableTriage.value === true) {
     massagedData = { tops: null };

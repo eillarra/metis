@@ -4,9 +4,9 @@ import { normalizeForSearch, matchesSearch } from '../text';
 describe('normalizeForSearch', () => {
   it('returns empty string for null/undefined/empty input', () => {
     expect(normalizeForSearch('')).toBe('');
-    // @ts-ignore
+    // @ts-expect-error -- intentionally invalid arguments
     expect(normalizeForSearch(null)).toBe('');
-    // @ts-ignore
+    // @ts-expect-error -- intentionally invalid arguments
     expect(normalizeForSearch(undefined)).toBe('');
   });
 

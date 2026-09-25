@@ -47,19 +47,17 @@ const props = withDefaults(
     project?: Project;
     projectPlace?: ProjectPlaceTiny;
     questionings: Questioning[];
-    responses?: CustomFormResponse[];
     previewMode?: boolean;
     showHeader?: boolean;
     previewLang?: string;
   }>(),
   {
-    responses: () => [],
     previewMode: false,
     showHeader: true,
   },
 );
 
-const responses = defineModel<CustomFormResponse[]>({ required: false });
+const responses = defineModel<CustomFormResponse[]>({ required: false, default: () => [] });
 
 const selectedQuestioning = ref<Questioning>();
 const dialogVisible = ref<boolean>(false);
@@ -69,7 +67,7 @@ const displayLang = computed(() => props.previewLang || $lang || 'nl');
 
 const responsesByQuestioning = computed<Record<number, CustomFormResponse>>(() => {
   const map: Record<number, CustomFormResponse> = {};
-  (responses?.value || props.responses || []).forEach((response: CustomFormResponse) => {
+  (responses.value || []).forEach((response: CustomFormResponse) => {
     map[response.questioning] = response;
   });
   return map;
