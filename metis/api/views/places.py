@@ -58,7 +58,12 @@ class PlaceViewSet(EducationNestedModelViewSet):
             raise ValidationError({"emails": ["Must provide emails"]})
 
         user = User.create_from_name_emails(name=request.data.get("name"), emails=emails)
-        contact = Contact.objects.create(place=self.get_object(), user=user, created_by=self.request.user, **data)
+        # Re-inviting an existing contact must not blow up on the unique (place, user) constraint.
+        contact, _ = Contact.objects.get_or_create(
+            place=self.get_object(),
+            user=user,
+            defaults={"created_by": self.request.user, **data},
+        )
         self.get_object().contacts.add(contact)
 
         if contact.education.configuration["send_welcome_email"]:

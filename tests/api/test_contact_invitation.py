@@ -3,6 +3,8 @@ from http import HTTPStatus as status
 import pytest
 from django.urls import reverse
 
+from metis.models import Contact
+
 
 @pytest.mark.api
 @pytest.mark.django_db
@@ -104,3 +106,15 @@ class TestForOfficeMember(TestForAuthenticated):
         data = self._get_contact_invite_data(t_place, 99999)  # this is like project None for welcome email tagging
         response = api_client.post(url, data)
         assert response.status_code == self.expected_status_codes["place_invite"]
+
+    def test_invite_contact_twice_is_idempotent(self, api_client, t_education, t_place):  # noqa: D102
+        """Regression METIS-BACKEND-7J: re-inviting the same contact must not 500 on the unique constraint."""
+        url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
+        data = self._get_contact_invite_data(t_place)
+
+        first = api_client.post(url, data)
+        second = api_client.post(url, data)
+
+        assert first.status_code == status.CREATED
+        assert second.status_code == status.CREATED
+        assert Contact.objects.filter(place=t_place, user__email="contact@uzgent.be").count() == 1
