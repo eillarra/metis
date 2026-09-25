@@ -114,8 +114,75 @@ def test_send_email_sends_valid_email(mock_reregister, mock_sleep, db, mailoutbo
 
 
 @pytest.mark.unit
+@mock.patch("metis.tasks.emails.sleep")
 @mock.patch("metis.tasks.emails.reregister_inactive_users")
-def test_send_email_marks_log_failed_on_invalid_address(mock_reregister, db):
+def test_send_email_bad_head_does_not_block_queue(mock_reregister, mock_sleep, db):
+    """Regression: a permanently failing email at the head of the queue must not block the rest."""
+    poison = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["laure.decreton@ugent.be>"],
+        subject="poison",
+        body="Body",
+    )
+    good = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["recipient@example.com"],
+        subject="good",
+        body="Body",
+    )
+
+    def fake_message(*args, **kwargs):
+        message = mock.MagicMock()
+        if "laure.decreton@ugent.be>" in kwargs.get("to", []):
+            message.send.side_effect = ValueError("invalid address in address-list")
+        return message
+
+    with mock.patch("metis.tasks.emails.EmailMultiAlternatives", side_effect=fake_message):
+        send_email()
+
+    poison.refresh_from_db()
+    good.refresh_from_db()
+    assert poison.sent_at == datetime.datetime.fromtimestamp(0, datetime.UTC)
+    assert good.sent_at is not None
+
+
+@pytest.mark.unit
+@mock.patch("metis.tasks.emails.sleep")
+@mock.patch("metis.tasks.emails.reregister_inactive_users")
+def test_send_email_transient_failure_does_not_block_queue(mock_reregister, mock_sleep, db):
+    """Regression: a transient failure stays unsent for retry, but the rest of the batch is processed."""
+    failing = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["recipient1@example.com"],
+        subject="transient",
+        body="Body",
+    )
+    good = EmailLog.objects.create(
+        from_email="test@ugent.be",
+        to=["recipient2@example.com"],
+        subject="good",
+        body="Body",
+    )
+
+    def fake_message(*args, **kwargs):
+        message = mock.MagicMock()
+        if "recipient1@example.com" in kwargs.get("to", []):
+            message.send.side_effect = ConnectionError("connection reset by peer")
+        return message
+
+    with mock.patch("metis.tasks.emails.EmailMultiAlternatives", side_effect=fake_message):
+        send_email()
+
+    failing.refresh_from_db()
+    good.refresh_from_db()
+    assert failing.sent_at is None
+    assert good.sent_at is not None
+
+
+@pytest.mark.unit
+@mock.patch("metis.tasks.emails.sleep")
+@mock.patch("metis.tasks.emails.reregister_inactive_users")
+def test_send_email_marks_log_failed_on_invalid_address(mock_reregister, mock_sleep, db):
     """Regression METIS-BACKEND-8K: an invalid address is a terminal failure, not an endless retry."""
     log = EmailLog.objects.create(
         from_email="test@ugent.be",

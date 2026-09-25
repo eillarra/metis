@@ -68,19 +68,9 @@ def send_email() -> None:
             msg.send()
             email.sent_at = now()
             email.save()
-        except SMTPRecipientsRefused as e:
-            # set sent at as epoch 0 to prevent retrying
-            email.sent_at = datetime.datetime.fromtimestamp(0, datetime.UTC)
-            email.save()
-            logger.error(
-                f"Email recipient refused: {e}",
-                exc_info=True,
-                extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
-            )
-            raise e
-        except ValueError as e:
-            # Permanent failure (e.g. malformed recipient address). Retrying will never
-            # succeed, so mark the log as failed to unblock the queue.
+        except (SMTPRecipientsRefused, ValueError) as e:
+            # Permanent failure (recipient refused / malformed address): retrying will
+            # never succeed, so mark the log as failed to keep it out of the queue.
             email.sent_at = datetime.datetime.fromtimestamp(0, datetime.UTC)
             email.save()
             logger.error(
@@ -88,14 +78,14 @@ def send_email() -> None:
                 exc_info=True,
                 extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
             )
-            raise e
         except Exception as e:
+            # Transient failure: leave unsent so it is retried next run, but keep
+            # processing the batch — one bad email must not block the whole queue.
             logger.error(
                 f"Error while sending email: {e}",
                 exc_info=True,
                 extra={"email_id": email.pk, "to": email.to, "subject": email.subject},
             )
-            raise e
 
         sleep(60 / EMAILS_PER_MINUTE)
 
