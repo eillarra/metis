@@ -1,3 +1,4 @@
+import json
 import random
 from http import HTTPStatus as status
 
@@ -186,6 +187,29 @@ class ProjectEmailViewSet(ProjectNestedModelViewSet):
         return Response(serializer.data, status=status.CREATED)
 
 
+def _prefill_recipient_counts(plans: list["EmailPlan"]) -> None:
+    """Prefill ``_recipient_count`` on each plan, computed once per distinct filter set.
+
+    The tiny serializer honours a precomputed ``_recipient_count`` attribute; without
+    this, every plan in the list response runs the full recipient query chain (N+1).
+
+    :param plans: The email plans to annotate.
+    """
+    from metis.models.emails import EmailPlanFilters
+    from metis.services.email_recipients import EmailRecipientService
+
+    counts: dict[tuple[int, str], int] = {}
+    for plan in plans:
+        key = (plan.project_id, json.dumps(plan.recipient_filters, sort_keys=True))
+        if key not in counts:
+            try:
+                filters = EmailPlanFilters(**plan.recipient_filters)
+                counts[key] = len(EmailRecipientService.get_recipients(plan.project, filters))
+            except Exception:
+                counts[key] = 0
+        plan._recipient_count = counts[key]
+
+
 class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
     """API endpoint for managing email plans."""
 
@@ -204,9 +228,14 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
         return queryset.filter(project=self.get_project())
 
     def list(self, request, *args, **kwargs):
-        """List email plans with tiny serializer."""
+        """List email plans with tiny serializer, batching recipient count lookups."""
         self.serializer_class = EmailPlanTinySerializer
-        return super().list(request, *args, **kwargs)
+
+        plans = list(self.filter_queryset(self.get_queryset()))
+        _prefill_recipient_counts(plans)
+
+        serializer = self.get_serializer(plans, many=True)
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         """Set project and created_by when creating."""

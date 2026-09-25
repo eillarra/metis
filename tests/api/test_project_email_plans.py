@@ -289,6 +289,31 @@ class TestForOfficeMember(TestForAuthenticated):
         assert response.status_code == status.OK
         assert len(response.data) == 2
 
+    def test_list_email_plans_recipient_counts_batched(self, api_client, t_project, t_office_member, monkeypatch):
+        """Regression METIS-BACKEND-8P: plans with identical filters compute the count once."""
+        from metis.services.email_recipients import EmailRecipientService
+        from tests._factories import UserFactory
+
+        EmailPlanFactory(project=t_project, created_by=t_office_member)
+        EmailPlanFactory(project=t_project, created_by=t_office_member)
+        EmailPlanFactory(project=t_project, created_by=t_office_member, recipient_filters={"target_type": "contacts"})
+
+        calls = []
+
+        def fake_get_recipients(project, filters):
+            calls.append(filters)
+            return [UserFactory(), UserFactory()]
+
+        monkeypatch.setattr(EmailRecipientService, "get_recipients", staticmethod(fake_get_recipients))
+
+        url = reverse("v1:project-email-plan-list", args=[t_project.education_id, t_project.id])
+        response = api_client.get(url)
+
+        assert response.status_code == status.OK
+        assert len(response.data) == 3
+        assert len(calls) == 2
+        assert all(plan["recipient_count"] == 2 for plan in response.data)
+
     def test_cross_project_access_denied(self, api_client, t_education, t_project, t_office_member):  # noqa: D102
         """Test that office members cannot access email plans from other projects."""
         other_project = ProjectFactory(education=t_education)
