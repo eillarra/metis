@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from allauth.account.models import EmailAddress
+from django.db import transaction
 
 from metis.models import User
 from metis.models.users import find_user_by_email
@@ -50,6 +51,8 @@ def test_create_from_name_emails_rejects_malformed_email():
         "not-an-email",
         "@missing-local.org",
         "missing-domain@",
+        123,
+        None,
     ],
 )
 def test_validate_email_address_rejects_malformed(email):
@@ -115,6 +118,23 @@ def test_create_from_name_emails_username_collision():
     # Username should be modified to avoid collision
     assert user.username.startswith("john.")
     assert len(user.username) > 4  # Should have random suffix
+
+
+@pytest.mark.django_db
+def test_create_from_name_emails_race_keeps_transaction_usable():
+    """A concurrent insert of the same user returns that user without poisoning the caller's transaction."""
+    UserFactory(username="race")
+    winner = UserFactory(username="race.abcd")
+
+    # The pre-check misses the winner (it is created "concurrently"); the insert then collides on username.
+    with (
+        patch("metis.models.users.get_random_string", return_value="abcd"),
+        patch("metis.models.users.find_user_by_email", side_effect=[None, winner]),
+        transaction.atomic(),
+    ):
+        user = User.create_from_name_emails("Race Condition", ["race@example.com"], register_at_ugent=False)
+        assert user == winner
+        assert User.objects.filter(pk=winner.pk).exists()  # the transaction still accepts queries
 
 
 @pytest.mark.django_db
@@ -202,11 +222,30 @@ def test_multiple_emailaddress_error_scenario():
 
 
 @pytest.mark.django_db
-def test_mock_graph_api_registration():
-    """Test that user creation calls graph API registration."""
+def test_mock_graph_api_registration(django_capture_on_commit_callbacks):
+    """Test that user creation calls graph API registration once the transaction commits."""
     with patch("metis.models.users.register_emails_at_ugent") as mock_register:
-        user = User.create_from_name_emails("Test User", ["test@example.com"])
+        with django_capture_on_commit_callbacks(execute=True):
+            user = User.create_from_name_emails("Test User", ["test@example.com"])
+            mock_register.assert_not_called()
 
-        # Verify the graph API was called with the email
+        # Verify the graph API was called with the email after commit
         mock_register.assert_called_once_with(["test@example.com"])
         assert user.email == "test@example.com"
+
+
+@pytest.mark.django_db
+def test_create_from_name_emails_rollback_skips_registration(django_capture_on_commit_callbacks):
+    """A rolled-back transaction never registers the addresses at UGent."""
+    with (
+        patch("metis.models.users.register_emails_at_ugent") as mock_register,
+        django_capture_on_commit_callbacks(execute=True) as callbacks,
+        pytest.raises(RuntimeError),
+        transaction.atomic(),
+    ):
+        User.create_from_name_emails("Rolled Back", ["rolled.back@example.com"])
+        raise RuntimeError
+
+    assert callbacks == []
+    mock_register.assert_not_called()
+    assert not User.objects.filter(email="rolled.back@example.com").exists()

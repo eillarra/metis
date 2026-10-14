@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.signals import pre_social_login
 from django.contrib.auth.models import AbstractUser
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.dispatch import receiver
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
@@ -112,19 +112,22 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
             username = f"{username}.{get_random_string(4)}"
 
         try:
-            user = cls.objects.create(
-                username=username,
-                password=f"!{get_random_string(40)}",  # not a usable password, they will use UGent OAuth anyway
-                first_name=name.split()[0],
-                last_name=" ".join(name.split()[1:]),
-                email=primary_email,
-            )
+            # Savepoint: when called inside a transaction, the race below must not poison it.
+            with transaction.atomic():
+                user = cls.objects.create(
+                    username=username,
+                    password=f"!{get_random_string(40)}",  # not a usable password, they will use UGent OAuth anyway
+                    first_name=name.split()[0],
+                    last_name=" ".join(name.split()[1:]),
+                    email=primary_email,
+                )
 
-            for email in emails:
-                EmailAddress.objects.create(user=user, email=email, verified=False, primary=email == primary_email)
+                for email in emails:
+                    EmailAddress.objects.create(user=user, email=email, verified=False, primary=email == primary_email)
 
             if register_at_ugent:
-                register_emails_at_ugent(emails)
+                # After commit: a rolled-back request must not leave addresses registered at UGent.
+                transaction.on_commit(lambda: register_emails_at_ugent(emails))
 
             return user
         except IntegrityError:

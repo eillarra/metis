@@ -4,14 +4,14 @@ import difflib
 import re
 from typing import TYPE_CHECKING
 
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 
 if TYPE_CHECKING:
-    from metis.models import Place
+    from metis.models import Contact, Place
     from metis.models.educations import Education
 else:
-    from metis.models import Place
+    from metis.models import Contact, Place
 
 if TYPE_CHECKING:
     from metis.models.educations import Education
@@ -253,7 +253,9 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
         place_ids.update(name_places)
 
     # Now get the actual places with proper prefetch
-    final_places = Place.objects.filter(id__in=list(place_ids)).prefetch_related("addresses", "contacts__user")[:limit]
+    # Only contacts who may mentor are offered; students never see admin flags or other contacts.
+    mentor_contacts = Prefetch("contacts", queryset=Contact.objects.filter(is_mentor=True).select_related("user"))
+    final_places = Place.objects.filter(id__in=list(place_ids)).prefetch_related("addresses", mentor_contacts)[:limit]
 
     results = []
 
@@ -268,7 +270,6 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
                 "id": contact.id,  # type: ignore[attr-defined]
                 "name": contact.user.name,
                 "email": contact.user.email,
-                "is_admin": contact.is_admin,
             }
             mentors.append(mentor_info)
 
