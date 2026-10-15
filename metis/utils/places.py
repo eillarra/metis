@@ -191,11 +191,13 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
     # Build comprehensive search conditions for all variations
     all_conditions = Q()
 
+    # Only mentor contacts are matched (same join as the contact conditions), so hidden contacts can't be probed.
+    mentor_only = Q(contacts__is_mentor=True)
+
     for term in unique_terms:
-        term_conditions = (
-            Q(name__icontains=term)
-            | Q(code__icontains=term)
-            | Q(contacts__user__first_name__icontains=term)
+        term_conditions = Q(name__icontains=term) | Q(code__icontains=term)
+        term_conditions |= mentor_only & (
+            Q(contacts__user__first_name__icontains=term)
             | Q(contacts__user__last_name__icontains=term)
             | Q(contacts__user__email__icontains=term)
         )
@@ -213,14 +215,18 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
             last_name_parts = term_parts[1:]
 
             # Try different combinations of the name parts
-            full_name_conditions |= Q(contacts__user__first_name__icontains=first_name) & Q(
-                contacts__user__last_name__icontains=" ".join(last_name_parts)
+            full_name_conditions |= (
+                mentor_only
+                & Q(contacts__user__first_name__icontains=first_name)
+                & Q(contacts__user__last_name__icontains=" ".join(last_name_parts))
             )
 
             # Also try with the last word only (in case middle names/particles)
             if len(last_name_parts) > 1:
-                full_name_conditions |= Q(contacts__user__first_name__icontains=first_name) & Q(
-                    contacts__user__last_name__icontains=last_name_parts[-1]
+                full_name_conditions |= (
+                    mentor_only
+                    & Q(contacts__user__first_name__icontains=first_name)
+                    & Q(contacts__user__last_name__icontains=last_name_parts[-1])
                 )
 
         # Also try without spaces for names like "paulinedewispelaere"
@@ -230,8 +236,10 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
                 possible_first = term_lower[:split_point]
                 possible_last = term_lower[split_point:]
 
-                full_name_conditions |= Q(contacts__user__first_name__icontains=possible_first) & Q(
-                    contacts__user__last_name__icontains=possible_last
+                full_name_conditions |= (
+                    mentor_only
+                    & Q(contacts__user__first_name__icontains=possible_first)
+                    & Q(contacts__user__last_name__icontains=possible_last)
                 )
 
     # Get unique place IDs first to avoid duplicates

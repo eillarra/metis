@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from django.urls import reverse
 
-from metis.models import Contact, Internship, Mentor, Place, User
+from metis.models import Contact, Internship, Mentor, Place, ProjectPlace, User
 from metis.models.rel.phone_numbers import PhoneNumber
 from tests._factories import ContactFactory, EducationFactory, InternshipFactory, PlaceFactory, StudentFactory
 
@@ -149,6 +149,46 @@ class TestMentorRules:
         assert response.status_code == status.CREATED
         assert internship.mentors.get(user=contact.user).is_primary is True
 
+    def test_existing_place_and_mentor(self, api_client, internship, place):
+        """Scenario 1 assigns the place and makes the chosen contact the primary mentor."""
+        contact = ContactFactory.create(place=place, is_mentor=True)
+
+        response = _propose(api_client, internship, place_id=place.id, mentor_id=contact.id)
+        assert response.status_code == status.CREATED
+        internship.refresh_from_db()
+        assert internship.project_place.place == place
+        assert internship.mentors.get(user=contact.user).is_primary is True
+
+    def test_place_of_another_education_cannot_be_selected(self, api_client, internship):
+        """A place (and its contact) of another education is refused."""
+        other_place = PlaceFactory.create(
+            education=EducationFactory.create(faculty=internship.project.education.faculty)
+        )
+        contact = ContactFactory.create(place=other_place, is_mentor=True)
+
+        response = _propose(api_client, internship, place_id=other_place.id, mentor_id=contact.id)
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Invalid place or mentor selection"}
+
+    def test_contact_of_another_place_cannot_be_selected(self, api_client, internship, place):
+        """A mentor id must belong to the chosen place."""
+        contact = ContactFactory.create(place=PlaceFactory.create(education=place.education), is_mentor=True)
+
+        response = _propose(api_client, internship, place_id=place.id, mentor_id=contact.id)
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Invalid place or mentor selection"}
+
+    def test_new_primary_mentor_replaces_the_previous_one(self, api_client, internship, place):
+        """Proposing another mentor leaves exactly one primary mentor."""
+        old_contact = ContactFactory.create(place=place, is_mentor=True)
+        new_contact = ContactFactory.create(place=place, is_mentor=True)
+        Mentor.objects.create(internship=internship, user=old_contact.user, is_primary=True)
+
+        response = _propose(api_client, internship, place_id=place.id, mentor_id=new_contact.id)
+        assert response.status_code == status.CREATED
+        assert list(internship.mentors.filter(is_primary=True).values_list("user", flat=True)) == [new_contact.user_id]
+        assert internship.mentors.filter(user=old_contact.user).exists()
+
     def test_student_cannot_mentor_themselves(self, api_client, internship, place):
         """The student can't name themselves (mentors evaluate and approve timesheets)."""
         student_user = internship.student.user
@@ -222,6 +262,50 @@ class TestRefusedProposalLeavesNothing:
         assert not User.objects.filter(email="phoneless@place.com").exists()
         assert not internship.mentors.exists()
 
+    def test_failure_after_user_creation_rolls_everything_back(
+        self, api_client, internship, place, django_capture_on_commit_callbacks
+    ):
+        """A crash late in the request removes the new user and contact, and never registers them at UGent."""
+        with (
+            patch("metis.models.users.register_emails_at_ugent") as mock_register,
+            patch.object(ProjectPlace.objects, "get_or_create", side_effect=RuntimeError("boom")),
+            django_capture_on_commit_callbacks(execute=True) as callbacks,
+            pytest.raises(RuntimeError),
+        ):
+            _propose_new_mentor(api_client, internship, place, "crash@place.com")
+
+        assert callbacks == []
+        mock_register.assert_not_called()
+        assert not User.objects.filter(email="crash@place.com").exists()
+        assert not place.contacts.filter(user__email="crash@place.com").exists()
+
+    def test_new_mentor_is_registered_at_ugent_after_commit(
+        self, api_client, internship, place, django_capture_on_commit_callbacks
+    ):
+        """A successful proposal registers the new mentor's address once, when the request has committed."""
+        with patch("metis.models.users.register_emails_at_ugent") as mock_register:
+            with django_capture_on_commit_callbacks(execute=True) as callbacks:
+                response = _propose_new_mentor(api_client, internship, place, "register@place.com")
+                mock_register.assert_not_called()
+
+            assert response.status_code == status.CREATED
+            assert len(callbacks) == 1
+            mock_register.assert_called_once_with(["register@place.com"])
+
+    def test_concurrently_created_place_is_reused(self, api_client, internship):
+        """Losing the race to create the same place reuses the winner's place."""
+        winner = PlaceFactory.create(education=internship.project.education, name="Racy Practice", code="Racy Practice")
+
+        with (
+            patch("metis.api.views.user.student.find_similar_places", return_value=[]),
+            patch("metis.api.views.user.student.find_place_by_name_fuzzy", return_value=None),
+        ):
+            response = _propose_by_name(api_client, internship, "Racy Practice", "racy@place.com")
+
+        assert response.status_code == status.CREATED
+        assert Place.objects.filter(education=winner.education, code="Racy Practice").count() == 1
+        assert winner.contacts.filter(user__email="racy@place.com").exists()
+
     def test_duplicate_phone_is_ignored(self, api_client, internship, place):
         """A phone number the place already has is skipped instead of failing the proposal."""
         PhoneNumber.objects.create(content_object=place, number="+32 987654321", type=PhoneNumber.MOBILE)
@@ -231,6 +315,24 @@ class TestRefusedProposalLeavesNothing:
         )
         assert response.status_code == status.CREATED
         assert place.phone_numbers.count() == 1
+
+    def test_duplicate_phone_of_new_place_flow_is_ignored(self, api_client, internship, place):
+        """The same holds when the place is found by name (landline path)."""
+        PhoneNumber.objects.create(content_object=place, number="+32 987654321", type=PhoneNumber.LANDLINE)
+
+        response = _propose_by_name(
+            api_client, internship, place.name, "samephone2@place.com", place_contact_phone_number="+32 987654321"
+        )
+        assert response.status_code == status.CREATED
+        assert place.phone_numbers.count() == 1
+
+    def test_new_phone_is_added(self, api_client, internship, place):
+        """A new phone number is added to the place."""
+        response = _propose_new_mentor(
+            api_client, internship, place, "newphone@place.com", place_contact_phone_number="0498 12 34 56"
+        )
+        assert response.status_code == status.CREATED
+        assert place.phone_numbers.filter(type=PhoneNumber.MOBILE).count() == 1
 
 
 @pytest.mark.api
@@ -250,12 +352,27 @@ class TestInvalidInput:
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "A name is required for the mentor."}
 
-    @pytest.mark.parametrize("value", ["abc", True, 1.9, -1])
-    def test_invalid_id(self, api_client, internship, place, value):
-        """An id that is not a whole number is refused."""
-        response = _propose(api_client, internship, place_id=value, mentor_id=1)
+    @pytest.mark.parametrize("value", ["abc", True, 1.9, -1, "²", "10" * 20, [1]])
+    @pytest.mark.parametrize("field", ["place_id", "mentor_id", "internship_id"])
+    def test_invalid_id(self, api_client, internship, place, field, value):
+        """An id that is not a whole number (or is absurdly large) is refused."""
+        data = {"internship_id": internship.id, "place_id": place.id, "mentor_id": 1, field: value}
+        response = api_client.post(reverse(PROPOSE_URL), data, format="json")
         assert response.status_code == status.BAD_REQUEST
         assert "Invalid id" in str(response.data["detail"])
+
+    def test_zero_id_is_not_a_missing_id(self, api_client, internship):
+        """Place id 0 is an unknown place, not a request for a new one."""
+        response = _propose(api_client, internship, place_id="0", mentor_id=1)
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Invalid place or mentor selection"}
+
+    @pytest.mark.parametrize("body", [[1, 2], "text"])
+    def test_non_object_body(self, api_client, body):
+        """A body that is not an object is refused."""
+        response = api_client.post(reverse(PROPOSE_URL), body, format="json")
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Invalid request body."}
 
     def test_missing_internship_id(self, api_client, internship):
         """A proposal without internship is refused as invalid, not as forbidden."""
@@ -272,10 +389,80 @@ class TestInvalidInput:
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "Invalid phone number"}
 
-    def test_non_text_email(self, api_client, internship, place):
-        """A mentor email that is not text is refused."""
-        response = _propose_new_mentor(api_client, internship, place, 12345)
+    @pytest.mark.parametrize(
+        "email", [12345, None, "", "  ", "not-an-email", "a@b", f"{'a' * 65}@place.com", f"a@{'b' * 250}.com"]
+    )
+    def test_invalid_email(self, api_client, internship, place, email):
+        """A mentor email that is not a valid address is refused, whether the place is existing or new."""
+        expected = {"detail": "A valid email address is required for the mentor."}
+
+        response = _propose_new_mentor(api_client, internship, place, email)
         assert response.status_code == status.BAD_REQUEST
+        assert response.data == expected
+
+        response = _propose_by_name(api_client, internship, "Never Created", email)
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == expected
+        assert not Place.objects.filter(name="Never Created").exists()
+
+    @pytest.mark.parametrize(
+        "field, value",
+        [
+            ("place_name", None),
+            ("place_name", "   "),
+            ("place_name", 123),
+            ("place_name", "x" * 161),
+            ("place_address", ["Somewhere"]),
+            ("place_address", "x" * 256),
+            ("place_contact_name", "x" * 151),
+        ],
+    )
+    def test_invalid_new_place_fields(self, api_client, internship, field, value):
+        """Name and address of a new place and the mentor name must be text that fits the database."""
+        data = {
+            "place_name": "Valid Practice",
+            "place_address": "Somewhere 1, 9000 Gent",
+            "place_contact_name": "New Mentor",
+            "place_contact_email": "valid@place.com",
+            field: value,
+        }
+        response = _propose(api_client, internship, **data)
+        assert response.status_code == status.BAD_REQUEST
+        assert not Place.objects.filter(name="Valid Practice").exists()
+        assert not User.objects.filter(email="valid@place.com").exists()
+
+    def test_form_payload_without_address_and_phone(self, api_client, internship):
+        """The student form leaves the optional address and phone number empty."""
+        response = _propose(
+            api_client,
+            internship,
+            place_name="Praktijk Form",
+            place_address="",
+            place_contact_name="New Mentor",
+            place_contact_email="form@place.com",
+            place_contact_phone_number="",
+        )
+        assert response.status_code == status.CREATED
+        assert Contact.objects.filter(user__email="form@place.com", place__name="Praktijk Form").exists()
+
+    def test_missing_new_place_field(self, api_client, internship):
+        """Every field of a new place and mentor is required."""
+        response = _propose(api_client, internship, place_name="Incomplete", place_address="Somewhere 1")
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Field 'place_contact_name' is required for new place and mentor."}
+
+    def test_too_long_phone(self, api_client, internship, place):
+        """A phone number that doesn't fit the database is refused."""
+        # With an extension the formatted number outgrows the 24 characters of the column.
+        response = _propose_new_mentor(
+            api_client,
+            internship,
+            place,
+            "longphone@place.com",
+            place_contact_phone_number="0498 12 34 56 ext. 12345678",
+        )
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "Invalid phone number"}
 
 
 @pytest.mark.api
@@ -310,3 +497,22 @@ class TestSearchPlaces:
         [result] = response.data["results"]
         assert [offered["id"] for offered in result["mentors"]] == [mentor.id]
         assert "is_admin" not in result["mentors"][0]
+
+    def test_hidden_contacts_cannot_be_probed(self, api_client, internship):
+        """A place is not found through the name or email of a contact who is not offered as mentor."""
+        place = PlaceFactory.create(education=internship.project.education, name="Zebracentrum Gent")
+        hidden = ContactFactory.create(
+            place=place, is_mentor=False, is_admin=True, user__first_name="Hidda", user__last_name="Hiddenson"
+        )
+        shown = ContactFactory.create(
+            place=place, is_mentor=True, user__first_name="Shona", user__last_name="Shownberg"
+        )
+        url = reverse(SEARCH_URL)
+
+        for term in (hidden.user.email, hidden.user.last_name, hidden.user.name):
+            response = api_client.get(url, {"q": term})
+            assert response.status_code == status.OK
+            assert response.data["results"] == [], term
+
+        response = api_client.get(url, {"q": shown.user.email})
+        assert [result["id"] for result in response.data["results"]] == [place.id]

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import datetime
 from http import HTTPStatus as status
 
@@ -16,6 +17,7 @@ from metis.models.rel.phone_numbers import PhoneNumber
 from metis.models.rel.signatures import Signature
 from metis.models.stages import Internship, Mentor, ProjectPlace, Student
 from metis.models.users import User, find_user_by_email
+from metis.utils.emails import validate_email_address
 from metis.utils.places import find_place_by_name_fuzzy, find_similar_places, search_places_for_student
 
 from ...permissions import IsAuthenticated
@@ -25,7 +27,16 @@ from ...serializers import (
     InternshipFullInertiaSerializer,
     PreplanningInternshipSerializer,
 )
-from ..base import get_validated_email
+
+
+# Column sizes of Place.name, User.first_name and PhoneNumber.number: longer input would fail at the database.
+MAX_NAME_LENGTH = 150
+MAX_PLACE_NAME_LENGTH = 160
+MAX_ADDRESS_LENGTH = 255
+MAX_EMAIL_LENGTH = 254
+MAX_EMAIL_LOCAL_PART_LENGTH = 64
+MAX_PHONE_NUMBER_LENGTH = 24
+MAX_ID_DIGITS = 18
 
 
 def _invalid(message: str) -> ValidationError:
@@ -46,19 +57,51 @@ def _parse_id(value: object) -> int | None:
     """
     if value in (None, ""):
         return None
-    if isinstance(value, bool) or not str(value).isdigit():
+    text = str(value)
+    if isinstance(value, bool) or not (text.isascii() and text.isdecimal()) or len(text) > MAX_ID_DIGITS:
         raise _invalid(f"Invalid id: {value!r}.")
-    return int(str(value))
+    return int(text)
 
 
-def _validate_mentor_name(name: object) -> None:
+def _validate_text(value: object, message: str, max_length: int) -> str:
+    """Validate a required text field.
+
+    :param value: The raw value.
+    :param message: The message shown when the value is missing, empty or too long.
+    :param max_length: The longest accepted text.
+    :returns: The stripped text.
+    :raises ValidationError: If the value is not text, empty or too long.
+    """
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > max_length:
+        raise _invalid(message)
+    return value.strip()
+
+
+def _validate_email(email: object) -> str:
+    """Validate the email address given for a new mentor.
+
+    :param email: The raw email address.
+    :returns: The validated, lowercased email address.
+    :raises ValidationError: If the email address is missing or invalid.
+    """
+    try:
+        email = validate_email_address(email)  # type: ignore[arg-type]
+    except ValueError as exc:
+        raise _invalid("A valid email address is required for the mentor.") from exc
+    # Column sizes of the email address and, via the username derived from its local part, of the user.
+    if len(email) > MAX_EMAIL_LENGTH or len(email.partition("@")[0]) > MAX_EMAIL_LOCAL_PART_LENGTH:
+        raise _invalid("A valid email address is required for the mentor.")
+    return email
+
+
+def _validate_mentor_name(name: object) -> str:
     """Validate the name given for a new mentor.
 
     :param name: The raw name.
-    :raises ValidationError: If the name is missing or empty.
+    :returns: The stripped name.
+    :raises ValidationError: If the name is missing, empty or too long.
     """
-    if not isinstance(name, str) or not name.strip():
-        raise _invalid("A name is required for the mentor.")
+    return _validate_text(name, "A name is required for the mentor.", MAX_NAME_LENGTH)
 
 
 def _validate_phone_number(number: object) -> str | None:
@@ -73,9 +116,11 @@ def _validate_phone_number(number: object) -> str | None:
     if not isinstance(number, str):
         raise _invalid("Invalid phone number")
     try:
-        PhoneNumber.format_phone_number(number)
+        formatted = PhoneNumber.format_phone_number(number)
     except DjangoValidationError as exc:
         raise _invalid("Invalid phone number") from exc
+    if len(formatted) > MAX_PHONE_NUMBER_LENGTH:
+        raise _invalid("Invalid phone number")
     return number
 
 
@@ -203,6 +248,8 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         All writes happen in one transaction, so a refused request leaves no partial records behind.
         """
         data = request.data
+        if not isinstance(data, Mapping):
+            raise _invalid("Invalid request body.")
 
         internship_id = _parse_id(data.get("internship_id"))
         if internship_id is None:
@@ -220,7 +267,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         # Validate before anything is created (new users are registered at UGent right away).
         place_contact_phone_number = _validate_phone_number(data.get("place_contact_phone_number"))
 
-        if place_id and mentor_id:
+        if place_id is not None and mentor_id is not None:
             # Scenario 1: Existing place + existing mentor
             try:
                 place = Place.objects.get(id=place_id, education=internship.project.education)
@@ -230,7 +277,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
 
             return self._assign_place(internship, place, contact.user)
 
-        if place_id:
+        if place_id is not None:
             # Scenario 2: Existing place + new mentor (requires mentor contact data)
             try:
                 place_contact_name = data["place_contact_name"]
@@ -238,9 +285,9 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             except KeyError as exc:
                 raise _invalid(f"Missing mentor contact data: {exc}") from exc
 
-            _validate_mentor_name(place_contact_name)
-            # Reject malformed mentor emails before creating anything (raises DRF ValidationError).
-            get_validated_email(place_contact_email)
+            # Reject malformed mentor data before creating anything.
+            place_contact_name = _validate_mentor_name(place_contact_name)
+            place_contact_email = _validate_email(place_contact_email)
 
             try:
                 place = Place.objects.get(id=place_id, education=internship.project.education)
@@ -258,21 +305,18 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             return self._assign_place(internship, place, user, add_contact=True)
 
         # Scenario 3: Create new place and new mentor
-        place_name = data.get("place_name")
-        place_address = data.get("place_address")
-        place_contact_name = data.get("place_contact_name")
-        place_contact_email = data.get("place_contact_email")
-
         # Check for required fields for new mentor and place
         for field in ["place_name", "place_address", "place_contact_name", "place_contact_email"]:
             if field not in data:
                 raise _invalid(f"Field '{field}' is required for new place and mentor.")
 
-        _validate_mentor_name(place_contact_name)
-
-        # Validate email is not empty
-        if not place_contact_email or not place_contact_email.strip():
-            raise _invalid("A valid email address is required for the mentor.")
+        place_name = _validate_text(data["place_name"], "A name is required for the place.", MAX_PLACE_NAME_LENGTH)
+        # Optional in the form: it only helps to recognise an existing place.
+        place_address = data["place_address"] or ""
+        if not isinstance(place_address, str) or len(place_address.strip()) > MAX_ADDRESS_LENGTH:
+            raise _invalid("The address of the place is invalid.")
+        place_contact_name = _validate_mentor_name(data["place_contact_name"])
+        place_contact_email = _validate_email(data["place_contact_email"])
 
         try:
             # Check if the place already exists
@@ -349,6 +393,8 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         if not mentor.is_primary:
             mentor.is_primary = True
             mentor.save()
+        # A proposal replaces the earlier primary mentor.
+        internship.mentors.filter(is_primary=True).exclude(pk=mentor.pk).update(is_primary=False)  # type: ignore
 
         # Create project place relationship
         internship.project_place, _ = ProjectPlace.objects.get_or_create(  # type: ignore
