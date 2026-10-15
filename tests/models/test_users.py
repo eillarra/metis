@@ -251,15 +251,15 @@ def test_create_from_name_emails_rollback_skips_registration(django_capture_on_c
     assert not User.objects.filter(email="rolled.back@example.com").exists()
 
 
-@pytest.mark.django_db(transaction=True)
-def test_create_from_name_emails_registration_failure_is_logged_not_raised():
+@pytest.mark.django_db
+def test_create_from_name_emails_registration_failure_is_logged_not_raised(django_capture_on_commit_callbacks):
     """A failing UGent registration after commit neither fails the caller nor loses the user."""
     # Logging is disabled in the test settings, so the logger itself is checked.
     with (
         patch("metis.models.users.register_emails_at_ugent", side_effect=RuntimeError("graph down")) as mock_register,
-        patch("django.db.backends.base.base.logger") as mock_logger,
+        patch("django.test.testcases.logger") as mock_logger,
     ):
-        with transaction.atomic():
+        with django_capture_on_commit_callbacks(execute=True):
             user = User.create_from_name_emails("Graph Down", ["graph.down@example.com"])
 
     mock_register.assert_called_once_with(["graph.down@example.com"])
