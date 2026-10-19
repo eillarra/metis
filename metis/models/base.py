@@ -1,5 +1,5 @@
 from django.contrib.contenttypes.fields import GenericRelation
-from django.db import models
+from django.db import models, transaction
 from django.db.utils import IntegrityError
 
 from .rel.snapshots import Snapshot, save_snapshot
@@ -7,19 +7,19 @@ from .validators import validate_list_of_strings
 
 
 class CreateOrPassMixin(models.Manager):
-    """A manager mixin to create or pass on "duplicate entry" IntegrityError.
+    """A manager mixin to create or pass when the insert violates a constraint (typically a duplicate).
 
     This is useful when we are dealing with models that use the GenericForeignKey `content_object` field,
     where `get_or_create` is not available.
     """
 
     def create_or_pass(self, **kwargs) -> models.Model | None:
-        """Create a new instance or return None if it already exists."""
+        """Create a new instance or return None if the insert violates a constraint."""
         try:
-            return self.create(**kwargs)
-        except IntegrityError as exc:
-            if "Duplicate entry" not in str(exc):
-                raise exc
+            # Savepoint: the failed insert must not poison a surrounding transaction.
+            with transaction.atomic():
+                return self.create(**kwargs)
+        except IntegrityError:
             return None
 
 

@@ -79,24 +79,6 @@ def _validate_phone_number(number: object) -> str | None:
     return number
 
 
-def _add_phone_number(place: Place, number: str, phone_type: str) -> None:
-    """Add a phone number to a place, ignoring numbers it already has.
-
-    :param place: The place.
-    :param number: A validated phone number.
-    :param phone_type: The phone number type.
-    :raises ValidationError: If the phone number is invalid.
-    """
-    try:
-        # Savepoint: a duplicate number must not poison the surrounding transaction.
-        with transaction.atomic():
-            PhoneNumber.objects.create(content_object=place, number=number, type=phone_type)
-    except IntegrityError:
-        pass  # the place already has this number
-    except DjangoValidationError as exc:
-        raise _invalid("Invalid phone number") from exc
-
-
 class AuthStudentViewSet(ListModelMixin, GenericViewSet):
     queryset = Student.objects.all()
     pagination_class = None
@@ -217,7 +199,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         place_id = _parse_id(data.get("place_id"))
         mentor_id = _parse_id(data.get("mentor_id"))
 
-        # Validate before anything is created (new users are registered at UGent right away).
+        # Validate before anything is created, so a bad request is refused up front.
         place_contact_phone_number = _validate_phone_number(data.get("place_contact_phone_number"))
 
         if place_id and mentor_id:
@@ -253,7 +235,9 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             )
 
             if place_contact_phone_number:
-                _add_phone_number(place, place_contact_phone_number, PhoneNumber.MOBILE)
+                PhoneNumber.objects.create_or_pass(
+                    content_object=place, number=place_contact_phone_number, type=PhoneNumber.MOBILE
+                )
 
             return self._assign_place(internship, place, user, add_contact=True)
 
@@ -313,7 +297,9 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             raise _invalid(str(e)) from e
 
         if place_contact_phone_number:
-            _add_phone_number(place, place_contact_phone_number, PhoneNumber.LANDLINE)
+            PhoneNumber.objects.create_or_pass(
+                content_object=place, number=place_contact_phone_number, type=PhoneNumber.LANDLINE
+            )
 
         return self._assign_place(internship, place, user, add_contact=True)
 
