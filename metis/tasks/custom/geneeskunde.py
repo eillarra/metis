@@ -13,6 +13,7 @@ from metis.services.sparta import Lacedeamon
 SPARTA_PROJECTS = {
     "2024": (8, 8, 5, 33),
     "2025": (14, 8, 5, 49),
+    "2026": (20, 8, 5, 66),
 }
 
 
@@ -95,6 +96,11 @@ def sync_huisartsen_internships_with_sparta() -> None:
         for internship in qs:
             if internship.student_id not in student_map:  # type: ignore
                 print(f"Student {internship.student_id} not found...")  # type: ignore
+                continue
+
+            if not internship.start_date or not internship.end_date:
+                print(f"Internship {internship.id} has no start or end date...")
+                continue
 
             try:
                 obj = Internship.objects.get(
