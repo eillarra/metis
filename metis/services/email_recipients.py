@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from django.db import models
 
+from metis.models.places import Contact
 from metis.models.stages.internships import Internship
 from metis.models.users import User
 
@@ -135,11 +136,22 @@ class EmailRecipientService:
             # We need: Internships -> ProjectPlace -> Place -> Contacts(Admin)
             from metis.models.stages.internships import Internship
 
-            qs_internships = Internship.objects.filter(
-                project=project,
-                student__is_active=True,
-                status=Internship.DEFINITIVE,
-            ).select_related("student", "project_place__place")
+            qs_internships = (
+                Internship.objects.filter(
+                    project=project,
+                    student__is_active=True,
+                    status=Internship.DEFINITIVE,
+                )
+                .select_related("student", "project_place__place")
+                .prefetch_related(
+                    # to_attr: the admins must not replace what `place.contacts` returns
+                    models.Prefetch(
+                        "project_place__place__contacts",
+                        queryset=Contact.objects.filter(is_admin=True).select_related("user"),
+                        to_attr="admin_contacts",
+                    )
+                )
+            )
 
             if filters.period_ids:
                 qs_internships = qs_internships.filter(period_id__in=filters.period_ids)
@@ -149,9 +161,7 @@ class EmailRecipientService:
                     continue
 
                 place = internship.project_place.place
-                # Get admins for this place
-                admins = place.contacts.filter(is_admin=True).select_related("user")
-                for admin_contact in admins:
+                for admin_contact in place.admin_contacts:
                     contexts.append(
                         RecipientContext(
                             user=admin_contact.user, student=internship.student, internship=internship, place=place

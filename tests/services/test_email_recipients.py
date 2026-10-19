@@ -1,6 +1,8 @@
 """Tests for EmailRecipientService."""
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from metis.models.emails import EmailPlanFilters
 from metis.models.stages.internships import Internship
@@ -47,6 +49,15 @@ def internship_period(project, block):
     from tests._factories import PeriodFactory
 
     return PeriodFactory(project=project, program_internship=pi)
+
+
+def _add_place_with_admin(project, period, internships: int = 1):
+    """Add a new place with an admin contact and definitive internships. Returns the admin user."""
+    project_place = ProjectPlaceFactory(project=project)
+    admin_contact = ContactFactory(place=project_place.place, is_admin=True, is_mentor=False)
+    for _ in range(internships):
+        InternshipFactory(project=project, period=period, project_place=project_place, status=Internship.DEFINITIVE)
+    return admin_contact.user
 
 
 @pytest.mark.django_db
@@ -163,3 +174,73 @@ class TestEmailRecipientService:
         )
         recipients = EmailRecipientService.get_recipients(project, filters)
         assert mentor_contact.user in recipients
+
+    def test_get_recipients_contacts_with_internship_admins(self, project, internship_period):
+        """Test only the admins of the places with an internship in period are included."""
+        project_place = ProjectPlaceFactory(project=project)
+        admin_contact = ContactFactory(place=project_place.place, is_admin=True, is_mentor=False)
+        ContactFactory(place=project_place.place, is_admin=False, is_mentor=True)
+        internship = InternshipFactory(
+            project=project, period=internship_period, project_place=project_place, status=Internship.DEFINITIVE
+        )
+        # a place without internship
+        ContactFactory(place=ProjectPlaceFactory(project=project).place, is_admin=True)
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+        [context] = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert context.user == admin_contact.user
+        assert context.student == internship.student
+        assert context.internship == internship
+        assert context.place == project_place.place
+
+    def test_get_recipients_contacts_with_internship_admins_shared_place(self, project, internship_period):
+        """Test an admin is notified for each of the internships at its place."""
+        project_place = ProjectPlaceFactory(project=project)
+        admin_contact = ContactFactory(place=project_place.place, is_admin=True, is_mentor=False)
+        internships = [
+            InternshipFactory(
+                project=project, period=internship_period, project_place=project_place, status=Internship.DEFINITIVE
+            )
+            for _ in range(2)
+        ]
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+        contexts = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert {(ctx.user, ctx.student, ctx.internship, ctx.place) for ctx in contexts} == {
+            (admin_contact.user, internship.student, internship, project_place.place) for internship in internships
+        }
+        assert EmailRecipientService.get_recipients(project, filters) == [admin_contact.user]
+
+    def test_get_recipients_contacts_with_internship_admins_skips_internship_without_place(
+        self, project, internship_period
+    ):
+        """Test internships that are not linked to a place have no admins to notify."""
+        InternshipFactory(project=project, period=internship_period, project_place=None, status=Internship.DEFINITIVE)
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_contacts_with_internship_admins_query_count(self, project, internship_period):
+        """Regression test for METIS-BACKEND-8P: the admins are not looked up place by place."""
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+
+        def count_queries() -> int:
+            with CaptureQueriesContext(connection) as queries:
+                EmailRecipientService.get_recipients(project, filters)
+            return len(queries)
+
+        admins = [_add_place_with_admin(project, internship_period, internships=2) for _ in range(2)]
+        queries_for_few = count_queries()
+        admins += [_add_place_with_admin(project, internship_period, internships=2) for _ in range(3)]
+        queries_for_many = count_queries()
+
+        assert queries_for_many == queries_for_few
+        assert set(EmailRecipientService.get_recipients(project, filters)) == set(admins)
