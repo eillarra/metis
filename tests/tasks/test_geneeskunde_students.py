@@ -1,0 +1,272 @@
+"""Tests for the sync of the geneeskunde students with SPARTA."""
+
+import logging
+from collections.abc import Callable, Iterator
+from unittest.mock import patch
+
+import pytest
+from allauth.account.models import EmailAddress
+from django.db import IntegrityError
+
+from metis.models import Project, Student, User
+from metis.models.stages.programs import ProgramBlock, Track
+from metis.services.sparta.models import SpartaStudent
+from metis.tasks.custom.geneeskunde import sync_huisartsen_internships_with_sparta, sync_students
+from tests._factories import (
+    AdminFactory,
+    ProgramBlockFactory,
+    ProjectFactory,
+    StudentFactory,
+    TrackFactory,
+    UserFactory,
+)
+
+
+@pytest.fixture(autouse=True)
+def metis_bot(db) -> User:
+    """Return the bot user the sync works as."""
+    return AdminFactory()
+
+
+@pytest.fixture
+def project() -> Project:
+    """Return the project the students are synced to."""
+    return ProjectFactory()
+
+
+@pytest.fixture
+def block(project: Project) -> ProgramBlock:
+    """Return the block the students are synced to."""
+    return ProgramBlockFactory(program=project.program)
+
+
+@pytest.fixture
+def track(project: Project) -> Track:
+    """Return the track the students are synced to."""
+    return TrackFactory(program=project.program)
+
+
+@pytest.fixture
+def logs(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogCaptureFixture]:
+    """Capture what the sync reports: the test settings switch logging off."""
+    logging.disable(logging.NOTSET)
+    try:
+        with caplog.at_level(logging.ERROR, logger="metis.tasks.custom.geneeskunde"):
+            yield caplog
+    finally:
+        logging.disable()
+
+
+@pytest.fixture
+def sync(project: Project, block: ProgramBlock, track: Track, logs: pytest.LogCaptureFixture) -> Callable[..., dict]:
+    """Return a function that syncs SPARTA students to the project and returns the student map.
+
+    The sync reports the students it skips and carries on, so the function checks that only happens when expected.
+    """
+
+    def run(*sparta_students: SpartaStudent, skipped: int = 0) -> dict:
+        reports_before = len(logs.records)
+
+        with patch("metis.tasks.custom.geneeskunde.Lacedeamon") as lacedeamon:
+            lacedeamon.return_value.get_students.return_value.filter.return_value = sparta_students
+            student_map = sync_students("geneeskunde", 2026, {}, project.pk, block.pk, track.pk)
+
+        assert len(logs.records) - reports_before == skipped
+        return student_map
+
+    return run
+
+
+def sparta_student(
+    sparta_id: int = 1, email: str | None = "john.smith@example.com", **fields: str | None
+) -> SpartaStudent:
+    """Return a SPARTA student, as the sync reads it."""
+    defaults = {"first_name": "John Henry", "last_name": "Smith", "number": "01234567"}
+    return SpartaStudent(id=sparta_id, email=email, **(defaults | fields))
+
+
+def test_sync_students_creates_user_and_student(sync, project):
+    """A new SPARTA student gets a user, a verified email address and a student in the project."""
+    student_map = sync(sparta_student(email=" John.Smith@Example.com "))
+
+    user = User.objects.get(email="john.smith@example.com")
+    assert (user.username, user.first_name, user.last_name) == ("john.smith", "John Henry", "Smith")
+    assert not user.has_usable_password()
+    assert EmailAddress.objects.filter(user=user, email="john.smith@example.com", verified=True, primary=True).exists()
+    student = Student.objects.get(user=user, project=project)
+    assert student.number == "01234567"
+    assert student_map == {1: student.pk}
+
+
+def test_sync_students_is_idempotent(sync):
+    """Syncing the same students again changes nothing."""
+    first_map = sync(sparta_student())
+    users, students, emails = User.objects.count(), Student.objects.count(), EmailAddress.objects.count()
+
+    assert sync(sparta_student()) == first_map
+    assert (User.objects.count(), Student.objects.count(), EmailAddress.objects.count()) == (users, students, emails)
+
+
+def test_sync_students_fills_in_student_number(sync):
+    """A student number that SPARTA only knows later replaces the placeholder."""
+    [student_pk] = sync(sparta_student(number=None)).values()
+    assert Student.objects.get(pk=student_pk).number == "00000000"
+
+    sync(sparta_student(number="01234567"))
+    assert Student.objects.get(pk=student_pk).number == "01234567"
+
+
+@pytest.mark.parametrize("stored_email", ["jane.doe@example.com", "Jane.Doe@Example.com"])
+def test_sync_students_matches_user_by_email_address(sync, project, stored_email):
+    """A user that has the email address is the student, whatever its username is."""
+    user = UserFactory(username="jdoe", email=stored_email)
+    users = User.objects.count()
+
+    student_map = sync(sparta_student(1, "jane.doe@example.com"))
+
+    assert User.objects.count() == users
+    assert user.emailaddress_set.count() == 1
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+
+
+def test_sync_students_username_taken_by_other_email(sync, logs):
+    """Regression test for METIS-BACKEND-8R: a taken username is reported, and does not stop the sync.
+
+    The user with that username has another email address (here stored malformed, as METIS-BACKEND-8K did). That
+    can be the same person, with a student of their own already, or someone else: either way the student is
+    neither linked to that user, nor given a second user, until someone sorts it out.
+    """
+    other = UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    users = User.objects.count()
+
+    student_map = sync(
+        sparta_student(1, "jane.doe@example.com", first_name="Jane", last_name="Doe"),
+        sparta_student(2, "john.smith@example.com"),
+        skipped=1,
+    )
+
+    assert list(student_map) == [2]
+    assert User.objects.count() == users + 1
+    assert not User.objects.filter(email="jane.doe@example.com").exists()
+    assert not Student.objects.filter(user=other).exists()
+    [report] = logs.records
+    assert report.getMessage() == "Failed to sync SPARTA student 1"
+    assert "'jane.doe' belongs to a user with another email" in str(report.exc_info[1])
+
+
+def test_sync_students_username_taken_by_other_email_is_sorted_out(sync, project):
+    """Once the email address of the other user is corrected, the student is matched with that user."""
+    other = UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    jane = sparta_student(1, "jane.doe@example.com")
+    assert sync(jane, skipped=1) == {}
+
+    User.objects.filter(pk=other.pk).update(email="jane.doe@example.com")
+    EmailAddress.objects.filter(user=other).update(email="jane.doe@example.com")
+
+    student_map = sync(jane)
+    assert Student.objects.get(project=project, user=other).pk == student_map[1]
+
+
+def test_sync_students_matches_user_made_by_hand(sync, project):
+    """A user with the email and the username, but without an email address record, is the student."""
+    user = UserFactory(username="jane.doe", email="jane.doe@example.com")
+    EmailAddress.objects.filter(user=user).delete()
+    users = User.objects.count()
+
+    student_map = sync(sparta_student(1, "jane.doe@example.com"))
+
+    assert User.objects.count() == users
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+    assert EmailAddress.objects.filter(user=user, email="jane.doe@example.com", primary=True).exists()
+
+
+def test_sync_students_does_not_guess_user_made_by_hand_with_other_username(sync, project):
+    """A user with the email but another username, and without an email address record, is not taken for the student."""
+    user = UserFactory(username="jdoe", email="jane.doe@example.com")
+    EmailAddress.objects.filter(user=user).delete()
+
+    student_map = sync(sparta_student(1, "jane.doe@example.com"))
+
+    assert not Student.objects.filter(user=user).exists()
+    assert Student.objects.get(project=project, user__username="jane.doe").pk == student_map[1]
+
+
+def test_sync_students_keeps_primary_email_address_of_matched_user(sync):
+    """A matched user that has another primary email address keeps it, the SPARTA address is added as secondary."""
+    user = UserFactory(username="jane.doe", email="jane.doe@example.com")
+    EmailAddress.objects.filter(user=user).update(
+        email="jane@home.example.com"
+    )  # its only record is another address now
+
+    sync(sparta_student(1, "jane.doe@example.com"))
+
+    assert user.emailaddress_set.get(primary=True).email == "jane@home.example.com"
+    assert user.emailaddress_set.filter(email="jane.doe@example.com", primary=False).exists()
+
+
+def test_sync_students_same_username_in_one_run(sync):
+    """Two students with the same part before the `@` are not the same person: the second one is skipped."""
+    student_map = sync(sparta_student(1, "john@example.com"), sparta_student(2, "john@example.org"), skipped=1)
+
+    assert list(student_map) == [1]
+    assert User.objects.filter(username="john").count() == 1
+
+
+@pytest.mark.parametrize("email", ["jane.doe@example.com>", "not-an-email", "", None])
+def test_sync_students_skips_invalid_email(sync, logs, email):
+    """A student with an invalid email address is reported and skipped, and does not stop the others."""
+    users = User.objects.count()
+
+    student_map = sync(sparta_student(1, email), sparta_student(2, "john.smith@example.com"), skipped=1)
+
+    assert list(student_map) == [2]
+    assert User.objects.count() == users + 1
+    assert [report.getMessage() for report in logs.records] == ["Failed to sync SPARTA student 1"]
+
+
+def test_sync_students_rolls_back_a_student_that_fails(sync):
+    """Whatever fails for a student leaves nothing behind, and does not stop the others."""
+    users = User.objects.count()
+    get_or_create_student = Student.objects.get_or_create
+
+    def fail_for_first(*args: object, user: User, **kwargs: object):
+        if user.email == "first@example.com":
+            raise IntegrityError("duplicate")
+        return get_or_create_student(*args, user=user, **kwargs)
+
+    with patch.object(Student.objects, "get_or_create", side_effect=fail_for_first):
+        student_map = sync(sparta_student(1, "first@example.com"), sparta_student(2, "second@example.com"), skipped=1)
+
+    assert list(student_map) == [2]
+    assert not User.objects.filter(email="first@example.com").exists()  # no user left behind
+    assert not EmailAddress.objects.filter(email="first@example.com").exists()
+    assert User.objects.count() == users + 1
+
+
+def test_sync_students_reports_student_of_another_track(sync, project, block):
+    """A user that is a student of the project and block already, in another track, is reported and skipped."""
+    user = UserFactory(username="john.smith", email="john.smith@example.com")
+    StudentFactory(user=user, project=project, block=block, track=TrackFactory(program=project.program))
+
+    assert sync(sparta_student(1, "john.smith@example.com"), skipped=1) == {}
+
+
+def test_sync_task_survives_a_student_that_cannot_be_synced(project, block, track, logs):
+    """Regression test for METIS-BACKEND-8R: the task that syncs the internships keeps going."""
+    UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    sparta_projects = {year: (project.pk, block.pk, track.pk, 0) for year in ("2025", "2026")}
+
+    with (
+        patch.dict("metis.tasks.custom.geneeskunde.SPARTA_PROJECTS", sparta_projects, clear=True),
+        patch("metis.tasks.custom.geneeskunde.Lacedeamon") as lacedeamon,
+    ):
+        lacedeamon.return_value.get_students.return_value.filter.return_value = [
+            sparta_student(1, "jane.doe@example.com"),
+            sparta_student(2, "john.smith@example.com"),
+        ]
+        lacedeamon.return_value.get_internships.return_value.filter.return_value = []
+        sync_huisartsen_internships_with_sparta.call_local()
+
+    assert Student.objects.filter(project=project, user__email="john.smith@example.com").exists()
+    assert not Student.objects.filter(user__email="jane.doe@example.com").exists()
+    assert len(logs.records) == 2  # Jane, for 2025 and for 2026
