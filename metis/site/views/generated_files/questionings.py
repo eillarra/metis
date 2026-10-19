@@ -29,6 +29,7 @@ class QuestioningFileView(View):
         file_type = self.kwargs.get("file_type")
 
         if file_type == "pdf":
+            self.get_object().prefetch_responses()
             pdf = PdfDocument(request, self.template_name, context)
             return pdf.response
         elif file_type == "xlsx":

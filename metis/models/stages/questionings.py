@@ -1,3 +1,4 @@
+from django.contrib.contenttypes.prefetch import GenericPrefetch
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -156,6 +157,17 @@ class Questioning(RemarksMixin, BaseModel):
             return self.responses.count() / self.get_target_group_size()  # type: ignore
         except ZeroDivisionError:
             return 0.0
+
+    def prefetch_responses(self) -> None:
+        """Fetch the responses with who gave them and what they are about, in a fixed number of queries.
+
+        Responses are about project places or students: other targets are fetched too, but not their relations.
+        """
+        targets = GenericPrefetch(
+            "responses__content_object",
+            [ProjectPlace.objects.select_related("place"), Student.objects.select_related("user")],
+        )
+        models.prefetch_related_objects([self], "responses__created_by", targets)
 
     def get_support_data(self) -> dict:
         """Return the support data for this questioning."""

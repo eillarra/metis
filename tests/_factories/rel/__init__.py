@@ -2,3 +2,4 @@
 
 from .addresses import *
 from .files import *
+from .forms import *

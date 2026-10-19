@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 def get_custom_form_sheets(questioning: Questioning) -> list[ExcelSheet]:
     """Generate an Excel file with responses from custom form questionings."""
+    questioning.prefetch_responses()
     form = CustomForm(**questioning.form_definition)
     questioning_responses = questioning.responses.all()
     columns = ["obj", "created_by", "created_at"]
