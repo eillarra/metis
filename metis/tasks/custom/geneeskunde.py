@@ -10,7 +10,6 @@ from phonenumbers import PhoneNumberFormat, format_number, parse
 
 from metis.models import Internship, Student, User
 from metis.models.rel import Address, PhoneNumber
-from metis.models.users import find_user_by_email
 from metis.services.sparta import Lacedeamon
 from metis.services.sparta.models import SpartaStudent
 from metis.utils.emails import validate_email_address
@@ -52,11 +51,37 @@ def sync_students(
     return student_map
 
 
+def find_sparta_student_user(email: str, username: str) -> User | None:
+    """Find the user of a SPARTA student.
+
+    That is the user with the email address and the username of the student, as the sync has always used. If there
+    is none, it is the only user that has the email address, in `User.email` or in allauth.
+
+    :param email: The validated email address of the student.
+    :param username: The username a new user of the student would get.
+    :returns: The user, or None if nobody has the email address.
+    :raises ValueError: If several users have the email address and none of them has the username.
+    """
+    user = User.objects.filter(email__iexact=email, username=username).first()
+
+    if user:
+        return user
+
+    user_ids = set(User.objects.filter(email__iexact=email).values_list("pk", flat=True))
+    user_ids.update(EmailAddress.objects.filter(email__iexact=email).values_list("user_id", flat=True))
+
+    if len(user_ids) > 1:
+        raise ValueError(f"Cannot choose a user for {email!r}: several users have that email address")
+
+    return User.objects.get(pk=user_ids.pop()) if user_ids else None
+
+
 def sync_sparta_student(student: SpartaStudent, project_id: int, block_id: int, track_id: int, metis_bot: User) -> int:
     """Sync a SPARTA student: their user, their email address and their student in the project.
 
-    The user is the one that has the email address. A username is no proof of identity, so a username that belongs
-    to a user with another email address is not taken over: the student is not synced until that is sorted out.
+    The user is the one that has the email address (see `find_sparta_student_user`). Nobody is guessed: when several
+    users have it, or when the username of a new user belongs to a user with another email address, the student is
+    not synced until that is sorted out.
 
     :param student: The SPARTA student.
     :param project_id: The project of the student.
@@ -64,15 +89,12 @@ def sync_sparta_student(student: SpartaStudent, project_id: int, block_id: int, 
     :param track_id: The track of the student.
     :param metis_bot: The user to credit for the changes.
     :returns: The ID of the Metis student.
-    :raises ValueError: If the email address is invalid, or if its username belongs to a user with another email.
+    :raises ValueError: If the email address is invalid, if several users have it, or if its username belongs to a
+        user with another email address.
     """
     email = validate_email_address(student.email or "")
     username = email.split("@")[0]
-    user = (
-        find_user_by_email(email)
-        # made by hand, so allauth does not know its email address yet: matched on both, as the sync always did
-        or User.objects.filter(email__iexact=email, username=username).first()
-    )
+    user = find_sparta_student_user(email, username)
 
     if user is None:
         if User.objects.filter(username=username).exists():
@@ -86,7 +108,7 @@ def sync_sparta_student(student: SpartaStudent, project_id: int, block_id: int, 
             last_name=student.last_name,
         )
 
-    if not user.emailaddress_set.filter(email__iexact=email).exists():
+    if not EmailAddress.objects.filter(email__iexact=email).exists():
         EmailAddress.objects.create(
             user=user, email=email, verified=True, primary=not user.emailaddress_set.filter(primary=True).exists()
         )

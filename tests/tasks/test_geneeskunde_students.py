@@ -22,6 +22,9 @@ from tests._factories import (
 )
 
 
+EMAIL = "jane.doe@example.com"
+
+
 @pytest.fixture(autouse=True)
 def metis_bot(db) -> User:
     """Return the bot user the sync works as."""
@@ -129,14 +132,95 @@ def test_sync_students_matches_user_by_email_address(sync, project, stored_email
     assert Student.objects.get(project=project, user=user).pk == student_map[1]
 
 
-def test_sync_students_username_taken_by_other_email(sync, logs):
+def two_users_with_email(email: str, username: str, other_username: str) -> tuple[User, User]:
+    """Return two users that have the same email address, as there were in production.
+
+    Only the second one has the address verified: allauth wants a verified address to be unique.
+    """
+    user = UserFactory(username=username, email=email)
+    EmailAddress.objects.filter(user=user).update(verified=False)
+    other = UserFactory(username=other_username, email=email)
+    return user, other
+
+
+def test_sync_students_keeps_the_user_it_synced_before(sync, project, block, track):
+    """Regression test for METIS-BACKEND-8R: users that share an email address do not change who the student is.
+
+    The user with the email address and the username is the one the sync has always used, so it is the one with the
+    student, whichever of the two has the address verified.
+    """
+    user, _ = two_users_with_email(EMAIL, "jane.doe", "jdoe")
+    student = StudentFactory(user=user, project=project, block=block, track=track)
+
+    assert sync(sparta_student(1, EMAIL)) == {1: student.pk}
+    assert Student.objects.filter(project=project).count() == 1
+
+
+def test_sync_students_skips_email_address_of_several_users(sync):
+    """Regression test for METIS-BACKEND-8R: with a choice between users that share the address, none is taken."""
+    two_users_with_email(EMAIL, "j.doe", "jdoe")
+
+    assert sync(sparta_student(1, EMAIL), skipped=1) == {}
+    assert not Student.objects.filter(user__email=EMAIL).exists()
+
+
+def test_sync_students_skips_email_address_of_user_made_by_hand_and_other_user(sync):
+    """The users that have the address are also counted by `User.email`, not only by what allauth knows."""
+    by_hand = UserFactory(username="jdoe", email=EMAIL)
+    EmailAddress.objects.filter(user=by_hand).delete()
+    UserFactory(username="j.doe", email=EMAIL)
+
+    assert sync(sparta_student(1, EMAIL), skipped=1) == {}
+
+
+def test_sync_students_matches_only_user_with_email_made_by_hand(sync, project):
+    """The only user with the email address is the student, also if allauth does not know it and the username differs.
+
+    Making a second user for them was how users with the same address came to be.
+    """
+    user = UserFactory(username="jdoe", email=EMAIL)
+    EmailAddress.objects.filter(user=user).delete()
+    users = User.objects.count()
+
+    student_map = sync(sparta_student(1, EMAIL))
+
+    assert User.objects.count() == users
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+    assert EmailAddress.objects.filter(user=user, email=EMAIL, verified=True, primary=True).exists()
+
+
+def test_sync_students_matches_only_user_with_unverified_email_address(sync, project):
+    """The only user with the email address is the student, also if the address is not verified."""
+    user = UserFactory(username="jdoe", email=EMAIL)
+    EmailAddress.objects.filter(user=user).update(verified=False)
+
+    student_map = sync(sparta_student(1, EMAIL))
+
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+    assert not user.emailaddress_set.get().verified
+
+
+def test_sync_students_does_not_register_an_email_address_twice(sync, project):
+    """An address that allauth has for another user is not registered for the user of the student as well."""
+    user = UserFactory(username="jane.doe", email=EMAIL)
+    EmailAddress.objects.filter(user=user).delete()
+    UserFactory(username="jdoe", email=EMAIL)
+
+    student_map = sync(sparta_student(1, EMAIL))
+
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+    assert EmailAddress.objects.filter(email=EMAIL).count() == 1
+
+
+@pytest.mark.parametrize("other_email", ["jane.doe@students.example.com", "jane.doe@example.com>"])
+def test_sync_students_username_taken_by_other_email(sync, logs, other_email):
     """Regression test for METIS-BACKEND-8R: a taken username is reported, and does not stop the sync.
 
-    The user with that username has another email address (here stored malformed, as METIS-BACKEND-8K did). That
-    can be the same person, with a student of their own already, or someone else: either way the student is
-    neither linked to that user, nor given a second user, until someone sorts it out.
+    The user with that username has another email address. That can be the same person, whose address changed,
+    or someone else: either way the student is neither linked to that user, nor given a second user, until
+    someone sorts it out.
     """
-    other = UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    other = UserFactory(username="jane.doe", email=other_email)
     users = User.objects.count()
 
     student_map = sync(
@@ -155,8 +239,8 @@ def test_sync_students_username_taken_by_other_email(sync, logs):
 
 
 def test_sync_students_username_taken_by_other_email_is_sorted_out(sync, project):
-    """Once the email address of the other user is corrected, the student is matched with that user."""
-    other = UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    """Once the other user has the email address that SPARTA has, the student is matched with that user."""
+    other = UserFactory(username="jane.doe", email="jane.doe@students.example.com")
     jane = sparta_student(1, "jane.doe@example.com")
     assert sync(jane, skipped=1) == {}
 
@@ -178,17 +262,6 @@ def test_sync_students_matches_user_made_by_hand(sync, project):
     assert User.objects.count() == users
     assert Student.objects.get(project=project, user=user).pk == student_map[1]
     assert EmailAddress.objects.filter(user=user, email="jane.doe@example.com", primary=True).exists()
-
-
-def test_sync_students_does_not_guess_user_made_by_hand_with_other_username(sync, project):
-    """A user with the email but another username, and without an email address record, is not taken for the student."""
-    user = UserFactory(username="jdoe", email="jane.doe@example.com")
-    EmailAddress.objects.filter(user=user).delete()
-
-    student_map = sync(sparta_student(1, "jane.doe@example.com"))
-
-    assert not Student.objects.filter(user=user).exists()
-    assert Student.objects.get(project=project, user__username="jane.doe").pk == student_map[1]
 
 
 def test_sync_students_keeps_primary_email_address_of_matched_user(sync):
@@ -253,7 +326,7 @@ def test_sync_students_reports_student_of_another_track(sync, project, block):
 
 def test_sync_task_survives_a_student_that_cannot_be_synced(project, block, track, logs):
     """Regression test for METIS-BACKEND-8R: the task that syncs the internships keeps going."""
-    UserFactory(username="jane.doe", email="jane.doe@example.com>")
+    UserFactory(username="jane.doe", email="jane.doe@students.example.com")
     sparta_projects = {year: (project.pk, block.pk, track.pk, 0) for year in ("2025", "2026")}
 
     with (
