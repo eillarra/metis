@@ -341,12 +341,12 @@ class TestInvalidInput:
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "A name is required for the mentor."}
 
-    @pytest.mark.parametrize("value", ["abc", True, 1.9, -1])
+    @pytest.mark.parametrize("value", ["abc", True, 1.9, -1, 0, "²"])
     def test_invalid_id(self, api_client, internship, place, value):
-        """An id that is not a whole number is refused."""
+        """An id that is not a whole number above zero is refused."""
         response = _propose(api_client, internship, place_id=value, mentor_id=1)
         assert response.status_code == status.BAD_REQUEST
-        assert "Invalid id" in str(response.data["detail"])
+        assert response.data == {"detail": f"Invalid id: {value!r}."}
 
     def test_missing_internship_id(self, api_client, internship):
         """A proposal without internship is refused as invalid, not as forbidden."""

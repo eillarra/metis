@@ -1,7 +1,6 @@
 from datetime import datetime
 from http import HTTPStatus as status
 
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -25,30 +24,7 @@ from ...serializers import (
     InternshipFullInertiaSerializer,
     PreplanningInternshipSerializer,
 )
-from ..base import get_validated_email
-
-
-def _invalid(message: str) -> ValidationError:
-    """Build a 400 error in the API's ``{"detail": "..."}`` shape.
-
-    :param message: The message shown to the user.
-    :returns: The validation error.
-    """
-    return ValidationError({"detail": message})
-
-
-def _parse_id(value: object) -> int | None:
-    """Parse an optional object id from request data.
-
-    :param value: The raw value.
-    :returns: The id, or None when the value is empty.
-    :raises ValidationError: If the value is not a whole number.
-    """
-    if value in (None, ""):
-        return None
-    if isinstance(value, bool) or not str(value).isdigit():
-        raise _invalid(f"Invalid id: {value!r}.")
-    return int(str(value))
+from ..base import get_validated_email, get_validated_id, get_validated_phone_number, invalid_request
 
 
 def _validate_mentor_name(name: object) -> None:
@@ -58,25 +34,7 @@ def _validate_mentor_name(name: object) -> None:
     :raises ValidationError: If the name is missing or empty.
     """
     if not isinstance(name, str) or not name.strip():
-        raise _invalid("A name is required for the mentor.")
-
-
-def _validate_phone_number(number: object) -> str | None:
-    """Validate an optional phone number.
-
-    :param number: The raw phone number.
-    :returns: The phone number, or None when not given.
-    :raises ValidationError: If the phone number is invalid.
-    """
-    if not number:
-        return None
-    if not isinstance(number, str):
-        raise _invalid("Invalid phone number")
-    try:
-        PhoneNumber.format_phone_number(number)
-    except DjangoValidationError as exc:
-        raise _invalid("Invalid phone number") from exc
-    return number
+        raise invalid_request("A name is required for the mentor.")
 
 
 class AuthStudentViewSet(ListModelMixin, GenericViewSet):
@@ -174,8 +132,10 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             .select_related("project__education")
             .prefetch_related("project__periods")
         )
+
         if education_code:
             qs = qs.filter(project__education__code=education_code)
+
         return qs
 
     @transaction.atomic
@@ -185,10 +145,10 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         All writes happen in one transaction, so a refused request leaves no partial records behind.
         """
         data = request.data
+        internship_id = get_validated_id(data.get("internship_id"))
 
-        internship_id = _parse_id(data.get("internship_id"))
         if internship_id is None:
-            raise _invalid("Missing required field: internship_id")
+            raise invalid_request("Missing required field: internship_id")
 
         try:
             internship = self.get_queryset().select_related("student__user").get(id=internship_id)
@@ -196,11 +156,11 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             raise PermissionDenied("This internship does not belong to this user") from exc
 
         # Check if this is an existing place + mentor selection
-        place_id = _parse_id(data.get("place_id"))
-        mentor_id = _parse_id(data.get("mentor_id"))
+        place_id = get_validated_id(data.get("place_id"))
+        mentor_id = get_validated_id(data.get("mentor_id"))
 
         # Validate before anything is created, so a bad request is refused up front.
-        place_contact_phone_number = _validate_phone_number(data.get("place_contact_phone_number"))
+        place_contact_phone_number = get_validated_phone_number(data.get("place_contact_phone_number"))
 
         if place_id and mentor_id:
             # Scenario 1: Existing place + existing mentor
@@ -208,7 +168,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 place = Place.objects.get(id=place_id, education=internship.project.education)
                 contact = Contact.objects.get(id=mentor_id, place=place, is_mentor=True)
             except (Place.DoesNotExist, Contact.DoesNotExist) as exc:
-                raise _invalid("Invalid place or mentor selection") from exc
+                raise invalid_request("Invalid place or mentor selection") from exc
 
             return self._assign_place(internship, place, contact.user)
 
@@ -218,7 +178,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 place_contact_name = data["place_contact_name"]
                 place_contact_email = data["place_contact_email"]
             except KeyError as exc:
-                raise _invalid(f"Missing mentor contact data: {exc}") from exc
+                raise invalid_request(f"Missing mentor contact data: {exc}") from exc
 
             _validate_mentor_name(place_contact_name)
             # Reject malformed mentor emails before creating anything (raises DRF ValidationError).
@@ -227,7 +187,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             try:
                 place = Place.objects.get(id=place_id, education=internship.project.education)
             except Place.DoesNotExist as exc:
-                raise _invalid("Invalid place selection") from exc
+                raise invalid_request("Invalid place selection") from exc
 
             # Create or find user for new mentor
             user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
@@ -250,13 +210,13 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         # Check for required fields for new mentor and place
         for field in ["place_name", "place_address", "place_contact_name", "place_contact_email"]:
             if field not in data:
-                raise _invalid(f"Field '{field}' is required for new place and mentor.")
+                raise invalid_request(f"Field '{field}' is required for new place and mentor.")
 
         _validate_mentor_name(place_contact_name)
 
         # Validate email is not empty
         if not place_contact_email or not place_contact_email.strip():
-            raise _invalid("A valid email address is required for the mentor.")
+            raise invalid_request("A valid email address is required for the mentor.")
 
         try:
             # Check if the place already exists
@@ -294,7 +254,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                         place = Place.objects.get(education=internship.project.education, code=place_name)
 
         except ValueError as e:
-            raise _invalid(str(e)) from e
+            raise invalid_request(str(e)) from e
 
         if place_contact_phone_number:
             PhoneNumber.objects.create_or_pass(
@@ -314,7 +274,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         :raises ValidationError: If the user is a student of the project, or a contact who can't mentor.
         """
         if Student.objects.filter(project=internship.project, user=user).exists():
-            raise _invalid("A student of this project cannot be a mentor.")
+            raise invalid_request("A student of this project cannot be a mentor.")
 
         if add_contact:
             # Admin rights are granted by the education office only, never through a student's proposal.
@@ -324,7 +284,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 defaults={"created_by": self.request.user},
             )
             if not contact.is_mentor:
-                raise _invalid("This contact cannot be a mentor for this place.")
+                raise invalid_request("This contact cannot be a mentor for this place.")
 
         # The (internship, user) pair is unique: an existing non-primary mentor is promoted, not re-created.
         mentor, _ = Mentor.objects.get_or_create(
@@ -362,15 +322,17 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             Empty when the user has no such internship there.
         """
         query = request.query_params.get("q", "")
+
         if not query or len(query) < 2:
             return Response({"results": []})
 
         # Scoped to the user's own preplanning internships, also when the ``education`` parameter is given.
         internship = self.get_queryset().first()
+
         if not internship:
             return Response({"results": []})
-        education = internship.project.education
 
+        education = internship.project.education
         results = search_places_for_student(query=query, education=education, limit=10)
 
         return Response({"results": results})
