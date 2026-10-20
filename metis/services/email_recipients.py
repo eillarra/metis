@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.db import models
 
 from metis.models.places import Contact
+from metis.models.stages.evaluations import Evaluation
 from metis.models.stages.internships import Internship
 from metis.models.users import User
 
@@ -219,10 +220,12 @@ class EmailRecipientService:
 
         # The plan editor sends false by default, so only an explicit True may narrow.
         if filters.missing_self_evaluation is True:
-            queryset = queryset.exclude(
-                student_set__internships__evaluations__is_self_evaluation=True,
-                student_set__internships__evaluations__is_approved=True,
+            # One EXISTS, so both flags must match the same evaluation. A NOT IN would drop every
+            # recipient if an approved self-evaluation sits on an internship with no student.
+            approved_self_evaluations = Evaluation.objects.filter(
+                internship__student__user=models.OuterRef("pk"), is_self_evaluation=True, is_approved=True
             )
+            queryset = queryset.exclude(models.Exists(approved_self_evaluations))
 
         return list(queryset.distinct())
 
