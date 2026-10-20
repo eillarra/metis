@@ -1,4 +1,4 @@
-"""Business rules of a student's place proposal (baseline B124 and related findings).
+"""Business rules of a student's place proposal.
 
 A proposal never grants place-admin rights, never names a student of the project as mentor, only
 accepts contacts who may mentor, refuses bad input with 400, and leaves nothing behind when refused.
@@ -84,7 +84,7 @@ def _propose_by_name(api_client, internship, place_name, email, **data):
 
 @pytest.mark.api
 class TestMentorNeverBecomesAdmin:
-    """Regression B124: admin rights come from the education office, never from a student's proposal."""
+    """Regression: admin rights come from the education office, never from a student's proposal."""
 
     def test_new_mentor_at_existing_place(self, api_client, internship, place):
         """Scenario 2 links the new mentor as a plain mentor contact."""
