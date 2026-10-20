@@ -1,6 +1,7 @@
 from http import HTTPStatus as status
 from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models.deletion import ProtectedError
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -8,6 +9,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
+from metis.models.rel.phone_numbers import PhoneNumber
 from metis.utils.emails import validate_email_address
 
 
@@ -22,6 +24,53 @@ def get_validated_email(email: str) -> str:
         return validate_email_address(email)
     except ValueError as exc:
         raise ValidationError({"email": ["Invalid email address."]}) from exc
+
+
+def invalid_request(message: str) -> ValidationError:
+    """Build a 400 error in the API's ``{"detail": "..."}`` shape.
+
+    :param message: The message shown to the user.
+    :returns: The validation error.
+    """
+    return ValidationError({"detail": message})
+
+
+def get_validated_id(value: object) -> int | None:
+    """Parse an optional object id from request data.
+
+    :param value: The raw value.
+    :returns: The id, or None when the value is empty.
+    :raises ValidationError: If the value is not a whole number above zero.
+    """
+    if value in (None, ""):
+        return None
+    text = str(value)
+    try:
+        # ASCII digits only: str.isdigit() also accepts "²", which int() refuses, and int() reads "١٢" as 12.
+        number = int(text) if text.isascii() and text.isdigit() else None
+    except ValueError:  # more digits than int() is willing to read
+        number = None
+    if not number:
+        raise invalid_request(f"Invalid id: {value!r}.")
+    return number
+
+
+def get_validated_phone_number(number: object) -> str | None:
+    """Validate an optional phone number.
+
+    :param number: The raw phone number.
+    :returns: The phone number, or None when not given.
+    :raises ValidationError: If the phone number is invalid.
+    """
+    if number in (None, ""):
+        return None
+    if not isinstance(number, str):
+        raise invalid_request("Invalid phone number")
+    try:
+        PhoneNumber.format_phone_number(number)
+    except DjangoValidationError as exc:
+        raise invalid_request("Invalid phone number") from exc
+    return number
 
 
 class ProtectedMixin:

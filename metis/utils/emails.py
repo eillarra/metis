@@ -14,6 +14,9 @@ def validate_email_address(email: str) -> str:
     :returns: The validated, lowercased address.
     :raises ValueError: If the email is invalid.
     """
+    if not isinstance(email, str):
+        raise ValueError(f"Invalid email address: {email!r}")
+
     email = email.strip().lower()
     try:
         validate_email(email)
