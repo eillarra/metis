@@ -256,15 +256,8 @@ class EmailRecipientService:
         if not query:
             return []
 
-        # Combine everything
-        # Note: We filter on `contact_set` multiple times.
-        # Django will join contact_set multiple times unless we are careful or use the same relation path.
-        # But here we are filtering properties of the *Contact* (is_admin) and properties of the *Place* (availability).
-        # We need to ensure that the Availability belongs to the SAME Place that the Contact belongs to.
-        # The chain `contact_set__place__project_place_set` ensures we climb up from Contact to Place to Availability.
-        # The `query` filters on `contact_set` directly.
-
-        queryset = User.objects.filter(**qs_filters).filter(query)
+        # One filter() call so role and availability bind to the same contact row.
+        queryset = User.objects.filter(query, **qs_filters)
 
         return list(queryset.distinct())
 
@@ -293,7 +286,8 @@ class EmailRecipientService:
         if not query:
             return []
 
-        queryset = User.objects.filter(**qs_filters).filter(query)
+        # One filter() call so role and project bind to the same contact row.
+        queryset = User.objects.filter(query, **qs_filters)
 
         return list(queryset.distinct())
 

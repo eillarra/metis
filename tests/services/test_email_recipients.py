@@ -341,3 +341,78 @@ class TestEmailRecipientService:
 
         assert queries_for_many == queries_for_few
         assert set(EmailRecipientService.get_recipients(project, filters)) == set(admins)
+
+    def test_get_recipients_contacts_cross_project_admin_role(self, project):
+        """Test that a contact role only counts for a contact at a place in the project."""
+        place_a = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place_a)
+        admin_contact = ContactFactory(place=place_a, is_admin=True, is_mentor=False)
+        plain_contact = ContactFactory(place=place_a, is_admin=False, is_mentor=False)
+
+        other_project = ProjectFactory()
+        place_b = PlaceFactory()
+        ProjectPlaceFactory(project=other_project, place=place_b)
+        ContactFactory(place=place_b, user=plain_contact.user, is_admin=True, is_mentor=False)
+
+        filters = EmailPlanFilters(target_type="contacts", contact_types=["admin"])
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {admin_contact.user}
+
+    def test_get_recipients_contacts_with_availability_cross_project_admin_role(self, project, internship_period):
+        """Test that a contact role only counts for a contact at an available place in the project."""
+        place_a = PlaceFactory()
+        project_place_a = ProjectPlaceFactory(project=project, place=place_a)
+        ProjectPlaceAvailabilityFactory(project_place=project_place_a, period=internship_period, min=1, max=2)
+        admin_contact = ContactFactory(place=place_a, is_admin=True, is_mentor=False)
+        plain_contact = ContactFactory(place=place_a, is_admin=False, is_mentor=False)
+
+        other_project = ProjectFactory()
+        place_b = PlaceFactory()
+        ProjectPlaceFactory(project=other_project, place=place_b)
+        ContactFactory(place=place_b, user=plain_contact.user, is_admin=True, is_mentor=False)
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_availability", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {admin_contact.user}
+
+    def test_get_recipients_contacts_cross_project_mentor_role(self, project):
+        """Test that a contact role only counts for a contact at a place in the project."""
+        place_a = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place_a)
+        mentor_contact = ContactFactory(place=place_a, is_admin=False, is_mentor=True)
+        admin_contact = ContactFactory(place=place_a, is_admin=True, is_mentor=False)
+
+        other_project = ProjectFactory()
+        place_b = PlaceFactory()
+        ProjectPlaceFactory(project=other_project, place=place_b)
+        ContactFactory(place=place_b, user=admin_contact.user, is_admin=False, is_mentor=True)
+
+        filters = EmailPlanFilters(target_type="contacts", contact_types=["mentor"])
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {mentor_contact.user}
+
+    def test_get_recipients_contacts_with_availability_role_at_available_place(self, project, internship_period):
+        """Test that a contact role only counts for a contact at a place available in the period."""
+        from tests._factories import PeriodFactory
+
+        other_pi = ProgramInternshipFactory(block=internship_period.program_internship.block)
+        other_period = PeriodFactory(project=project, program_internship=other_pi)
+
+        place_a = PlaceFactory()
+        project_place_a = ProjectPlaceFactory(project=project, place=place_a)
+        ProjectPlaceAvailabilityFactory(project_place=project_place_a, period=other_period, min=1, max=2)
+        place_b = PlaceFactory()
+        project_place_b = ProjectPlaceFactory(project=project, place=place_b)
+        ProjectPlaceAvailabilityFactory(project_place=project_place_b, period=internship_period, min=1, max=2)
+
+        admin_at_a = ContactFactory(place=place_a, is_admin=True, is_mentor=False)
+        ContactFactory(place=place_b, user=admin_at_a.user, is_admin=False, is_mentor=False)
+        admin_at_b = ContactFactory(place=place_b, is_admin=True, is_mentor=False)
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_availability", period_ids=[internship_period.id], contact_types=["admin"]
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {admin_at_b.user}
