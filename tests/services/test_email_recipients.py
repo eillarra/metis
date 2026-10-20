@@ -9,6 +9,8 @@ from metis.models.stages.internships import Internship
 from metis.services.email_recipients import EmailRecipientService
 from tests._factories import (
     ContactFactory,
+    EvaluationFactory,
+    EvaluationFormFactory,
     InternshipFactory,
     MentorFactory,
     PlaceFactory,
@@ -19,6 +21,7 @@ from tests._factories import (
     ProjectPlaceFactory,
     StudentFactory,
 )
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
 
 
 @pytest.fixture
@@ -49,6 +52,25 @@ def internship_period(project, block):
     from tests._factories import PeriodFactory
 
     return PeriodFactory(project=project, program_internship=pi)
+
+
+@pytest.fixture
+def self_evaluation_form(project):
+    """Return an evaluation form that supports self-evaluations."""
+    return EvaluationFormFactory(
+        project=project, has_self_evaluations=True, form_definition=get_audio_internship_evaluation_form_klinisch()
+    )
+
+
+@pytest.fixture
+def student_with_approved_self_evaluation(project, block, internship_period, self_evaluation_form):
+    """Return a student in the period whose internship has an approved self-evaluation."""
+    student = StudentFactory(project=project, block=block)
+    internship = InternshipFactory(
+        student=student, project=project, period=internship_period, status=Internship.DEFINITIVE
+    )
+    EvaluationFactory(internship=internship, form=self_evaluation_form, is_self_evaluation=True, is_approved=True)
+    return student
 
 
 def _add_place_with_admin(project, period, internships: int = 1):
@@ -101,6 +123,81 @@ class TestEmailRecipientService:
         filters = EmailPlanFilters(target_type="students_with_internship", period_ids=[other_period.id])
         recipients = EmailRecipientService.get_recipients(project, filters)
         assert len(recipients) == 0
+
+    def test_get_recipients_students_with_internship_missing_self_evaluation_false_does_not_filter(
+        self, project, student_in_block, student_with_approved_self_evaluation, internship_period
+    ):
+        """Regression test: a False flag must not narrow recipients to approved self-evaluations."""
+        InternshipFactory(
+            student=student_in_block, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            period_ids=[internship_period.id],
+            missing_self_evaluation=False,
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {student_in_block.user, student_with_approved_self_evaluation.user}
+
+    def test_get_recipients_students_with_internship_missing_self_evaluation_none_does_not_filter(
+        self, project, student_in_block, student_with_approved_self_evaluation, internship_period
+    ):
+        """Test that an unset flag does not narrow recipients."""
+        InternshipFactory(
+            student=student_in_block, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            period_ids=[internship_period.id],
+            missing_self_evaluation=None,
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {student_in_block.user, student_with_approved_self_evaluation.user}
+
+    def test_get_recipients_students_with_internship_missing_self_evaluation_true_narrows(
+        self, project, student_in_block, student_with_approved_self_evaluation, internship_period
+    ):
+        """Test that a True flag excludes students with an approved self-evaluation."""
+        InternshipFactory(
+            student=student_in_block, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            period_ids=[internship_period.id],
+            missing_self_evaluation=True,
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {student_in_block.user}
+
+    def test_get_recipients_students_with_internship_missing_self_evaluation_true_keeps_other_evaluations(
+        self, project, block, internship_period, self_evaluation_form
+    ):
+        """Test that a True flag keeps students whose evaluation is unapproved or not a self-evaluation."""
+        unapproved_student = StudentFactory(project=project, block=block)
+        unapproved_internship = InternshipFactory(
+            student=unapproved_student, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+        EvaluationFactory(
+            internship=unapproved_internship, form=self_evaluation_form, is_self_evaluation=True, is_approved=False
+        )
+        place_student = StudentFactory(project=project, block=block)
+        place_internship = InternshipFactory(
+            student=place_student, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+        EvaluationFactory(
+            internship=place_internship, form=self_evaluation_form, is_self_evaluation=False, is_approved=True
+        )
+
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            period_ids=[internship_period.id],
+            missing_self_evaluation=True,
+        )
+        recipients = EmailRecipientService.get_recipients(project, filters)
+        assert set(recipients) == {unapproved_student.user, place_student.user}
 
     def test_get_recipients_contacts(self, project):
         """Test general contacts (Mentor/Admin) without period."""

@@ -217,51 +217,12 @@ class EmailRecipientService:
 
         queryset = User.objects.filter(**qs_filters)
 
-        if filters.missing_self_evaluation is not None:
-            # Re-apply filters on the related internship to ensure we target the correct one?
-            # excluding based on related set properties is tricky with Q/exclude.
-            # safe to do separately as additional filter on the queryset if the base set is correct?
-            # Or use Filter with Q objects for everything?
-            # For "missing_self_evaluation", we check the evaluation status.
-            pass
-
-        # ... logic for evaluation filtering ...
-        # The evaluation filtering logic uses .exclude() or .filter() on top of queryset.
-        # This adds another JOIN condition.
-        # "student_set__internships__evaluations..."
-        # If user has multiple internships in project?
-        # S1 -> I1 (Project P) -> E1 (Approved)
-        # S1 -> I2 (Project P) -> E2 (Missing)
-        # If we filter `missing_self_evaluation=True`, we want users having an internship with missing self evaluation.
-        # `queryset.filter(student_set__internships__evaluations__is_self_eval=True).filter(approved=False)`??
-        # The logic in code was:
-        # queryset.exclude(student_set__internships__evaluations__is_self_evaluation=True, ... is_approved=True)
-        # This excludes users who HAVE an approved self evaluation.
-        # If S1 has I1 (Approved) and I2 (Missing).
-        # Exclusion removes S1 because of I1.
-        # So S1 is NOT returned.
-        # But S1 DOES have a missing evaluation (I2).
-        # This logic works for "Students who have completed ALL self evaluations"?
-        # "missing_self_evaluation" -> "Only missing".
-        # If they have one missing, they should be included?
-        # Current logic excludes them if they have ANY approved one!
-        # This seems wrong if they have multiple internships.
-        # But usually students have one running internship at a time.
-
-        # However, for now, I will keep the evaluation logic as is, just ensuring the base query uses specific filters.
-        # Actually, let's keep the query building simple and robust.
-
-        if filters.missing_self_evaluation is not None:
-            if filters.missing_self_evaluation:
-                queryset = queryset.exclude(
-                    student_set__internships__evaluations__is_self_evaluation=True,
-                    student_set__internships__evaluations__is_approved=True,
-                )
-            else:
-                queryset = queryset.filter(
-                    student_set__internships__evaluations__is_self_evaluation=True,
-                    student_set__internships__evaluations__is_approved=True,
-                )
+        # The plan editor sends false by default, so only an explicit True may narrow.
+        if filters.missing_self_evaluation is True:
+            queryset = queryset.exclude(
+                student_set__internships__evaluations__is_self_evaluation=True,
+                student_set__internships__evaluations__is_approved=True,
+            )
 
         return list(queryset.distinct())
 
@@ -377,34 +338,6 @@ class EmailRecipientService:
             recipients.update(queryset.distinct())
 
         return list(recipients)
-
-    @staticmethod
-    def _get_students(project: Project, filters: EmailPlanFilters) -> list[User]:
-        """Get student recipients based on filters."""
-        # Always filter active students
-        queryset = User.objects.filter(student_set__project=project, student_set__is_active=True)
-
-        if filters.period_ids:
-            queryset = queryset.filter(student_set__internships__period_id__in=filters.period_ids)
-
-        if filters.discipline_ids:
-            queryset = queryset.filter(student_set__internships__discipline_id__in=filters.discipline_ids)
-
-        if filters.missing_self_evaluation is not None:
-            # If missing_self_evaluation is True, we want students who have NOT submitted a self evaluation
-            # for their current internship.
-            if filters.missing_self_evaluation:
-                queryset = queryset.exclude(
-                    student_set__internships__evaluations__is_self_evaluation=True,
-                    student_set__internships__evaluations__is_approved=True,
-                )
-            else:
-                queryset = queryset.filter(
-                    student_set__internships__evaluations__is_self_evaluation=True,
-                    student_set__internships__evaluations__is_approved=True,
-                )
-
-        return list(queryset.distinct())
 
     @staticmethod
     def _get_mentors(project: Project, filters: EmailPlanFilters) -> list[User]:
