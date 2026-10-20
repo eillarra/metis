@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytest
 from django.db import IntegrityError, transaction
 
@@ -59,3 +61,27 @@ def test_create_or_pass_through_a_related_manager(db, t_office_member):
     assert phone_number is not None
     assert phone_number.content_object == t_office_member
     assert t_office_member.phone_numbers.create_or_pass(**kwargs) is None
+
+
+def test_create_or_pass_ignores_the_duplicate_error_of_mysql(db):
+    """MySQL (production) reports a duplicate with its error code: the suite runs on SQLite, which never says so."""
+    error = IntegrityError(1062, "Duplicate entry '1-2-+32 9 876 54 321' for key 'metis_rel_phone_number.x'")
+
+    with patch.object(PhoneNumber.objects, "create", side_effect=error):
+        assert PhoneNumber.objects.create_or_pass(number="+32 987 65 43 21", type=PhoneNumber.MOBILE) is None
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        IntegrityError(1048, "Column 'type' cannot be null"),
+        IntegrityError(1452, "Cannot add or update a child row: a foreign key constraint fails"),
+    ],
+    ids=["not-null", "foreign-key"],
+)
+def test_create_or_pass_raises_the_other_errors_of_mysql(db, error):
+    """The other integrity errors of MySQL are raised, whatever their message says."""
+    with patch.object(PhoneNumber.objects, "create", side_effect=error), pytest.raises(IntegrityError) as raised:
+        PhoneNumber.objects.create_or_pass(number="+32 987 65 43 21", type=PhoneNumber.MOBILE)
+
+    assert raised.value is error

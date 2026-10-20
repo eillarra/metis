@@ -1,13 +1,20 @@
 from django.contrib.contenttypes.fields import GenericRelation
-from django.db import models, router, transaction
+from django.db import models, transaction
 from django.db.utils import IntegrityError
 
 from .rel.snapshots import Snapshot, save_snapshot
 from .validators import validate_list_of_strings
 
 
-# What the databases say when an insert breaks a unique key: MySQL (production) and SQLite (tests).
-DUPLICATE_ENTRY_ERRORS = ("Duplicate entry", "UNIQUE constraint failed")
+MYSQL_ER_DUP_ENTRY = 1062
+
+
+def _is_duplicate_entry(exc: IntegrityError) -> bool:
+    """Whether an insert failed because a row with the same unique key exists already.
+
+    MySQL (production) reports that with an error code, SQLite (tests) with a message.
+    """
+    return exc.args[:1] == (MYSQL_ER_DUP_ENTRY,) or "UNIQUE constraint failed" in str(exc)
 
 
 class CreateOrPassMixin(models.Manager):
@@ -21,14 +28,15 @@ class CreateOrPassMixin(models.Manager):
         """Create a new instance, unless one with the same unique key exists already.
 
         :returns: The new instance, or None if it existed already.
+        :raises ValidationError: If the model refuses the values on saving.
         :raises IntegrityError: If the insert fails for any other reason than a duplicate.
         """
         try:
             # Savepoint: the failed insert must not poison a surrounding transaction.
-            with transaction.atomic(using=router.db_for_write(self.model)):
+            with transaction.atomic(using=self.db):
                 return self.create(**kwargs)
         except IntegrityError as exc:
-            if not any(error in str(exc) for error in DUPLICATE_ENTRY_ERRORS):
+            if not _is_duplicate_entry(exc):
                 raise
             return None
 
