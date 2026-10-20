@@ -33,7 +33,7 @@ Conventional Commits: `type(scope): description` — imperative, lowercase, no t
 
 ## Specs
 
-`openspec/specs/` is the source of truth for behaviour; spec-driven changes via OpenSpec (`openspec/changes/`).
+Shared OpenSpec store `metis-specs` (`openspec context` for path): specs + changes live there, not in this repo.
 
 ## Python
 
