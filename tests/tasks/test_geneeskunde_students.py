@@ -88,8 +88,8 @@ def sparta_student(
     return SpartaStudent(id=sparta_id, email=email, **(defaults | fields))
 
 
-def test_sync_students_creates_user_and_student(sync, project):
-    """A new SPARTA student gets a user, a verified email address and a student in the project."""
+def test_sync_students_creates_user_and_student(sync, project, metis_bot):
+    """A new SPARTA student gets a user, a verified email address and a student in the project, made by the bot."""
     student_map = sync(sparta_student(email=" John.Smith@Example.com "))
 
     user = User.objects.get(email="john.smith@example.com")
@@ -98,6 +98,7 @@ def test_sync_students_creates_user_and_student(sync, project):
     assert EmailAddress.objects.filter(user=user, email="john.smith@example.com", verified=True, primary=True).exists()
     student = Student.objects.get(user=user, project=project)
     assert student.number == "01234567"
+    assert (student.created_by, student.updated_by) == (metis_bot, metis_bot)
     assert student_map == {1: student.pk}
 
 
@@ -144,10 +145,11 @@ def two_users_with_email(email: str, username: str, other_username: str) -> tupl
 
 
 def test_sync_students_keeps_the_user_it_synced_before(sync, project, block, track):
-    """Regression test for METIS-BACKEND-8R: users that share an email address do not change who the student is.
+    """Users that share an email address do not change who the student is.
 
     The user with the email address and the username is the one the sync has always used, so it is the one with the
-    student, whichever of the two has the address verified.
+    student, whichever of the two has the address verified. The old code did this too: the test guards that the fix for
+    METIS-BACKEND-8R does not move students that were synced before.
     """
     user, _ = two_users_with_email(EMAIL, "jane.doe", "jdoe")
     student = StudentFactory(user=user, project=project, block=block, track=track)
@@ -171,6 +173,29 @@ def test_sync_students_skips_email_address_of_user_made_by_hand_and_other_user(s
     UserFactory(username="j.doe", email=EMAIL)
 
     assert sync(sparta_student(1, EMAIL), skipped=1) == {}
+
+
+def test_sync_students_skips_email_address_in_user_email_of_one_and_in_allauth_of_another(sync):
+    """A user that has the address in `User.email` and another that has it in allauth only are two holders."""
+    by_hand = UserFactory(username="j.doe", email=EMAIL)
+    EmailAddress.objects.filter(user=by_hand).delete()
+    in_allauth = UserFactory(username="jdoe", email="jane@home.example.com")
+    EmailAddress.objects.filter(user=in_allauth).update(email=EMAIL)  # not in its `User.email`
+
+    assert sync(sparta_student(1, EMAIL), skipped=1) == {}
+
+
+def test_sync_students_matches_only_user_with_email_in_allauth(sync, project):
+    """The only user that has the email address in allauth is the student, also if `User.email` is another address."""
+    user = UserFactory(username="jdoe", email="jane@home.example.com")
+    EmailAddress.objects.filter(user=user).update(email=EMAIL)  # not in its `User.email`
+    users = User.objects.count()
+
+    student_map = sync(sparta_student(1, EMAIL))
+
+    assert User.objects.count() == users
+    assert Student.objects.get(project=project, user=user).pk == student_map[1]
+    assert EmailAddress.objects.filter(email=EMAIL).count() == 1
 
 
 def test_sync_students_matches_only_user_with_email_made_by_hand(sync, project):
@@ -302,7 +327,7 @@ def test_sync_students_rolls_back_a_student_that_fails(sync):
     users = User.objects.count()
     get_or_create_student = Student.objects.get_or_create
 
-    def fail_for_first(*args: object, user: User, **kwargs: object):
+    def fail_for_first(*args: object, user: User, **kwargs: object) -> tuple[Student, bool]:
         if user.email == "first@example.com":
             raise IntegrityError("duplicate")
         return get_or_create_student(*args, user=user, **kwargs)

@@ -35,6 +35,9 @@ def sync_students(
     :param education_code: The education code of the students to sync.
     :param year: The year of the students to sync.
     :param qs_filters: Filters to apply to the students queryset.
+    :param project_id: The project to sync the students to.
+    :param block_id: The block to sync the students to.
+    :param track_id: The track to sync the students to.
     :returns: A dictionary mapping the SPARTA student IDs to the Metis student IDs.
     """
     student_map = {}
@@ -80,17 +83,17 @@ def sync_sparta_student(student: SpartaStudent, project_id: int, block_id: int, 
     """Sync a SPARTA student: their user, their email address and their student in the project.
 
     The user is the one that has the email address (see `find_sparta_student_user`). Nobody is guessed: when several
-    users have it, or when the username of a new user belongs to a user with another email address, the student is
-    not synced until that is sorted out.
+    users have it and none of them has the username too, or when the username of a new user belongs to a user with
+    another email address, the student is not synced until that is sorted out.
 
     :param student: The SPARTA student.
     :param project_id: The project of the student.
     :param block_id: The block of the student.
     :param track_id: The track of the student.
-    :param metis_bot: The user to credit for the changes.
+    :param metis_bot: The user to credit for a student that is created.
     :returns: The ID of the Metis student.
-    :raises ValueError: If the email address is invalid, if several users have it, or if its username belongs to a
-        user with another email address.
+    :raises ValueError: If the email address is invalid, if several users have it and none of them has the username,
+        or if the username of a new user belongs to a user with another email address.
     """
     email = validate_email_address(student.email or "")
     username = email.split("@")[0]
