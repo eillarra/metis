@@ -28,6 +28,9 @@ def run_internships_sync(student_map: dict, sparta_internships: list) -> int:
         lacedeamon.return_value.get_internships.return_value.filter.return_value = sparta_internships
         sync_huisartsen_internships_with_sparta.call_local()
 
+        # a skip only means something if the task did read the internships
+        lacedeamon.return_value.get_internships.return_value.filter.assert_called()
+
     return Internship.objects.count() - internships_before
 
 
