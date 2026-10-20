@@ -1,25 +1,35 @@
 from django.contrib.contenttypes.fields import GenericRelation
-from django.db import models, transaction
+from django.db import models, router, transaction
 from django.db.utils import IntegrityError
 
 from .rel.snapshots import Snapshot, save_snapshot
 from .validators import validate_list_of_strings
 
 
+# What the databases say when an insert breaks a unique key: MySQL (production) and SQLite (tests).
+DUPLICATE_ENTRY_ERRORS = ("Duplicate entry", "UNIQUE constraint failed")
+
+
 class CreateOrPassMixin(models.Manager):
-    """A manager mixin to create or pass when the insert violates a constraint (typically a duplicate).
+    """A manager mixin to create an instance, or pass when one with the same unique key exists already.
 
     This is useful when we are dealing with models that use the GenericForeignKey `content_object` field,
     where `get_or_create` is not available.
     """
 
     def create_or_pass(self, **kwargs) -> models.Model | None:
-        """Create a new instance or return None if the insert violates a constraint."""
+        """Create a new instance, unless one with the same unique key exists already.
+
+        :returns: The new instance, or None if it existed already.
+        :raises IntegrityError: If the insert fails for any other reason than a duplicate.
+        """
         try:
             # Savepoint: the failed insert must not poison a surrounding transaction.
-            with transaction.atomic():
+            with transaction.atomic(using=router.db_for_write(self.model)):
                 return self.create(**kwargs)
-        except IntegrityError:
+        except IntegrityError as exc:
+            if not any(error in str(exc) for error in DUPLICATE_ENTRY_ERRORS):
+                raise
             return None
 
 
