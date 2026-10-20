@@ -33,7 +33,7 @@ Conventional Commits: `type(scope): description` — imperative, lowercase, no t
 
 ## Specs
 
-Shared OpenSpec store `metis-specs` (`openspec context` for path): specs + changes live there, not in this repo.
+Shared OpenSpec store `metis-specs` (`openspec context` for path): specs + changes live there, not in this repo. Never copy findings, `B<n>` ids or violation markers from the store into commits, PR text, issues or code comments.
 
 ## Python
 
