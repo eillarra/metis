@@ -7,7 +7,7 @@ from allauth.account.models import EmailAddress
 from django.db import transaction
 
 from metis.models import User
-from metis.models.users import find_user_by_email
+from metis.models.users import find_mailbox_users, find_user_by_email
 from tests._factories import UserFactory
 
 
@@ -265,3 +265,169 @@ def test_create_from_name_emails_registration_failure_is_logged_not_raised(djang
     mock_register.assert_called_once_with(["graph.down@example.com"])
     mock_logger.exception.assert_called_once()
     assert User.objects.filter(pk=user.pk).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "email",
+    [
+        "info@praktijk.example",
+        "INFO@Praktijk.example",
+        "info++tom@praktijk.example",
+        "Info++X@praktijk.example",
+        "info+stage@praktijk.example",
+    ],
+)
+def test_find_mailbox_users(email):
+    """A mailbox has the users of its address, of a `+tag` or of an alias of it, in `User.email` or in allauth."""
+    in_mailbox = [
+        UserFactory(email=address)
+        for address in ["info@praktijk.example", "info++tom@praktijk.example", "info+stage@praktijk.example"]
+    ]
+    by_hand = UserFactory(email="info++hand@praktijk.example")
+    EmailAddress.objects.filter(user=by_hand).delete()
+    in_allauth = UserFactory(email="jan@home.example")
+    EmailAddress.objects.filter(user=in_allauth).update(email="info++jan@praktijk.example")
+
+    for address in ["infox@praktijk.example", "info++tom@other.example", "xinfo++tom@praktijk.example"]:
+        UserFactory(email=address)
+
+    assert set(find_mailbox_users(email)) == {*in_mailbox, by_hand, in_allauth}
+
+
+@pytest.mark.django_db
+def test_find_mailbox_users_of_several_addresses():
+    """The users of several mailboxes are found at once, and an address without a mailbox is left out."""
+    jan = UserFactory(email="jan@praktijk.example")
+    sofie = UserFactory(email="sofie@praktijk.example")
+    UserFactory(email="tom@praktijk.example")
+
+    assert set(find_mailbox_users("jan@praktijk.example", "sofie+x@praktijk.example", "++x@praktijk.example")) == {
+        jan,
+        sofie,
+    }
+    assert not find_mailbox_users("++x@praktijk.example", "").exists()
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_creates_a_user_for_a_new_address():
+    """A new address gets a new user, as with `create_from_name_emails`."""
+    user = User.find_or_create_from_name_email("Jan Peeters", "Jan.Peeters@praktijk.example")
+
+    assert (user.email, user.get_full_name()) == ("jan.peeters@praktijk.example", "Jan Peeters")
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_does_not_register_a_typed_alias(django_capture_on_commit_callbacks):
+    """A typed alias of an unknown mailbox gets a user, but the mailbox is not registered at UGent for it."""
+    with (
+        patch("metis.models.users.register_emails_at_ugent") as mock_register,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        user = User.find_or_create_from_name_email("Sofie Maes", "info++sofie@praktijk.example")
+
+    assert user.email == "info++sofie@praktijk.example"
+    mock_register.assert_not_called()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("email", ["jan.peeters@praktijk.example", "Jan.Peeters+stage@praktijk.example"])
+def test_find_or_create_from_name_email_finds_the_user_with_the_name(email):
+    """The only user of a mailbox is also found by a `+tag` of it, by a shorter name, or by one with initials."""
+    jan = UserFactory(first_name="Jan", last_name="Peeters", email="jan.peeters@praktijk.example")
+    users = User.objects.count()
+
+    assert User.find_or_create_from_name_email("Dr. J. Peeters", email) == jan
+    assert User.objects.count() == users
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_finds_a_user_known_by_user_email_only():
+    """A user whose address is only their `User.email`, not in allauth, is found too."""
+    jan = UserFactory(first_name="Jan", last_name="Peeters", email="jan.peeters@praktijk.example")
+    EmailAddress.objects.filter(user=jan).delete()
+
+    assert User.find_or_create_from_name_email("Jan Peeters", "jan.peeters@praktijk.example") == jan
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_finds_the_only_user_without_a_name():
+    """The only user of a mailbox has no name to tell them apart, so they are the person at their own address."""
+    nameless = UserFactory(first_name="", last_name="", email="jan.peeters@praktijk.example")
+
+    assert User.find_or_create_from_name_email("Jan Peeters", "jan.peeters@praktijk.example") == nameless
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_finds_a_name_without_ascii_letters_again():
+    """A name without ASCII letters gets an alias with a placeholder, and is found by that name the next time."""
+    UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+
+    user = User.find_or_create_from_name_email("Γιώργος Παπαδόπουλος", "info@praktijk.example")
+
+    assert user.email == "info++contact@praktijk.example"
+    assert User.find_or_create_from_name_email("ΓΙΏΡΓΟΣ Παπαδόπουλος", "info@praktijk.example") == user
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_gives_another_name_its_own_alias(django_capture_on_commit_callbacks):
+    """Someone else at the address gets a user with an alias of their own, that is not registered at UGent."""
+    jan = UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+
+    with (
+        patch("metis.models.users.register_emails_at_ugent") as mock_register,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        sofie = User.find_or_create_from_name_email("Dr. Sofie Maes", "info@praktijk.example")
+
+    assert sofie != jan
+    assert sofie.email == "info++sofie.maes@praktijk.example"
+    assert sofie.emailaddress_set.get().email == "info++sofie.maes@praktijk.example"
+    assert jan.emailaddress_set.get().email == "info@praktijk.example"
+    mock_register.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_finds_a_user_behind_a_shared_mailbox():
+    """The users of the aliases of an address are found by the address itself."""
+    UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+    tom = UserFactory(first_name="Tom", last_name="Verhoeven", email="info++tom@praktijk.example")
+
+    assert User.find_or_create_from_name_email("Dr. Tom Verhoeven", "INFO@praktijk.example") == tom
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_needs_the_same_name_in_a_shared_mailbox():
+    """In a shared mailbox a surname alone could be anyone's, so it gets an alias of its own."""
+    jan = UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+    UserFactory(first_name="Tom", last_name="Verhoeven", email="info++tom@praktijk.example")
+
+    user = User.find_or_create_from_name_email("Dr. Peeters", "info@praktijk.example")
+
+    assert user != jan
+    assert user.email == "info++peeters@praktijk.example"
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_numbers_an_alias_in_use():
+    """An alias in use by someone with another name gets a number."""
+    UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+    UserFactory(first_name="Sofie", last_name="Maes-Claes", email="info++sofie.maes@praktijk.example")
+
+    assert (
+        User.find_or_create_from_name_email("Sofie Maes", "info@praktijk.example").email
+        == "info++sofie.maes2@praktijk.example"
+    )
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_refuses_a_name_several_people_have():
+    """Nobody is guessed when several users of the mailbox have the name."""
+    UserFactory(first_name="Jan", last_name="Peeters", email="info++jan@praktijk.example")
+    UserFactory(first_name="Jan", last_name="Peeters", email="info++jan.sr@praktijk.example")
+    users = User.objects.count()
+
+    with pytest.raises(ValueError, match="Several people with this name use this email address"):
+        User.find_or_create_from_name_email("Jan Peeters", "info@praktijk.example")
+
+    assert User.objects.count() == users

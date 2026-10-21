@@ -4,12 +4,14 @@ from allauth.account.models import EmailAddress
 from allauth.socialaccount.signals import pre_social_login
 from django.contrib.auth.models import AbstractUser
 from django.db import IntegrityError, transaction
+from django.db.models import Q, QuerySet
 from django.dispatch import receiver
 from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
 
 from metis.services.graph import register_emails_at_ugent
-from metis.utils.emails import validate_email_address
+from metis.utils.emails import split_mailbox, validate_email_address
+from metis.utils.names import name_slug, name_words, names_match
 
 from .rel import AddressesMixin, LinksMixin, PhoneNumbersMixin
 
@@ -140,6 +142,77 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
                 if existing_user:
                     return existing_user
             raise
+
+    @classmethod
+    def find_or_create_from_name_email(cls, name: str, email: str) -> User:
+        """Find the user with a name and an email address, or create one.
+
+        People can share a mailbox: the education office then gives each of them an alias of the address,
+        `address++part@fld.com`, that is delivered to `address@fld.com`. So the user is the one of the users of the
+        mailbox (see `find_mailbox_users`) that has the name, and only the same name will do once the mailbox is
+        shared (see `names_match`). When none of them has it, the name is someone else's: they get a user with an
+        alias of their own. Aliases are not real addresses, so they are not registered at UGent.
+
+        :param name: The full name of the person.
+        :param email: Their email address.
+        :returns: The user.
+        :raises ValueError: If the email address is invalid, or if several users of the mailbox have the name.
+        """
+        email = validate_email_address(email)
+        mailbox, domain = split_mailbox(email)
+        users = list(find_mailbox_users(email).prefetch_related("emailaddress_set"))
+
+        if not users:
+            return cls.create_from_name_emails(name, [email], register_at_ugent="++" not in email)
+
+        addresses = {user.email.lower() for user in users} | {
+            address.email.lower() for user in users for address in user.emailaddress_set.all()
+        }
+        shared = len(users) > 1 or any(a.startswith(f"{mailbox}++") and a.endswith(f"@{domain}") for a in addresses)
+        matches = [
+            user
+            for user in users
+            if names_match(name, user.get_full_name(), strict=shared)
+            or (not shared and not name_words(user.get_full_name()))  # the only user, and without a name to compare
+        ]
+
+        if len(matches) > 1:
+            raise ValueError("Several people with this name use this email address: ask the education office.")
+
+        if matches:
+            return matches[0]
+
+        part = name_slug(name)[:40].strip(".") or "contact"
+        alias, number = f"{mailbox}++{part}@{domain}", 1
+
+        while alias in addresses:
+            number += 1
+            alias = f"{mailbox}++{part}{number}@{domain}"
+
+        return cls.create_from_name_emails(name, [alias], register_at_ugent=False)
+
+
+def find_mailbox_users(*emails: str) -> QuerySet[User]:
+    """Find the users of the mailboxes of email addresses (see `split_mailbox`).
+
+    A user of a mailbox has its address, or a `+tag` or an alias of it, as email or in allauth.
+
+    :param emails: Email addresses; those without a mailbox are left out.
+    :returns: The users.
+    """
+    query = Q(pk__in=[])
+
+    for email in emails:
+        try:
+            mailbox, domain = split_mailbox(email)
+        except ValueError:
+            continue
+
+        for field in ("email", "emailaddress__email"):
+            query |= Q(**{f"{field}__iexact": f"{mailbox}@{domain}"})
+            query |= Q(**{f"{field}__istartswith": f"{mailbox}+", f"{field}__iendswith": f"@{domain}"})
+
+    return User.objects.filter(query).distinct()
 
 
 def find_user_by_email(email: str) -> User | None:

@@ -1,7 +1,8 @@
 """Business rules of a student's place proposal.
 
 A proposal never grants place-admin rights, never names a student of the project as mentor, only
-accepts contacts who may mentor, refuses bad input with 400, and leaves nothing behind when refused.
+accepts contacts who may mentor, links a user of a known address only under their own name, refuses
+bad input with 400, and leaves nothing behind when refused.
 """
 
 from http import HTTPStatus as status
@@ -12,7 +13,14 @@ from django.urls import reverse
 
 from metis.models import Contact, Internship, Mentor, Place, ProjectPlace, User
 from metis.models.rel.phone_numbers import PhoneNumber
-from tests._factories import ContactFactory, EducationFactory, InternshipFactory, PlaceFactory, StudentFactory
+from tests._factories import (
+    ContactFactory,
+    EducationFactory,
+    InternshipFactory,
+    PlaceFactory,
+    StudentFactory,
+    UserFactory,
+)
 
 
 PROPOSE_URL = "v1:student-preplanned-internship-list"
@@ -57,26 +65,26 @@ def _propose(api_client, internship, **data):
     return api_client.post(reverse(PROPOSE_URL), {"internship_id": internship.id, **data}, format="json")
 
 
-def _propose_new_mentor(api_client, internship, place, email, **data):
+def _propose_new_mentor(api_client, internship, place, email, name="New Mentor", **data):
     """Scenario 2: existing place, mentor given by name and email."""
     return _propose(
         api_client,
         internship,
         place_id=place.id,
-        place_contact_name="New Mentor",
+        place_contact_name=name,
         place_contact_email=email,
         **data,
     )
 
 
-def _propose_by_name(api_client, internship, place_name, email, **data):
+def _propose_by_name(api_client, internship, place_name, email, name="New Mentor", **data):
     """Scenario 3: place and mentor given by name, as the student UI does."""
     return _propose(
         api_client,
         internship,
         place_name=place_name,
         place_address="Somewhere 1, 9000 Gent",
-        place_contact_name="New Mentor",
+        place_contact_name=name,
         place_contact_email=email,
         **data,
     )
@@ -117,7 +125,7 @@ class TestMentorNeverBecomesAdmin:
         """Naming an existing non-admin contact neither fails on the unique (place, user) pair nor promotes them."""
         contact = ContactFactory.create(place=place, is_admin=False, is_mentor=True)
 
-        response = _propose_new_mentor(api_client, internship, place, contact.user.email)
+        response = _propose_new_mentor(api_client, internship, place, contact.user.email, contact.user.get_full_name())
         assert response.status_code == status.CREATED
 
         contact.refresh_from_db()
@@ -128,7 +136,7 @@ class TestMentorNeverBecomesAdmin:
         """Naming an existing admin contact (found by place name and email) does not revoke their admin rights."""
         admin = ContactFactory.create(place=place, is_admin=True, is_mentor=True)
 
-        response = _propose_by_name(api_client, internship, place.name, admin.user.email)
+        response = _propose_by_name(api_client, internship, place.name, admin.user.email, admin.user.get_full_name())
         assert response.status_code == status.CREATED
 
         admin.refresh_from_db()
@@ -178,23 +186,49 @@ class TestMentorRules:
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "Invalid place or mentor selection"}
 
-    def test_student_cannot_mentor_themselves(self, api_client, internship, place):
-        """The student can't name themselves (mentors evaluate and approve timesheets)."""
-        student_user = internship.student.user
+    @pytest.mark.parametrize(
+        ("address", "own_name"),
+        [
+            ("{local}@{domain}", True),
+            ("{local}@{domain}", False),
+            ("{local}+stage@{domain}", False),
+            ("{LOCAL}++x@{domain}", False),
+        ],
+    )
+    def test_student_cannot_mentor_themselves(self, api_client, internship, place, address, own_name):
+        """The student can't name themselves (mentors evaluate and approve timesheets), not even under another name.
 
-        response = _propose_new_mentor(api_client, internship, place, student_user.email)
+        At their address, a `+tag` or an alias of it, the mentor's emails would reach the student under any name.
+        """
+        student_user = internship.student.user
+        local, domain = student_user.email.split("@")
+        email = address.format(local=local, LOCAL=local.upper(), domain=domain)
+        name = student_user.get_full_name() if own_name else "New Mentor"
+        contacts, users = place.contacts.count(), User.objects.count()
+
+        response = _propose_new_mentor(api_client, internship, place, email, name)
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "A student of this project cannot be a mentor."}
         assert not internship.mentors.exists()
-        assert not place.contacts.filter(user=student_user).exists()
+        assert (place.contacts.count(), User.objects.count()) == (contacts, users)
 
     def test_classmate_cannot_be_named_by_email(self, api_client, internship, classmate, place):
-        """A student of the same project can't be named by email."""
+        """A student of the same project can't be named by email, under any name."""
         response = _propose_new_mentor(api_client, internship, place, classmate.email)
         assert response.status_code == status.BAD_REQUEST
         assert "cannot be a mentor" in str(response.data["detail"])
         assert not internship.mentors.exists()
         assert not place.contacts.filter(user=classmate).exists()
+
+    def test_contact_sharing_a_classmates_mailbox_cannot_be_selected(self, api_client, internship, classmate, place):
+        """A contact who uses a classmate's mailbox can't be selected by id either: the classmate gets their emails."""
+        local, domain = classmate.email.split("@")
+        contact = ContactFactory.create(place=place, user=UserFactory(email=f"{local}++colleague@{domain}"))
+
+        response = _propose(api_client, internship, place_id=place.id, mentor_id=contact.id)
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "A student of this project cannot be a mentor."}
+        assert not internship.mentors.exists()
 
     def test_classmate_cannot_be_selected(self, api_client, internship, classmate, place):
         """A student of the same project can't be selected, even when they are a mentor contact of the place."""
@@ -215,12 +249,76 @@ class TestMentorRules:
         assert not internship.mentors.exists()
 
     def test_non_mentor_contact_cannot_be_named(self, api_client, internship, place):
-        """A contact without mentor rights can't be named by email either."""
+        """A contact without mentor rights can't be named by their name and email address either."""
         contact = ContactFactory.create(place=place, is_mentor=False)
 
-        response = _propose_new_mentor(api_client, internship, place, contact.user.email)
+        response = _propose_new_mentor(api_client, internship, place, contact.user.email, contact.user.get_full_name())
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "This contact cannot be a mentor for this place."}
+        assert not internship.mentors.exists()
+
+
+@pytest.mark.api
+class TestMentorAtAKnownAddress:
+    """A mentor named at an address that is in use is the user of that mailbox with the name, or someone new."""
+
+    @pytest.mark.parametrize("by_place_name", [False, True])
+    def test_other_person_gets_an_alias(
+        self, api_client, internship, place, by_place_name, django_capture_on_commit_callbacks
+    ):
+        """Someone else at a contact's address gets a user with an alias of it, not registered at UGent."""
+        contact = ContactFactory.create(place=place, is_mentor=True)
+        mailbox, domain = contact.user.email.split("@")
+
+        with (
+            patch("metis.models.users.register_emails_at_ugent") as mock_register,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            if by_place_name:
+                response = _propose_by_name(api_client, internship, place.name, contact.user.email, "Sofie Maes")
+            else:
+                response = _propose_new_mentor(api_client, internship, place, contact.user.email, "Sofie Maes")
+
+        assert response.status_code == status.CREATED
+        mentor = internship.mentors.get().user
+        assert mentor != contact.user
+        assert mentor.email == f"{mailbox}++sofie.maes@{domain}"
+        assert place.contacts.filter(user=mentor, is_admin=False).exists()
+        mock_register.assert_not_called()
+
+    def test_other_person_at_a_non_mentor_contacts_address_gets_an_alias(self, api_client, internship, place):
+        """Another name at the address of a contact without mentor rights is someone else, who gets an alias."""
+        contact = ContactFactory.create(place=place, is_mentor=False)
+
+        response = _propose_new_mentor(api_client, internship, place, contact.user.email, "Sofie Maes")
+
+        assert response.status_code == status.CREATED
+        assert internship.mentors.get().user.email == contact.user.email.replace("@", "++sofie.maes@")
+        assert not place.contacts.get(user=contact.user).is_mentor
+
+    def test_person_behind_a_shared_mailbox(self, api_client, internship, place):
+        """The user of an alias is found by the address of the mailbox and the name."""
+        UserFactory(first_name="Jan", last_name="Peeters", email="info@praktijk.example")
+        tom = UserFactory(first_name="Tom", last_name="Verhoeven", email="info++tom@praktijk.example")
+        users = User.objects.count()
+
+        response = _propose_new_mentor(api_client, internship, place, "INFO@praktijk.example", "Dr. Tom Verhoeven")
+
+        assert response.status_code == status.CREATED
+        assert internship.mentors.get().user == tom
+        assert User.objects.count() == users
+
+    def test_name_of_several_people_is_refused(self, api_client, internship, place):
+        """Nobody is guessed when several users of the mailbox have the name."""
+        UserFactory(first_name="Jan", last_name="Peeters", email="info++jan@praktijk.example")
+        UserFactory(first_name="Jan", last_name="Peeters", email="info++jan.sr@praktijk.example")
+
+        response = _propose_new_mentor(api_client, internship, place, "info@praktijk.example", "Jan Peeters")
+
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {
+            "detail": "Several people with this name use this email address: ask the education office."
+        }
         assert not internship.mentors.exists()
 
 
@@ -328,9 +426,9 @@ class TestRefusedProposalLeavesNothing:
 class TestInvalidInput:
     """Malformed input answers 400 in the ``{"detail": "..."}`` shape, never 500."""
 
-    @pytest.mark.parametrize("name", ["   ", 123, None])
+    @pytest.mark.parametrize("name", ["   ", 123, None, "Dr.", "J. P.", "---"])
     def test_invalid_mentor_name(self, api_client, internship, place, name):
-        """A blank or non-text mentor name is refused."""
+        """A blank or non-text mentor name, or one without a word longer than an initial, is refused."""
         response = _propose(
             api_client,
             internship,
@@ -363,10 +461,25 @@ class TestInvalidInput:
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "Invalid phone number"}
 
-    def test_non_text_email(self, api_client, internship, place):
-        """A mentor email that is not text is refused."""
-        response = _propose_new_mentor(api_client, internship, place, 12345)
+    def test_too_long_mentor_name(self, api_client, internship, place):
+        """A mentor name that doesn't fit in a user is refused."""
+        response = _propose_new_mentor(api_client, internship, place, "long@place.example", f"Jan {'P' * 147}")
         assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "The name of the mentor is too long."}
+        assert not User.objects.filter(email="long@place.example").exists()
+
+    @pytest.mark.parametrize("by_place_name", [False, True])
+    @pytest.mark.parametrize("email", [12345, ["a@place.example"], "", "not-an-email", "++tom@place.example", None])
+    def test_invalid_email(self, api_client, internship, place, by_place_name, email):
+        """A mentor email that is missing, not text, malformed or without a mailbox is refused the same way."""
+        if by_place_name:
+            response = _propose_by_name(api_client, internship, place.name, email)
+        else:
+            response = _propose_new_mentor(api_client, internship, place, email)
+
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "A valid email address is required for the mentor."}
+        assert not internship.mentors.exists()
 
     def test_form_payload_without_address_and_phone(self, api_client, internship):
         """The student form leaves the optional address and phone number empty."""
