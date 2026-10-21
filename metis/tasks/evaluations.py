@@ -31,7 +31,11 @@ def schedule_evaluation_emails() -> None:
             ):
                 continue
 
-            if internship.evaluations.filter(intermediate=evaluation_period.intermediate).exists():  # type: ignore
+            # A self-evaluation by the student does not close the period for the
+            # mentors: only a place evaluation does.
+            if internship.evaluations.filter(  # type: ignore
+                intermediate=evaluation_period.intermediate, is_self_evaluation=False
+            ).exists():
                 continue
 
             schedule_evaluation_reminder(internship, evaluation_period)
