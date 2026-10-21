@@ -5,8 +5,8 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from metis.models.emails import EmailPlan
-from tests._factories import EmailPlanFactory, ProjectFactory
+from metis.models.emails import EmailLog, EmailPlan
+from tests._factories import EmailPlanFactory, ProjectFactory, StudentFactory
 
 
 @pytest.fixture
@@ -27,6 +27,52 @@ def valid_email_plan_data():  # noqa: D103
         "is_draft": True,
         "is_direct": False,
     }
+
+
+@pytest.fixture
+def named_student_plan(t_project, t_office_member):
+    """A saved plan that names one student of the project as its only recipient.
+
+    The student is inactive, so a fallback to the default (all active students)
+    filters would render another name: the assertions can only hold when the
+    plan's own filters are used.
+    """
+    student = StudentFactory(
+        project=t_project,
+        is_active=False,
+        user__first_name="Stella",
+        user__last_name="Student",
+    )
+    return EmailPlanFactory(
+        project=t_project,
+        created_by=t_office_member,
+        subject="Hi {{ user.first_name }}",
+        content="Hello {{ user.first_name }}",
+        recipient_filters={"target_type": "students", "custom_recipient_ids": [student.user_id]},
+    )
+
+
+def _plan_url(action: str, plan) -> str:
+    """Build the URL of a detail action on a saved email plan.
+
+    :param action: The url path of the action.
+    :param plan: The email plan.
+    :returns: The reversed URL.
+    """
+    return reverse(
+        f"v1:project-email-plan-{action}",
+        args=[plan.project.education_id, plan.project_id, plan.id],
+    )
+
+
+def _test_email_log(plan, rendered_subject: str) -> EmailLog:
+    """Return the email log that a test-send of the plan queued.
+
+    :param plan: The email plan that was test-sent.
+    :param rendered_subject: The rendered subject of the queued test email.
+    :returns: The queued test email log.
+    """
+    return EmailLog.objects.filter(project=plan.project, subject=f"[TEST] {rendered_subject}").latest("id")
 
 
 @pytest.mark.api
@@ -248,6 +294,79 @@ class TestForOfficeMember(TestForAuthenticated):
         response = api_client.post(url, data=data, format="json")
         assert response.status_code == status.BAD_REQUEST
         assert "error" in response.data
+
+    @pytest.mark.parametrize(
+        "body",
+        [{}, {"recipient_filters": {}}],
+        ids=["no-filters-in-body", "empty-recipient-filters"],
+    )
+    def test_render_preview_without_filters_uses_plan_recipients(self, api_client, named_student_plan, body):
+        """Previewing a saved plan without filters uses the plan's own recipients."""
+        response = api_client.post(_plan_url("render-preview", named_student_plan), data=body, format="json")
+
+        assert response.status_code == status.OK
+        assert "Hello Stella" in response.data["rendered_body"]
+
+    def test_render_preview_with_invalid_filters_falls_back_to_plan_recipients(self, api_client, named_student_plan):
+        """Invalid filters in the body fall back to the plan's own recipients."""
+        response = api_client.post(
+            _plan_url("render-preview", named_student_plan),
+            data={"recipient_filters": {"target_type": "invalid_type"}},
+            format="json",
+        )
+
+        assert response.status_code == status.OK
+        assert "Hello Stella" in response.data["rendered_body"]
+
+    def test_render_preview_with_valid_filters_uses_body_recipients(self, api_client, t_project, named_student_plan):
+        """Valid filters in the body win over the filters stored on the plan."""
+        other_student = StudentFactory(
+            project=t_project,
+            is_active=False,
+            user__first_name="Ford",
+            user__last_name="Prefect",
+        )
+
+        response = api_client.post(
+            _plan_url("render-preview", named_student_plan),
+            data={
+                "recipient_filters": {
+                    "target_type": "students",
+                    "custom_recipient_ids": [other_student.user_id],
+                }
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.OK
+        assert "Hello Ford" in response.data["rendered_body"]
+
+    @pytest.mark.parametrize(
+        "body",
+        [{}, {"recipient_filters": {}}],
+        ids=["no-filters-in-body", "empty-recipient-filters"],
+    )
+    def test_send_test_without_filters_uses_plan_recipients(self, api_client, named_student_plan, body):
+        """Test-sending a saved plan without filters uses the plan's own recipients."""
+        response = api_client.post(_plan_url("send-test", named_student_plan), data=body, format="json")
+
+        assert response.status_code == status.OK
+        assert response.data["status"] == "sent"
+        log = _test_email_log(named_student_plan, "Hi Stella")
+        assert "Hello Stella" in log.body
+
+    def test_send_test_with_invalid_filters_falls_back_to_plan_recipients(self, api_client, named_student_plan):
+        """Invalid filters in the body fall back to the plan's own recipients."""
+        response = api_client.post(
+            _plan_url("send-test", named_student_plan),
+            data={"recipient_filters": {"target_type": "invalid_type"}},
+            format="json",
+        )
+
+        assert response.status_code == status.OK
+        assert response.data["status"] == "sent"
+        log = _test_email_log(named_student_plan, "Hi Stella")
+        assert "Hello Stella" in log.body
 
     def test_search_email_plans(self, api_client, t_project, t_office_member):  # noqa: D102
         """Test searching email plans by subject and content."""

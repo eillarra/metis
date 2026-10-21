@@ -400,9 +400,9 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
             try:
                 filters = EmailPlanFilters(**filters_data)
             except Exception:
-                filters = plan.filters
+                filters = plan.get_recipient_filters()
         else:
-            filters = plan.filters
+            filters = plan.get_recipient_filters()
 
         # Determine recipient
         from metis.services.email_recipients import EmailRecipientService
@@ -496,9 +496,9 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
             try:
                 filters = EmailPlanFilters(**filters_data)
             except Exception:
-                filters = plan.filters
+                filters = plan.get_recipient_filters()
         else:
-            filters = plan.filters
+            filters = plan.get_recipient_filters()
 
         from metis.services.email_recipients import EmailRecipientService
 
