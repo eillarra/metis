@@ -43,7 +43,7 @@ class EmailRecipientService:
     @staticmethod
     def get_recipients_with_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get recipients with their specific context (Student, Internship, Place)."""
-        if filters.custom_recipient_ids:
+        if filters.custom_recipient_ids is not None:
             return EmailRecipientService._get_custom_recipients_context(project, filters)
 
         if filters.target_type == "students":
@@ -56,6 +56,8 @@ class EmailRecipientService:
             return EmailRecipientService._get_contacts_with_availability_context(project, filters)
         elif filters.target_type == "contacts_with_internship":
             return EmailRecipientService._get_contacts_with_internship_context(project, filters)
+        elif filters.target_type == "supervisors":
+            return EmailRecipientService._get_supervisors_context(project, filters)
 
         return []
 
@@ -83,29 +85,56 @@ class EmailRecipientService:
 
         if target_type in ("contacts", "contacts_with_availability", "contacts_with_internship"):
             types = filters.contact_types or ["mentor", "admin"]
-
-            role = models.Q()
-            if "admin" in types:
-                role |= models.Q(contact_set__is_admin=True)
-            if "mentor" in types:
-                role |= models.Q(contact_set__is_mentor=True)
-            if not role:
+            if not types:
                 return None
 
-            qs_filters = {"contact_set__place__project_place_set__project": project}
-            if target_type == "contacts_with_availability":
-                if not filters.period_ids:
-                    # Without a period there is no availability to check, so the
-                    # group path has no recipients either.
-                    return None
-                qs_filters["contact_set__place__project_place_set__availability_set__period_id__in"] = (
-                    filters.period_ids
+            query = models.Q()
+            if "admin" in types:
+                # A contact row at a place of the project, same row as its role.
+                admin_q = models.Q(
+                    contact_set__is_admin=True,
+                    contact_set__place__project_place_set__project=project,
                 )
-                qs_filters["contact_set__place__project_place_set__availability_set__max__gt"] = 0
+                if target_type == "contacts_with_availability":
+                    if not filters.period_ids:
+                        # Without a period there is no availability to check, so
+                        # the group path has no recipients either.
+                        return None
+                    admin_q &= models.Q(
+                        contact_set__place__project_place_set__availability_set__period_id__in=filters.period_ids,
+                        contact_set__place__project_place_set__availability_set__max__gt=0,
+                    )
+                query |= admin_q
 
-            # One filter() call so the role and the project bind to the same contact row.
+            if "mentor" in types:
+                if target_type == "contacts_with_internship":
+                    # Mentors are tracked on internships, so this mirrors the group
+                    # path; a mentor need not carry a Contact row.
+                    mentor_q = models.Q(
+                        mentorships__internship__project=project,
+                        mentorships__internship__status=Internship.DEFINITIVE,
+                    )
+                    if filters.period_ids:
+                        mentor_q &= models.Q(mentorships__internship__period_id__in=filters.period_ids)
+                    query |= mentor_q
+                else:
+                    mentor_q = models.Q(
+                        contact_set__is_mentor=True,
+                        contact_set__place__project_place_set__project=project,
+                    )
+                    if target_type == "contacts_with_availability":
+                        if not filters.period_ids:
+                            return None
+                        mentor_q &= models.Q(
+                            contact_set__place__project_place_set__availability_set__period_id__in=filters.period_ids,
+                            contact_set__place__project_place_set__availability_set__max__gt=0,
+                        )
+                    query |= mentor_q
+
+            if not query:
+                return None
             # distinct: a contact at several places of the project is one recipient.
-            return User.objects.filter(role, **qs_filters).distinct()
+            return User.objects.filter(query).distinct()
 
         if target_type == "supervisors":
             return User.objects.filter(supervisor_set__project=project).distinct()
@@ -195,10 +224,15 @@ class EmailRecipientService:
         ):
             contacts.setdefault(contact.user_id, contact)
 
-        return [
-            RecipientContext(user=user, place=contacts[user.id].place if user.id in contacts else None)
-            for user in users
-        ]
+        contexts = []
+        for user in users:
+            contact = contacts.get(user.id)
+            if contact is None:
+                # Audience scope should match, but never send a contact with no
+                # surviving qualifying contact row and thus no place.
+                continue
+            contexts.append(RecipientContext(user=user, place=contact.place))
+        return contexts
 
     @staticmethod
     def _get_custom_student_internship_contexts(
@@ -207,8 +241,9 @@ class EmailRecipientService:
         """Get the context of the named students that have an internship.
 
         A named student is chosen on purpose, so the activity filter of the group
-        path does not apply: the internship in the selected periods is what
-        narrows the named students down.
+        path does not apply. The missing-self-evaluation filter does apply and
+        narrows the named recipients down, and the internship in the selected
+        periods narrows the named students down to those with one.
 
         :param project: The project the plan belongs to.
         :param filters: The validated EmailPlanFilters instance.
@@ -229,12 +264,26 @@ class EmailRecipientService:
 
         internship_per_user = EmailRecipientService._get_internship_per_user(queryset)
 
+        users_with_approved_self_evaluation: set[int] = set()
+        if filters.missing_self_evaluation is True:
+            users_with_approved_self_evaluation = set(
+                Evaluation.objects.filter(
+                    is_self_evaluation=True,
+                    is_approved=True,
+                    internship__student__user_id__in=[user.id for user in users],
+                ).values_list("internship__student__user_id", flat=True)
+            )
+
         contexts = []
         for user in users:
             internship = internship_per_user.get(user.id)
             if internship is None:
                 # This target type needs an internship to render, so a named
                 # student without one in the selected periods is no recipient.
+                continue
+            if user.id in users_with_approved_self_evaluation:
+                # The plan narrows on students still waiting for a self-evaluation,
+                # so one that already has an approved self-evaluation is no recipient.
                 continue
             contexts.append(RecipientContext(user=user, student=user, internship=internship))
         return contexts
@@ -259,7 +308,6 @@ class EmailRecipientService:
                 user_id__in=user_ids,
                 internship__project=project,
                 internship__status=Internship.DEFINITIVE,
-                internship__student__is_active=True,
             ).select_related("internship", "internship__student", "internship__project_place__place")
             if filters.period_ids:
                 mentorships = mentorships.filter(internship__period_id__in=filters.period_ids)
@@ -278,7 +326,6 @@ class EmailRecipientService:
             internships = Internship.objects.filter(
                 project=project,
                 status=Internship.DEFINITIVE,
-                student__is_active=True,
                 project_place__place_id__in=[contact.place_id for contact in admin_contacts],
             ).select_related("student", "project_place__place")
             if filters.period_ids:
@@ -295,8 +342,8 @@ class EmailRecipientService:
 
         contexts = []
         for user in users:
-            # A contact that is both a mentor and an admin is an admin, as in the
-            # group path, where the admin context wins the deduplication.
+            # A contact that is both a mentor and an admin is treated as an admin here;
+            # unlike the group path, this named-recipient path yields one email per user.
             admin_internship = admins.get(user.id)
             internship = admin_internship or mentors.get(user.id)
             if internship is None:
@@ -441,6 +488,13 @@ class EmailRecipientService:
             unique_map[key] = ctx
 
         return list(unique_map.values())
+
+    @staticmethod
+    def _get_supervisors_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
+        """Get context for project supervisors."""
+
+        users = EmailRecipientService._get_supervisors(project, filters)
+        return [RecipientContext(user=user) for user in users]
 
     @staticmethod
     def _get_students_in_block(project: Project, filters: EmailPlanFilters) -> list[User]:

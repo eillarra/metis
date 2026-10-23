@@ -695,3 +695,34 @@ class TestEmailRecipientService:
         assert context.user == admin_contact.user
         assert context.internship == internship
         assert context.place == place
+
+    def test_get_recipients_custom_empty_list_does_not_fall_back_to_group(self, project, student_in_block, block):
+        """An empty override names nobody; it does not become the whole filtered group."""
+        filters = EmailPlanFilters(target_type="students", block_ids=[block.id], custom_recipient_ids=[])
+
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_student_of_another_project_is_excluded(self, project):
+        """Even in the same education, a student of another project is excluded."""
+        other_project = ProjectFactory(education=project.education)
+        other_student = StudentFactory(project=other_project)
+        filters = EmailPlanFilters(
+            target_type="students",
+            custom_recipient_ids=[other_student.user.id],
+        )
+
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_supervisors_are_supported_as_a_group(self, project):
+        """A supervisors target does not yield zero recipients."""
+        supervisor = ProjectSupervisorFactory(project=project)
+        filters = EmailPlanFilters(target_type="supervisors")
+
+        assert supervisor.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_supervisor_is_supported(self, project):
+        """A named supervisor of the project is a recipient."""
+        supervisor = ProjectSupervisorFactory(project=project)
+        filters = EmailPlanFilters(target_type="supervisors", custom_recipient_ids=[supervisor.user.id])
+
+        assert supervisor.user in EmailRecipientService.get_recipients(project, filters)
