@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from metis.models.emails import EmailPlan, EmailPlanFilters
-from tests._factories import EmailPlanFactory, ProjectFactory
+from tests._factories import EmailPlanFactory, ProjectFactory, StudentFactory
 
 
 @pytest.fixture
@@ -148,13 +148,26 @@ class TestEmailPlanQueryMethods:
         assert isinstance(recipients, list)
         # Detailed recipient testing should be in service tests
 
-    def test_get_recipients_custom(self, email_plan, t_office_member):
-        """Test getting custom recipients."""
+    def test_get_recipients_custom(self, email_plan, t_project, t_office_member):
+        """Custom recipients are restricted to the project's audience.
+
+        A plan may only reach the people of its own project, so an education office
+        member is no recipient, not even in the same education.
+        """
         email_plan.recipient_filters = {"target_type": "students", "custom_recipient_ids": [t_office_member.id]}
         email_plan.save()
 
         recipients = email_plan.get_recipients()
-        assert t_office_member in recipients
+        assert t_office_member not in recipients
+
+    def test_get_recipients_custom_project_student(self, email_plan, t_project):
+        """A student of the project is a recipient when named explicitly."""
+        student = StudentFactory(project=t_project)
+        email_plan.recipient_filters = {"target_type": "students", "custom_recipient_ids": [student.user.id]}
+        email_plan.save()
+
+        recipients = email_plan.get_recipients()
+        assert student.user in recipients
 
 
 @pytest.mark.django_db

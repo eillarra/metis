@@ -4,8 +4,15 @@ import pytest
 from django.utils import timezone
 
 from metis.models.emails import EmailPlan
+from metis.models.stages.internships import Internship
 from metis.tasks.emails import schedule_planned_emails
-from tests._factories import EmailPlanFactory, ProjectFactory, StudentFactory, UserFactory
+from tests._factories import (
+    EmailPlanFactory,
+    InternshipFactory,
+    ProjectFactory,
+    StudentFactory,
+    UserFactory,
+)
 
 
 @pytest.mark.django_db
@@ -111,3 +118,34 @@ def test_schedule_planned_emails_ignores_processed_plans():
         schedule_planned_emails()
 
         assert mock_schedule_email.call_count == 0
+
+
+@pytest.mark.django_db
+def test_schedule_planned_emails_custom_recipient_with_internship_is_sent():
+    """A named student of the project gets an email with their internship in the context."""
+    project = ProjectFactory()
+    student = StudentFactory(project=project)
+    internship = InternshipFactory(student=student, project=project, status=Internship.DEFINITIVE)
+
+    plan = EmailPlanFactory(
+        project=project,
+        is_draft=False,
+        processed_at=None,
+        subject="Test Subject",
+        content="Hello {{ user.first_name }} from {{ internship.period.full_name }}",
+        recipient_filters={
+            "target_type": "students_with_internship",
+            "custom_recipient_ids": [student.user.id],
+        },
+    )
+    EmailPlan.objects.filter(id=plan.id).update(send_at=timezone.now() - timezone.timedelta(minutes=10))
+    plan.refresh_from_db()
+
+    with patch("metis.tasks.emails.schedule_email") as mock_schedule_email:
+        schedule_planned_emails()
+
+        assert mock_schedule_email.call_count == 1
+        call_args = mock_schedule_email.call_args[1]
+        assert call_args["to"] == [student.user.email]
+        assert f"Hello {student.user.first_name}" in call_args["text_content"]
+        assert internship.period.full_name in call_args["text_content"]

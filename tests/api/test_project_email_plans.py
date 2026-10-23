@@ -295,6 +295,45 @@ class TestForOfficeMember(TestForAuthenticated):
         assert response.status_code == status.BAD_REQUEST
         assert "error" in response.data
 
+    def test_preview_recipients_out_of_scope_id_does_not_count(self, api_client, t_project, t_office_member):
+        """An out-of-project named recipient is dropped, not sent to."""
+        other_project = ProjectFactory(education=t_project.education)
+        other_student = StudentFactory(project=other_project)
+        plan = EmailPlanFactory(
+            project=t_project,
+            created_by=t_office_member,
+            recipient_filters={
+                "target_type": "students",
+                "custom_recipient_ids": [other_student.user.id],
+            },
+        )
+        url = reverse("v1:project-email-plan-preview-recipients", args=[t_project.education_id, t_project.id, plan.id])
+        response = api_client.post(url)
+
+        assert response.status_code == status.OK
+        assert response.data["recipient_count"] == 0
+        assert response.data["recipients"] == []
+
+    def test_preview_filters_out_of_scope_id_does_not_count(self, api_client, t_project):
+        """An out-of-project named recipient is dropped at filter preview too."""
+        other_project = ProjectFactory(education=t_project.education)
+        other_student = StudentFactory(project=other_project)
+        url = reverse("v1:project-email-plan-preview-filters", args=[t_project.education_id, t_project.id])
+        response = api_client.post(
+            url,
+            data={
+                "recipient_filters": {
+                    "target_type": "students",
+                    "custom_recipient_ids": [other_student.user.id],
+                }
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.OK
+        assert response.data["recipient_count"] == 0
+        assert response.data["recipients"] == []
+
     @pytest.mark.parametrize(
         "body",
         [{}, {"recipient_filters": {}}],

@@ -19,6 +19,7 @@ from tests._factories import (
     ProjectFactory,
     ProjectPlaceAvailabilityFactory,
     ProjectPlaceFactory,
+    ProjectSupervisorFactory,
     StudentFactory,
 )
 from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
@@ -525,3 +526,203 @@ class TestEmailRecipientService:
         )
         recipients = EmailRecipientService.get_recipients(project, filters)
         assert set(recipients) == {admin_at_b.user}
+
+    def test_get_recipients_custom_recipient_outside_project_is_excluded(self, project, t_random_user):
+        """A named user outside the project is not a recipient."""
+        filters = EmailPlanFilters(target_type="students", custom_recipient_ids=[t_random_user.id])
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_recipient_office_member_is_excluded(self, t_project, t_office_member):
+        """An office member is not part of the project's audience, not even in the same education."""
+        filters = EmailPlanFilters(target_type="students", custom_recipient_ids=[t_office_member.id])
+        assert EmailRecipientService.get_recipients(t_project, filters) == []
+
+    def test_get_recipients_custom_recipient_project_student_is_included(self, project, student_in_block):
+        """A named student of the project is a recipient."""
+        filters = EmailPlanFilters(target_type="students", custom_recipient_ids=[student_in_block.user.id])
+        assert student_in_block.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_recipient_inactive_student_is_included(self, project):
+        """A named student is chosen on purpose, so an inactive one is a recipient too."""
+        student = StudentFactory(project=project, is_active=False)
+        filters = EmailPlanFilters(target_type="students", custom_recipient_ids=[student.user.id])
+        assert student.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_recipient_contact_at_two_places_is_one_recipient(self, project):
+        """A contact at two places of the project is one recipient with one context."""
+        place_a = PlaceFactory()
+        place_b = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place_a)
+        ProjectPlaceFactory(project=project, place=place_b)
+        contact = ContactFactory(place=place_a, is_admin=True, is_mentor=False)
+        ContactFactory(place=place_b, user=contact.user, is_admin=True, is_mentor=False)
+
+        filters = EmailPlanFilters(
+            target_type="contacts", contact_types=["admin"], custom_recipient_ids=[contact.user.id]
+        )
+        contexts = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert len(contexts) == 1
+        assert contexts[0].user == contact.user
+
+    def test_get_recipients_custom_recipient_contact_place_is_the_qualifying_one(self, project):
+        """The place of a named contact is the place of the contact row that qualifies it."""
+        place_admin = PlaceFactory()
+        place_plain = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place_admin)
+        ProjectPlaceFactory(project=project, place=place_plain)
+        contact = ContactFactory(place=place_admin, is_admin=True, is_mentor=False)
+        ContactFactory(place=place_plain, user=contact.user, is_admin=False, is_mentor=False)
+
+        filters = EmailPlanFilters(
+            target_type="contacts", contact_types=["admin"], custom_recipient_ids=[contact.user.id]
+        )
+        [context] = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert context.place == place_admin
+
+    def test_get_recipients_custom_recipient_project_contact_is_included(self, project):
+        """A named contact of a place in the project is a recipient."""
+        place = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place)
+        admin_contact = ContactFactory(place=place, is_admin=True, is_mentor=False)
+        filters = EmailPlanFilters(
+            target_type="contacts", contact_types=["admin"], custom_recipient_ids=[admin_contact.user.id]
+        )
+        assert admin_contact.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_recipient_contact_of_another_project_is_excluded(self, project):
+        """A named contact of a place outside the project is no recipient."""
+        place = PlaceFactory()
+        ProjectPlaceFactory(project=ProjectFactory(), place=place)
+        admin_contact = ContactFactory(place=place, is_admin=True, is_mentor=False)
+        filters = EmailPlanFilters(
+            target_type="contacts", contact_types=["admin"], custom_recipient_ids=[admin_contact.user.id]
+        )
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_recipient_must_match_the_target_type(self, project, student_in_block):
+        """A named student is no recipient of a plan that targets contacts."""
+        filters = EmailPlanFilters(
+            target_type="contacts", contact_types=["admin"], custom_recipient_ids=[student_in_block.user.id]
+        )
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_recipient_contacts_with_availability_without_period_is_excluded(self, project):
+        """Without a period there is no availability to check, so there are no recipients."""
+        place = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place)
+        admin_contact = ContactFactory(place=place, is_admin=True, is_mentor=False)
+        filters = EmailPlanFilters(
+            target_type="contacts_with_availability",
+            contact_types=["admin"],
+            custom_recipient_ids=[admin_contact.user.id],
+        )
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_recipient_project_supervisor_is_included(self, project):
+        """A named supervisor of the project is a recipient."""
+        supervisor = ProjectSupervisorFactory(project=project)
+        filters = EmailPlanFilters(target_type="supervisors", custom_recipient_ids=[supervisor.user.id])
+        assert supervisor.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_recipient_students_with_internship_gets_internship_context(
+        self, project, student_in_block, internship_period
+    ):
+        """A named student with an internship gets that internship as context."""
+        internship = InternshipFactory(
+            student=student_in_block, project=project, period=internship_period, status=Internship.DEFINITIVE
+        )
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            period_ids=[internship_period.id],
+            custom_recipient_ids=[student_in_block.user.id],
+        )
+        [context] = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert context.user == student_in_block.user
+        assert context.internship == internship
+
+    def test_get_recipients_custom_recipient_students_with_internship_without_internship_is_skipped(
+        self, project, student_in_block
+    ):
+        """A named student without an internship is no recipient for that target type."""
+        filters = EmailPlanFilters(
+            target_type="students_with_internship",
+            custom_recipient_ids=[student_in_block.user.id],
+        )
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_recipient_contacts_with_internship_gets_internship_context(
+        self, project, internship_period
+    ):
+        """A named mentor gets the internship as context."""
+        place = PlaceFactory()
+        ProjectPlaceFactory(project=project, place=place)
+        mentor_contact = ContactFactory(place=place, is_mentor=True, is_admin=False)
+        internship = InternshipFactory(project=project, period=internship_period, status=Internship.DEFINITIVE)
+        MentorFactory(internship=internship, user=mentor_contact.user)
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship",
+            period_ids=[internship_period.id],
+            contact_types=["mentor"],
+            custom_recipient_ids=[mentor_contact.user.id],
+        )
+        [context] = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert context.user == mentor_contact.user
+        assert context.internship == internship
+        assert context.student == internship.student
+
+    def test_get_recipients_custom_recipient_contacts_with_internship_admin_gets_place_context(
+        self, project, internship_period
+    ):
+        """A named place admin gets the internship and its place as context."""
+        place = PlaceFactory()
+        project_place = ProjectPlaceFactory(project=project, place=place)
+        admin_contact = ContactFactory(place=place, is_admin=True, is_mentor=False)
+        internship = InternshipFactory(
+            project=project,
+            period=internship_period,
+            project_place=project_place,
+            status=Internship.DEFINITIVE,
+        )
+
+        filters = EmailPlanFilters(
+            target_type="contacts_with_internship",
+            period_ids=[internship_period.id],
+            contact_types=["admin"],
+            custom_recipient_ids=[admin_contact.user.id],
+        )
+        [context] = EmailRecipientService.get_recipients_with_context(project, filters)
+        assert context.user == admin_contact.user
+        assert context.internship == internship
+        assert context.place == place
+
+    def test_get_recipients_custom_empty_list_does_not_fall_back_to_group(self, project, student_in_block, block):
+        """An empty override names nobody; it does not become the whole filtered group."""
+        filters = EmailPlanFilters(target_type="students", block_ids=[block.id], custom_recipient_ids=[])
+
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_custom_student_of_another_project_is_excluded(self, project):
+        """Even in the same education, a student of another project is excluded."""
+        other_project = ProjectFactory(education=project.education)
+        other_student = StudentFactory(project=other_project)
+        filters = EmailPlanFilters(
+            target_type="students",
+            custom_recipient_ids=[other_student.user.id],
+        )
+
+        assert EmailRecipientService.get_recipients(project, filters) == []
+
+    def test_get_recipients_supervisors_are_supported_as_a_group(self, project):
+        """A supervisors target does not yield zero recipients."""
+        supervisor = ProjectSupervisorFactory(project=project)
+        filters = EmailPlanFilters(target_type="supervisors")
+
+        assert supervisor.user in EmailRecipientService.get_recipients(project, filters)
+
+    def test_get_recipients_custom_supervisor_is_supported(self, project):
+        """A named supervisor of the project is a recipient."""
+        supervisor = ProjectSupervisorFactory(project=project)
+        filters = EmailPlanFilters(target_type="supervisors", custom_recipient_ids=[supervisor.user.id])
+
+        assert supervisor.user in EmailRecipientService.get_recipients(project, filters)
