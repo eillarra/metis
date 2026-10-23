@@ -1,9 +1,10 @@
 """Tests for the evaluation reminder job."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 
 from metis.models.emails import EmailLog
 from metis.models.stages.internships import Internship
@@ -88,8 +89,10 @@ def job_now(evaluation_period):
     the moment is derived from that end instead of being hardcoded. Days on a weekend
     or a holiday are skipped, since the job does not remind on those days.
     """
+    deadline = timezone.make_aware(datetime.combine(evaluation_period.official_deadline, time.min))
+
     for days in REMIND_BEFORE:
-        moment = (evaluation_period.end_at - timedelta(days=days)).replace(hour=8, minute=0)
+        moment = (deadline - timedelta(days=days)).replace(hour=8, minute=0)
         if not is_weekend(moment.date()) and not is_holiday(moment.date()):
             return moment
 

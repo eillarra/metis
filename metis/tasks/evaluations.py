@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from django.utils import timezone
 from huey import crontab
@@ -24,9 +24,13 @@ def schedule_evaluation_emails() -> None:
             if not (evaluation_period.start_at <= now <= evaluation_period.end_at):
                 continue
 
+            # The reminder anchors on the official deadline of the period, not on the
+            # end of the open window, so it can fire on the deadline day itself.
+            deadline = timezone.make_aware(datetime.combine(evaluation_period.official_deadline, time(23, 59)))
+
             if not remind_deadline(
                 now,
-                datetime.fromisoformat(evaluation_period.end_at.isoformat()),
+                deadline,
                 remind_before=remind_before,
             ):
                 continue
