@@ -102,3 +102,10 @@ ignore = ["SIM105", "D100", "D104", "D105", "D107", "D417", "D203", "D213"]
 
 [tool.ruff.lint.isort]
 lines-after-imports = 2
+
+# Security floors
+[tool.uv]
+constraint-dependencies = [
+  "brotli>=1.2.1",
+  "brotlicffi>=1.2.1.0",
+]
