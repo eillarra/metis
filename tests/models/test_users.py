@@ -8,6 +8,7 @@ from django.db import transaction
 
 from metis.models import User
 from metis.models.users import find_mailbox_users, find_user_by_email
+from metis.utils.emails import MAX_EMAIL_LENGTH
 from tests._factories import UserFactory
 
 
@@ -258,9 +259,9 @@ def test_create_from_name_emails_registration_failure_is_logged_not_raised(djang
     with (
         patch("metis.models.users.register_emails_at_ugent", side_effect=RuntimeError("graph down")) as mock_register,
         patch("django.test.testcases.logger") as mock_logger,
+        django_capture_on_commit_callbacks(execute=True),
     ):
-        with django_capture_on_commit_callbacks(execute=True):
-            user = User.create_from_name_emails("Graph Down", ["graph.down@example.com"])
+        user = User.create_from_name_emails("Graph Down", ["graph.down@example.com"])
 
     mock_register.assert_called_once_with(["graph.down@example.com"])
     mock_logger.exception.assert_called_once()
@@ -418,6 +419,30 @@ def test_find_or_create_from_name_email_numbers_an_alias_in_use():
         User.find_or_create_from_name_email("Sofie Maes", "info@praktijk.example").email
         == "info++sofie.maes2@praktijk.example"
     )
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_fits_the_alias_in_the_address_field():
+    """A long mailbox leaves little room for the name in the alias, so the alias still fits the address field."""
+    domain = f"{'b' * 60}.{'b' * 60}.{'b' * 60}.example"
+    mailbox = "a" * 60
+    UserFactory(first_name="Jan", last_name="Peeters", email=f"{mailbox}@{domain}")
+
+    user = User.find_or_create_from_name_email("Sofie Maes", f"{mailbox}@{domain}")
+
+    assert user.email == f"{mailbox}++s@{domain}"
+    assert len(user.email) == MAX_EMAIL_LENGTH
+
+
+@pytest.mark.django_db
+def test_find_or_create_from_name_email_without_room_for_an_alias():
+    """An address that leaves no room for an alias is refused instead of failing on the address field."""
+    domain = f"{'b' * 62}.{'b' * 62}.{'b' * 62}.com"
+    mailbox = "a" * 61
+    UserFactory(first_name="Jan", last_name="Peeters", email=f"{mailbox}@{domain}")
+
+    with pytest.raises(ValueError, match="too long to make an alias"):
+        User.find_or_create_from_name_email("Sofie Maes", f"{mailbox}@{domain}")
 
 
 @pytest.mark.django_db

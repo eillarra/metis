@@ -10,7 +10,7 @@ from django.utils.crypto import get_random_string
 from django.utils.functional import cached_property
 
 from metis.services.graph import register_emails_at_ugent
-from metis.utils.emails import split_mailbox, validate_email_address
+from metis.utils.emails import MAX_EMAIL_LENGTH, split_mailbox, validate_email_address
 from metis.utils.names import name_slug, name_words, names_match
 
 from .rel import AddressesMixin, LinksMixin, PhoneNumbersMixin
@@ -156,7 +156,8 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         :param name: The full name of the person.
         :param email: Their email address.
         :returns: The user.
-        :raises ValueError: If the email address is invalid, or if several users of the mailbox have the name.
+        :raises ValueError: If the email address is invalid, if several users of the mailbox have the name, or if no
+            alias of the mailbox fits in the address field.
         """
         email = validate_email_address(email)
         mailbox, domain = split_mailbox(email)
@@ -182,12 +183,22 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         if matches:
             return matches[0]
 
-        part = name_slug(name)[:40].strip(".") or "contact"
+        # The alias has to fit in the address field, next to the mailbox and its domain.
+        room = MAX_EMAIL_LENGTH - len(f"{mailbox}++@{domain}")
+
+        if room < 1:
+            raise ValueError("The email address is too long to make an alias for: ask the education office.")
+
+        part = (name_slug(name)[: min(40, room)].strip(".") or "contact")[:room]
         alias, number = f"{mailbox}++{part}@{domain}", 1
 
         while alias in addresses:
             number += 1
-            alias = f"{mailbox}++{part}{number}@{domain}"
+
+            if room <= len(str(number)):
+                raise ValueError("The email address is too long to make an alias for: ask the education office.")
+
+            alias = f"{mailbox}++{part[: room - len(str(number))]}{number}@{domain}"
 
         return cls.create_from_name_emails(name, [alias], register_at_ugent=False)
 
