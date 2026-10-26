@@ -107,12 +107,19 @@ const obj = ref({
 const submitting = ref(false);
 
 function placeMapper(data: ApiObject[]) {
-  return data.map((obj) => ({
-    id: obj.id,
-    name: (obj as Place).name,
-    caption: `${(obj as Place).Type?.name}`,
-    disable: placeIdsUsed.value.has(obj.id) || Boolean((obj as Place).is_umbrella),
-  }));
+  return data.map((obj) => {
+    const place = obj as Place;
+    const type = education.value?.place_types.find((candidate) => candidate.id === place.type);
+
+    return {
+      id: place.id,
+      name: place.name,
+      // The API returns the place type id; the type name comes from the education. A place
+      // without a type falls back to its code instead of printing "undefined".
+      caption: type?.name || place.code,
+      disable: placeIdsUsed.value.has(place.id) || Boolean(place.is_umbrella),
+    };
+  });
 }
 
 async function addProjectPlace() {

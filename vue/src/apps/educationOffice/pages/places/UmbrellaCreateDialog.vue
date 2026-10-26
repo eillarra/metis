@@ -15,7 +15,7 @@
           </div>
           <div v-else class="q-mt-md">{{ $t('form.place.create.no_umbrellas') }}</div>
           <q-stepper-navigation>
-            <q-btn unelevated @click="step = 2" color="ugent" :label="$t('form.continue')" />
+            <q-btn unelevated @click="step = 2" color="blue-1" text-color="ugent" :label="$t('form.continue')" />
           </q-stepper-navigation>
         </q-step>
         <q-step :name="2" :title="$t('form.place.create.new_umbrella')" :icon="iconAdd">
