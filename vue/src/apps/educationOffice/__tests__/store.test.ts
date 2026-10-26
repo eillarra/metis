@@ -69,7 +69,7 @@ describe('educationOffice store', () => {
     await flushPromises();
   });
 
-  it('turns umbrella places that are in use by the project into pseudo project-place rows', async () => {
+  it('turns umbrella places that are no project places into pseudo project-place rows', async () => {
     const educationPlaces = [
       {
         id: 10,
@@ -111,6 +111,28 @@ describe('educationOffice store', () => {
         is_umbrella: false,
         parent: 10,
         parent_name: 'Umbrella A',
+        type: 5,
+        tags: [],
+        contacts: [],
+      },
+      {
+        id: 14,
+        name: 'Umbrella E',
+        code: 'UMB-E',
+        is_umbrella: true,
+        parent: null,
+        type: 5,
+        tags: [],
+        contacts: [],
+        children: [{ id: 15, name: 'Place F', code: 'F' }],
+      },
+      {
+        id: 15,
+        name: 'Place F',
+        code: 'F',
+        is_umbrella: false,
+        parent: 14,
+        parent_name: 'Umbrella E',
         type: 5,
         tags: [],
         contacts: [],
@@ -187,10 +209,11 @@ describe('educationOffice store', () => {
     await store.fetchProjectPlaces();
     await flushPromises();
 
-    expect(store.umbrellaPlaces.map((place: Place) => place.id)).toEqual([10, 11, 13]);
-    // Umbrella D is offered to the project directly and Umbrella B has no member
-    // place in the project, so only Umbrella A becomes a pseudo row.
-    expect(store.umbrellaProjectPlaceRows).toHaveLength(1);
+    expect(store.umbrellaPlaces.map((place: Place) => place.id)).toEqual([10, 11, 13, 14]);
+    // Umbrella D is offered to the project directly, so it keeps its project-place row.
+    // Umbrella A (member offered), B (no members) and E (member not offered here) are
+    // pseudo rows, so a new, emptied or not-offered umbrella stays reachable.
+    expect(store.umbrellaProjectPlaceRows.map((row) => row.place.id)).toEqual([10, 11, 14]);
     expect(store.placesReady).toBe(true);
 
     const row = store.umbrellaProjectPlaceRows[0] as unknown as Record<string, unknown>;

@@ -130,24 +130,20 @@ export const useStore = defineStore('educationOffice', () => {
 
   const umbrellaPlaces = computed<Place[]>(() => (educationPlaces.value || []).filter((place) => place.is_umbrella));
 
-  // The places page renders its table only once both place lists have arrived and are merged.
+  // The places page shows its table only once both place lists have arrived, so the
+  // project places and the umbrella rows appear together instead of in two steps.
   const placesReady = computed<boolean>(() => educationPlacesLoaded.value && projectPlacesLoaded.value);
 
-  // Umbrella places that are offered to no project of the education, presented as pseudo
+  // Umbrella places that are not offered to the selected project, presented as pseudo
   // project-place rows so the project-places table can show them next to the regular places.
-  // Only umbrellas with a member place offered to the selected project are shown.
+  // Every umbrella is shown, also one whose member places are no project places of the
+  // selected project: a new umbrella, or one whose last member was removed, has no project
+  // place to appear from and must stay reachable to manage its members.
   const umbrellaProjectPlaceRows = computed<ProjectPlace[]>(() => {
     const offeredPlaceIds = new Set(projectPlaces.value.map((obj: ProjectPlace) => obj.place.id));
-    const offeredMemberPlaceIds = new Set(
-      projectPlaces.value.filter((obj: ProjectPlace) => obj.place.parent).map((obj: ProjectPlace) => obj.place.id),
-    );
 
     return umbrellaPlaces.value
-      .filter(
-        (place) =>
-          !offeredPlaceIds.has(place.id) &&
-          (place.children || []).some((child: PlaceChild) => offeredMemberPlaceIds.has(child.id)),
-      )
+      .filter((place) => !offeredPlaceIds.has(place.id))
       .map(
         (place) =>
           ({
@@ -579,6 +575,8 @@ export const useStore = defineStore('educationOffice', () => {
         const selectedProjectStorageKey = `metis.${education.value?.code}.selectedProjectId`;
         storage.set(selectedProjectStorageKey, val);
       }
+      // Hide the table until the new project's places and the umbrella rows are merged again.
+      projectPlacesLoaded.value = false;
       init();
     }
   });

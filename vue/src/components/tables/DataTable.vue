@@ -132,7 +132,7 @@ $in-table-dense-field-height: 28px;
       :rows="queriedRows"
       :columns="extendedColumns"
       :visible-columns="activeColumns.concat(['edit', 'remove'])"
-      :row-key="(row) => row._self.id"
+      :row-key="(row) => row._self.id ?? `place-${row._self.place?.id}`"
       :loading="loading && queriedRows.length === 0"
       :hide-pagination="hidePagination"
       :pagination="initialPagination"

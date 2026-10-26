@@ -9,7 +9,7 @@
     :bulk-component="UmbrellaCreateDialog"
     :bulk-icon="iconUmbrella"
     :bulk-tooltip="$t('form.place.create.umbrella')"
-    :loading="isLoading"
+    :loading="isLoading || loading"
     sort-by="name"
     open-dialog
   />
@@ -35,6 +35,7 @@ const { placeFileTypes } = usePlaceFileTypes(project);
 
 const props = defineProps<{
   projectPlaces: ProjectPlace[];
+  loading?: boolean;
 }>();
 
 const queryColumns = ['name', 'code'];
