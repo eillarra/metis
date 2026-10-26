@@ -55,10 +55,45 @@ class PlaceSerializer(
     rel_contacts = NestedHyperlinkField("v1:education-place-contact-list", nested_lookup=education_lookup_fields_pk)
     education = serializers.PrimaryKeyRelatedField(read_only=True)
     contacts = ContactSerializer(many=True, read_only=True)
+    children = serializers.SerializerMethodField()
+    parent_name = serializers.SerializerMethodField()
 
     class Meta:  # noqa: D106
         model = Place
         exclude = ("created_at", "created_by")
+
+    def get_parent_name(self, obj):
+        """Return the name of the umbrella place of the place.
+
+        :param obj: The place to get the name of the umbrella place of.
+        :returns: The name of the umbrella place, or None when the place has none.
+        """
+        return obj.parent.name if obj.parent_id else None
+
+    def get_children(self, obj):
+        """Return the member places of an umbrella place.
+
+        The member places are only listed when the caller asks for them (see the
+        ``with_children`` context flag). The caller decides who may see them: the
+        education office for all its places, the place-office area for the admins
+        of the place.
+
+        :param obj: The place to get the member places of.
+        :returns: The member places, empty when they were not asked for.
+        """
+        if not self.context.get("with_children"):
+            return []
+
+        return [
+            {
+                "id": child.id,
+                "name": child.name,
+                "code": child.code,
+                "location": child.location_id,
+                "location_name": child.location.name if child.location_id else None,
+            }
+            for child in obj.children.all()
+        ]
 
 
 class PlaceLocationSerializer(BaseTranslatedModelSerializer):

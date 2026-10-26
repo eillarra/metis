@@ -3,18 +3,21 @@ from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Prefetch
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 
-from metis.models import Contact, InfoSheet, Place, Project, User, find_user_by_email
+from metis.models import Contact, InfoSheet, Place, find_user_by_email
+from metis.services.contacts import invite_contact, schedule_contact_welcome_email
 from metis.services.graph import GraphAPI, register_emails_at_ugent
-from metis.services.mailer.contacts import schedule_welcome_email
+from metis.services.places import set_member_places
 
 from ..permissions import IsEducationOfficeMember, IsPlaceAdmin
 from ..serializers import ContactSerializer, PlaceSerializer
-from .base import BaseModelViewSet, get_validated_email
+from .base import BaseModelViewSet, get_validated_email, get_validated_id, invalid_request
 from .educations import EducationNestedModelViewSet
 
 
@@ -22,24 +25,17 @@ if TYPE_CHECKING:
     from metis.models.educations import Education
 
 
-def schedule_contact_welcome_email(contact: Contact, project_id: int | None) -> None:
-    """Schedule an invitation email for a contact, adding the project info to the email logs (if set)."""
-    project = None
-
-    if project_id:
-        try:
-            project = Project.objects.get(id=project_id, education=contact.place.education)
-        except Project.DoesNotExist:
-            project = None
-
-    schedule_welcome_email(contact, project=project)
-
-
 class PlaceViewSet(EducationNestedModelViewSet):
     """API endpoint for managing places."""
 
-    queryset = Place.objects.select_related("updated_by").prefetch_related(
-        "education", "contacts__user", "contacts__updated_by", "addresses", "phone_numbers"
+    queryset = Place.objects.select_related("updated_by", "parent").prefetch_related(
+        "education",
+        "contacts__user",
+        "contacts__updated_by",
+        "addresses",
+        "phone_numbers",
+        "info_sheets",
+        Prefetch("children", queryset=Place.objects.select_related("location")),
     )
     pagination_class = None
     permission_classes = [IsEducationOfficeMember]
@@ -48,28 +44,75 @@ class PlaceViewSet(EducationNestedModelViewSet):
     filter_backends = (SearchFilter,)
     search_fields = ("name", "code")
 
+    def get_serializer_context(self):
+        """Ask the serializer for the member places, for the education office."""
+        context = super().get_serializer_context()
+        context["with_children"] = True
+        return context
+
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite contacts to place."""
-        emails = [get_validated_email(email) for email in request.data.get("emails", [])]
-        data = request.data.get("data", {})
+        raw_flags = request.data.get("data") or {}
+        if not isinstance(raw_flags, dict):
+            raise invalid_request("The contact flags must be given as an object.")
+        flags = {key: raw_flags[key] for key in ("is_admin", "is_mentor") if key in raw_flags}
+        if any(not isinstance(value, bool) for value in flags.values()):
+            raise invalid_request("The contact flags must be booleans.")
 
-        if not emails:
-            raise ValidationError({"emails": ["Must provide emails"]})
-
-        user = User.create_from_name_emails(name=request.data.get("name"), emails=emails)
-        # Re-inviting an existing contact must not blow up on the unique (place, user) constraint.
-        contact, _ = Contact.objects.get_or_create(
-            place=self.get_object(),
-            user=user,
-            defaults={"created_by": self.request.user, **data},
+        contact = invite_contact(
+            self.get_object(),
+            name=request.data.get("name"),
+            emails=request.data.get("emails") or [],
+            by=request.user,
+            project_id=request.data.get("project_id", None),
+            flags=flags,
         )
-        self.get_object().contacts.add(contact)
-
-        if contact.education.configuration["send_welcome_email"]:
-            schedule_contact_welcome_email(contact, request.data.get("project_id", None))
 
         return Response(ContactSerializer(contact, context={"request": request}).data, status=status.CREATED)
+
+    @action(detail=True, methods=["post"])
+    def members(self, request, *args, **kwargs):
+        """Link and unlink the member places of an umbrella place in one transaction.
+
+        :param request: The request with the place ids to ``add`` and to ``remove``.
+        :returns: The umbrella place with its updated member places.
+        """
+        umbrella = self.get_object()
+
+        set_member_places(
+            umbrella,
+            self._get_place_ids(request.data.get("add")),
+            self._get_place_ids(request.data.get("remove")),
+            by=request.user,
+        )
+
+        # Reload so the response lists the member places as they are now, not as they
+        # were prefetched before the transaction.
+        umbrella = self.get_queryset().get(pk=umbrella.pk)
+        return Response(self.get_serializer(umbrella).data)
+
+    def _get_place_ids(self, value: object) -> list[int]:
+        """Read a list of place ids from the request payload.
+
+        :param value: The raw ``add`` or ``remove`` value.
+        :returns: The unique place ids, in the order given.
+        :raises ValidationError: If the value is not a list of valid ids.
+        """
+        if value in (None, ""):
+            return []
+        if not isinstance(value, list):
+            raise invalid_request("The place ids must be given as a list.")
+
+        place_ids = []
+
+        for item in value:
+            place_id = get_validated_id(item)
+            if place_id is None:
+                raise invalid_request("Invalid place id.")
+            place_ids.append(place_id)
+
+        return list(dict.fromkeys(place_ids))
 
     @action(detail=True, methods=["post"], permission_classes=[IsEducationOfficeMember | IsPlaceAdmin])
     def info_sheet(self, request, *args, **kwargs):
@@ -94,6 +137,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
                 "updated_by": request.user,
             },
         )
+
         return Response(PlaceSerializer(place, context={"request": request}).data, status=status.OK)
 
 
@@ -137,6 +181,9 @@ class PlaceNestedModelViewSet(BaseModelViewSet):
                 Model(place=self.get_place(), **instance_data).clean()
             else:
                 Model(place=self.get_place(), **serializer.validated_data).clean()
+        except DjangoValidationError as exc:
+            # Keep the API's ``{"detail": "..."}`` error shape for rule violations.
+            raise invalid_request(" ".join(exc.messages)) from exc
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
 

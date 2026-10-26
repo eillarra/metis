@@ -6,8 +6,8 @@
           {{ $t('form.contact.create.search') }}
           <div class="q-gutter-sm q-mt-sm">
             <div class="row q-col-gutter-lg q-pt-sm">
-              <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
-              <q-checkbox v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
+              <q-checkbox v-if="!adminOnly" v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
+              <q-checkbox v-if="!adminOnly" v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
             </div>
             <readonly-field v-if="parent" :label="$t('place')" :value="parent.name" />
             <api-autocomplete
@@ -52,8 +52,8 @@
           <div v-else>{{ $t('form.contact.create.create_no_welcome') }}</div>
           <div class="q-gutter-sm q-mt-sm">
             <div class="row q-col-gutter-lg q-pt-sm">
-              <q-checkbox v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
-              <q-checkbox v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
+              <q-checkbox v-if="!adminOnly" v-model="formData.is_mentor" :label="t('mentor')" class="col-6 col-md-3" />
+              <q-checkbox v-if="!adminOnly" v-model="formData.is_admin" :label="t('admin')" class="col-6 col-md-3" />
             </div>
             <readonly-field v-if="parent" :label="$t('place')" :value="parent.name" />
             <api-autocomplete
@@ -108,6 +108,7 @@ const emit = defineEmits(['create:obj']);
 
 const props = defineProps<{
   parent?: Place;
+  adminOnly?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -124,6 +125,15 @@ const formData = ref({
   is_admin: false,
 });
 
+// An umbrella place only carries admins: its contact forms ask for no flags and
+// always offer the colleague an admin account without the mentor right.
+const adminOnly = computed<boolean>(() => !!props.adminOnly || !!props.parent?.is_umbrella);
+const contactFlags = computed<ContactFlags>(() =>
+  adminOnly.value
+    ? { is_admin: true, is_mentor: false }
+    : { is_admin: formData.value.is_admin, is_mentor: formData.value.is_mentor },
+);
+
 const selectedPlace = computed<Place | null>(() => {
   if (props.parent) return props.parent;
   if (!formData.value.place) return null;
@@ -136,7 +146,7 @@ function placeMapper(data: ApiObject[]) {
     return {
       id: place.id,
       name: place.name,
-      caption: `${place.Type?.name}`,
+      caption: place.Type?.name || '-',
     };
   });
 }
@@ -156,8 +166,8 @@ function addContact() {
   const data = {
     place_id: selectedPlace.value.id,
     user_id: formData.value.user.id,
-    is_mentor: formData.value.is_mentor,
-    is_admin: formData.value.is_admin,
+    is_mentor: contactFlags.value.is_mentor,
+    is_admin: contactFlags.value.is_admin,
   };
 
   api.post(selectedPlace.value.rel_contacts, data).then((res) => {
@@ -189,8 +199,8 @@ function createContact() {
         emails: [formData.value.email],
         project_id: project.value?.id || null,
         data: {
-          is_mentor: formData.value.is_mentor,
-          is_admin: formData.value.is_admin,
+          is_mentor: contactFlags.value.is_mentor,
+          is_admin: contactFlags.value.is_admin,
         },
       };
 

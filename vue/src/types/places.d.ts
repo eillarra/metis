@@ -28,6 +28,14 @@ interface PlaceLocation extends ApiObject {
   name: string;
 }
 
+interface PlaceChild {
+  id: number;
+  name: string;
+  code: string;
+  location?: number | null;
+  location_name?: string | null;
+}
+
 interface Place extends ApiObject {
   self: ApiEndpoint;
   rel_addresses: ApiEndpoint;
@@ -36,7 +44,10 @@ interface Place extends ApiObject {
   rel_phone_numbers: ApiEndpoint;
   rel_remarks: ApiEndpoint;
   rel_texts: ApiEndpoint;
-  parent: null | ApiEndpoint;
+  parent: number | null;
+  parent_name?: string | null;
+  is_umbrella: boolean;
+  children: PlaceChild[];
   education: number;
   location: number;
   type: number;
@@ -116,4 +127,14 @@ interface Contact extends ApiObject {
 interface ContactPlace {
   id: number;
   name: string;
+}
+
+interface ContactFlags {
+  is_admin?: boolean;
+  is_mentor?: boolean;
+}
+
+interface UmbrellaMemberChanges {
+  add: number[];
+  remove: number[];
 }

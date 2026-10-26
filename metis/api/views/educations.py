@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.utils import IntegrityError
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -11,7 +12,7 @@ from metis.models import Education, Student
 
 from ..permissions import IsManager
 from ..serializers import EducationSerializer, ProgramSerializer, StudentSerializer
-from .base import BaseModelViewSet
+from .base import BaseModelViewSet, invalid_request
 
 
 class EducationViewSet(RetrieveModelMixin, GenericViewSet):
@@ -110,6 +111,9 @@ class EducationNestedModelViewSet(BaseModelViewSet):
 
             instance.clean()
             instance.validate_unique()
+        except DjangoValidationError as exc:
+            # Keep the API's ``{"detail": "..."}`` error shape for rule violations.
+            raise invalid_request(" ".join(exc.messages)) from exc
         except Exception as exc:
             raise ValidationError(str(exc)) from exc
 

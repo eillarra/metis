@@ -115,11 +115,11 @@ $in-table-dense-field-height: 28px;
           v-if="bulkComponent"
           unelevated
           color="blue-1"
-          :icon="iconGroupAdd"
+          :icon="props.bulkIcon || iconGroupAdd"
           class="text-ugent"
           @click="bulkDialogVisible = true"
         >
-          <q-tooltip :delay="250">{{ $t('form.student.bulk.bulk_import') }}</q-tooltip>
+          <q-tooltip :delay="250">{{ bulkTooltip || $t('form.student.bulk.bulk_import') }}</q-tooltip>
         </q-btn>
       </div>
       <slot name="selected-action" v-if="selected"></slot>
@@ -132,7 +132,7 @@ $in-table-dense-field-height: 28px;
       :rows="queriedRows"
       :columns="extendedColumns"
       :visible-columns="activeColumns.concat(['edit', 'remove'])"
-      :row-key="(row) => row._self.id"
+      :row-key="(row) => row._self.id ?? `place-${row._self.place?.id}`"
       :loading="loading && queriedRows.length === 0"
       :hide-pagination="hidePagination"
       :pagination="initialPagination"
@@ -183,8 +183,10 @@ $in-table-dense-field-height: 28px;
           :class="(props.row._class || '') + (isRowClickable ? ' cursor-pointer' : '')"
         >
           <span v-if="props.col.name.startsWith('is_') || props.col.name.startsWith('has_')">
-            <q-icon v-if="props.value" :name="iconTableBoolTrue" color="green" :size="iconSize" />
-            <q-icon v-else :name="iconTableBoolFalse" color="grey" :size="iconSize" />
+            <slot :name="`body-cell-${props.col.name}`" :row="props.row" :value="props.value">
+              <q-icon v-if="props.value" :name="iconTableBoolTrue" color="green" :size="iconSize" />
+              <q-icon v-else :name="iconTableBoolFalse" color="grey" :size="iconSize" />
+            </slot>
           </span>
           <span v-else-if="props.col.name.endsWith('_badge')" class="q-gutter-x-xs">
             <q-badge v-if="props.value" outline :label="props.value" color="dark" />
@@ -209,7 +211,13 @@ $in-table-dense-field-height: 28px;
             />
           </span>
           <span v-else-if="props.col.name == 'files'">
+            <q-icon v-if="props.row._files_icon" :name="props.row._files_icon" color="black" :size="iconSize">
+              <q-tooltip v-if="props.row._files_icon_tooltip" :delay="250">{{
+                props.row._files_icon_tooltip
+              }}</q-tooltip>
+            </q-icon>
             <files-dialog
+              v-else
               :api-endpoint="props.row._files_endpoint"
               :title="props.row._files_title || undefined"
               :type-options="props.row._files_type_options || undefined"
@@ -300,15 +308,23 @@ $in-table-dense-field-height: 28px;
     </q-table>
     <q-dialog v-if="formComponent" v-model="dialogVisible" :position="openDialog ? 'bottom' : 'standard'">
       <component
-        :is="formComponent"
+        :is="selectedFormComponent || formComponent"
+        v-bind="formProps"
         :obj="selectedObj"
         @delete:obj="() => (selectedObj = null)"
         @saved="handleSaved"
         @resent="handleResent"
+        @edit:row="selectObj"
       />
     </q-dialog>
     <q-dialog v-if="createFormComponent" v-model="createDialogVisible" position="standard">
-      <component :is="createFormComponent" @create:obj="handleCreateObj" @saved="handleSaved" :parent="createParent" />
+      <component
+        :is="createFormComponent"
+        v-bind="createFormProps"
+        @create:obj="handleCreateObj"
+        @saved="handleSaved"
+        :parent="createParent"
+      />
     </q-dialog>
     <q-dialog v-if="bulkComponent" v-model="bulkDialogVisible" position="standard">
       <component :is="bulkComponent" @create:obj="handleBulkCreateObj" :parent="createParent" />
@@ -367,7 +383,11 @@ const props = defineProps<{
   hiddenColumns?: string[];
   formComponent?: ComponentOptions | undefined;
   createFormComponent?: ComponentOptions | undefined;
+  formProps?: Record<string, unknown>;
+  createFormProps?: Record<string, unknown>;
   bulkComponent?: ComponentOptions | undefined;
+  bulkIcon?: string | undefined;
+  bulkTooltip?: string | undefined;
   createParent?: object;
   sortBy?: string;
   loading?: boolean;
@@ -479,6 +499,8 @@ const activeColumns = computed<string[]>(() => {
 const createDialogVisible = ref<boolean>(false);
 const bulkDialogVisible = ref<boolean>(false);
 const selectedObj = ref<object | null>(null);
+// Rows may override the dialog's form component (e.g. umbrella rows open their own dialog).
+const selectedFormComponent = ref<ComponentOptions | undefined>(undefined);
 const dialogVisible = computed<boolean>({
   get() {
     return !!selectedObj.value;
@@ -529,8 +551,9 @@ function handleResent(...args: any[]) {
   selectedObj.value = null;
 }
 
-function selectObj(row: { _self: object }) {
+function selectObj(row: { _self: object; _form_component?: ComponentOptions }) {
   selectedObj.value = cloneDeep(row._self);
+  selectedFormComponent.value = row._form_component || props.formComponent;
 }
 
 function onRowClick(_evt: Event, row: { _self: object }) {

@@ -129,6 +129,20 @@ class TestForOfficeMember(TestForAuthenticated):
         t_project.refresh_from_db()
         assert t_project.places.count() == initial_count
 
+    def test_create_place_cannot_offer_an_umbrella_place(self, api_client, t_education, t_project):  # noqa: D102
+        """An umbrella place cannot be offered to a project."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        url = reverse("v1:project-place-list", args=[t_education.id, t_project.id])
+        data = {
+            "place_id": umbrella.id,
+            "disciplines": list(t_education.disciplines.values_list("id", flat=True)),
+        }
+
+        response = api_client.post(url, data)
+
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data["detail"] == "Umbrella places cannot be offered to a project."
+
 
 class TestForProjectSupervisor(TestForAuthenticated):
     """Tests for a project supervisor."""

@@ -6,7 +6,10 @@
     :hidden-columns="hiddenColumns"
     :form-component="PlaceDialog"
     :create-form-component="ProjectPlaceCreateForm"
-    :loading="isLoading"
+    :bulk-component="UmbrellaCreateDialog"
+    :bulk-icon="iconUmbrella"
+    :bulk-tooltip="$t('form.place.create.umbrella')"
+    :loading="isLoading || loading"
     sort-by="name"
     open-dialog
   />
@@ -19,9 +22,12 @@ import { storeToRefs } from 'pinia';
 
 import DataTable from '@/components/tables/DataTable.vue';
 import PlaceDialog from './PlaceDialog.vue';
+import UmbrellaEditDialog from './UmbrellaEditDialog.vue';
 import ProjectPlaceCreateForm from './ProjectPlaceCreateForm.vue';
+import UmbrellaCreateDialog from './UmbrellaCreateDialog.vue';
 import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 import { useStore } from '../../store.js';
+import { iconUmbrella } from '@/icons';
 
 const { t } = useI18n();
 const { isLoading, project } = storeToRefs(useStore());
@@ -29,6 +35,7 @@ const { placeFileTypes } = usePlaceFileTypes(project);
 
 const props = defineProps<{
   projectPlaces: ProjectPlace[];
+  loading?: boolean;
 }>();
 
 const queryColumns = ['name', 'code'];
@@ -103,7 +110,7 @@ const columns = [
 const rows = computed(() => {
   return props.projectPlaces.map((obj: ProjectPlace) => ({
     _self: obj,
-    _class: obj.place.is_flagged ? 'bg-orange-1' : '',
+    _class: obj.place.is_umbrella ? 'bg-grey-2' : obj.place.is_flagged ? 'bg-orange-1' : '',
     _files_endpoint: obj.place.rel_files,
     _files_title: obj.place.name,
     _files_type_options: placeFileTypes.value,
@@ -121,6 +128,12 @@ const rows = computed(() => {
     remarks: Number(obj.place._tags_dict?.['remarks.count']) || 0,
     name: obj.place.name,
     code: obj.place.code,
+    // -----
+    // Umbrella rows show the umbrella marker instead of the documents indicator and
+    // open their own edit dialog.
+    _files_icon: obj.place.is_umbrella ? iconUmbrella : undefined,
+    _files_icon_tooltip: obj.place.is_umbrella ? t('umbrella_place') : undefined,
+    _form_component: obj.place.is_umbrella ? UmbrellaEditDialog : undefined,
     type: obj.place.Type?.name || '-',
     disciplines: obj.Disciplines,
     has_admins: !!obj.place.contacts.filter((contact) => contact.is_admin).length,

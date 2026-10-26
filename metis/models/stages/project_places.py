@@ -38,7 +38,12 @@ class ProjectPlace(FormResponsesMixin, RemarksMixin, TextEntriesMixin, BaseModel
         """
         if self.place not in self.education.places.all():
             raise ValidationError("Place is not available for this education.")
-        if self.disciplines.filter(education__id__ne=self.education.id).exists():
+        if self.place.is_umbrella:
+            raise ValidationError("Umbrella places cannot be offered to a project.")
+        # The disciplines check only applies to a stored row: the many-to-many
+        # relation does not exist on a transient instance, and the new values
+        # are validated by the offering API.
+        if self.pk and self.disciplines.filter(education__id__ne=self.education.id).exists():
             raise ValidationError("Disciplines are limited to the disciplines of the education.")
         return super().clean()
 

@@ -59,7 +59,7 @@
       </template>
     </q-select>
   </div>
-  <project-places-table v-if="project" :project-places="filteredPlaces" />
+  <project-places-table v-if="project" :project-places="integratedPlaces" :loading="!placesReady" />
 </template>
 
 <script setup lang="ts">
@@ -76,12 +76,23 @@ import ProjectPlacesTable from './ProjectPlacesTable.vue';
 import { iconDownloadExcel } from '@/icons';
 
 const { t } = useI18n();
-const { education, project, projectPlaces } = storeToRefs(useStore());
+const store = useStore();
+const { education, project, placesReady, projectPlaces, umbrellaProjectPlaceRows } = storeToRefs(store);
 
 const selectedDiscipline = ref<number | null>(null);
 const selectedPeriod = ref<number | null>(null);
 const selectedPlaceLocation = ref<number | null>(null);
 const selectedPlaceType = ref<number | null>(null);
+
+const integratedPlaces = computed<ProjectPlace[]>(() => {
+  // Rows wait for both lists: the table (search bar + loading) shows meanwhile, but the
+  // project places and the umbrella rows appear together instead of in two steps.
+  if (!placesReady.value) {
+    return [];
+  }
+
+  return [...filteredPlaces.value, ...umbrellaProjectPlaceRows.value];
+});
 
 const placeLocationOptions = computed<PlaceLocation[]>(() => {
   if (!education.value?.place_locations) return [];

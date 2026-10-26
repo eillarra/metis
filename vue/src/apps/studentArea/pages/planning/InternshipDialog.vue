@@ -97,7 +97,7 @@
       <q-tab-panels v-model="tab" class="q-pb-lg">
         <q-tab-panel name="info">
           <div class="row q-col-gutter-xl">
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md-8">
               <div class="q-gutter-sm">
                 <h4 class="col-12 col-md-3 q-mt-sm q-mb-none">{{ $t('internship') }}</h4>
                 <readonly-field :label="$t('place')" :value="(obj.Place as Place).name" />
@@ -105,6 +105,14 @@
                   :label="$t('place_type')"
                   :value="((obj.Place as Place).Type as PlaceType)?.name || '-'"
                 />
+                <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
+                  <readonly-field :label="$t('period')" :value="obj.Period?.name || '-'" class="col-12 col-md" />
+                  <readonly-field
+                    :label="$t('discipline')"
+                    :value="obj.Discipline?.name || '-'"
+                    class="col-12 col-md"
+                  />
+                </div>
                 <div v-if="!education?.configuration.student_can_update_dates" class="row q-col-gutter-x-lg q-pl-sm">
                   <readonly-field :label="$t('field.start_date')" :value="obj.start_date" class="col-12 col-md" />
                   <readonly-field :label="$t('field.end_date')" :value="obj.end_date" class="col-12 col-md" />
@@ -128,43 +136,10 @@
                     class="q-mt-md"
                   />
                 </div>
-                <div v-if="obj.Place?.phone_numbers.length" class="q-my-lg">
-                  <strong>Telefonnummers</strong>
-                  <q-list dense class="q-mt-sm">
-                    <q-item v-for="phone in obj.Place?.phone_numbers" :key="phone.id">
-                      {{ phone.number }} ({{ phone.type }})
-                    </q-item>
-                  </q-list>
-                </div>
-                <q-field
-                  v-for="(address, i) in obj.Place?.addresses"
-                  :key="address.id"
-                  :label="`${$t('address')} #${i + 1}`"
-                  readonly
-                  class="col-12 col-md"
-                  dense
-                  stack-label
-                >
-                  <template #control>
-                    <div class="self-center full-width no-outline" tabindex="0">
-                      {{ address.address }}, {{ address.postcode }} {{ address.city }}
-                    </div>
-                  </template>
-                  <template #append>
-                    <a
-                      v-if="address.mapbox_feature"
-                      @click.stop
-                      :href="`https://www.google.com/maps/place/${address.mapbox_feature.center[1]}+${address.mapbox_feature.center[0]}`"
-                      target="_blank"
-                      class="q-ml-md inherit"
-                    >
-                      <q-icon :name="iconMap" size="xs" />
-                    </a>
-                  </template>
-                </q-field>
               </div>
             </div>
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md">
+              <place-box :place="obj.Place as Place" class="q-mb-lg" />
               <mentors-view :editable="false" :obj="obj" />
             </div>
           </div>
@@ -248,6 +223,7 @@ import FilesView from '@/components/rel/FilesView.vue';
 import EvaluationsForm from '@/components/stages/EvaluationsForm.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
 import MentorsView from '@/components/stages/MentorsView.vue';
+import PlaceBox from '@/components/PlaceBox.vue';
 import TimesheetsView from '@/components/stages/TimesheetsView.vue';
 import TimesheetsForm from './TimesheetsForm.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
@@ -259,7 +235,6 @@ import {
   iconEvaluations,
   iconFiles,
   iconInternship,
-  iconMap,
   iconPortfolio,
   iconTimesheet,
   iconTimesheetAdd,

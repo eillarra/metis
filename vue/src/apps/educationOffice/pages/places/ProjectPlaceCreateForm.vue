@@ -107,12 +107,19 @@ const obj = ref({
 const submitting = ref(false);
 
 function placeMapper(data: ApiObject[]) {
-  return data.map((obj) => ({
-    id: obj.id,
-    name: (obj as Place).name,
-    caption: `${(obj as Place).Type?.name}`,
-    disable: placeIdsUsed.value.has(obj.id),
-  }));
+  return data.map((obj) => {
+    const place = obj as Place;
+    const type = education.value?.place_types.find((candidate) => candidate.id === place.type);
+
+    return {
+      id: place.id,
+      name: place.name,
+      // The API returns the place type id; the type name comes from the education.
+      // Umbrella places are labelled as such, and a place without a type shows "-".
+      caption: place.is_umbrella ? t('umbrella_place') : type?.name || '-',
+      disable: placeIdsUsed.value.has(place.id) || Boolean(place.is_umbrella),
+    };
+  });
 }
 
 async function addProjectPlace() {
@@ -143,6 +150,9 @@ async function createPlace() {
   submitting.value = true;
   try {
     const placeRes = await api.post((education.value as Education).rel_places, obj.value);
+    // Keep the education places in the store: the place dialog saves the place later and
+    // must find it there, even though it was only added to the project just now.
+    store.createObj('place', placeRes.data);
     const res = await api.post((project.value as Project).rel_places, {
       place_id: placeRes.data.id,
       disciplines: disciplines.value,
