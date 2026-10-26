@@ -52,7 +52,7 @@ def invite_contact(
     :returns: The contact of the place.
     :raises ApiValidationError: If no email address is given.
     """
-    validated_emails = [_get_validated_email(email) for email in emails]
+    validated_emails = [_get_validated_email(email) for email in emails or []]
 
     if not validated_emails:
         raise ApiValidationError({"emails": ["Must provide emails"]})

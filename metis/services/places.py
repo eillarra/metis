@@ -79,7 +79,7 @@ def _add_member_place(umbrella: Place, place: Place | None, place_id: int, by: U
     try:
         place.clean()
     except DjangoValidationError as exc:
-        raise _refuse(f"{place.name}: {exc.message}") from exc
+        raise _refuse(f"{place.name}: {' '.join(exc.messages)}") from exc
     place.save()
 
 

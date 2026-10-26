@@ -53,19 +53,20 @@ class PlaceViewSet(EducationNestedModelViewSet):
     @action(detail=True, methods=["post"])
     def invite(self, request, *args, **kwargs):
         """Invite contacts to place."""
-        emails = [get_validated_email(email) for email in request.data.get("emails", [])]
-        data = request.data.get("data", {})
-
-        if not emails:
-            raise ValidationError({"emails": ["Must provide emails"]})
+        raw_flags = request.data.get("data") or {}
+        if not isinstance(raw_flags, dict):
+            raise invalid_request("The contact flags must be given as an object.")
+        flags = {key: raw_flags[key] for key in ("is_admin", "is_mentor") if key in raw_flags}
+        if any(not isinstance(value, bool) for value in flags.values()):
+            raise invalid_request("The contact flags must be booleans.")
 
         contact = invite_contact(
             self.get_object(),
             name=request.data.get("name"),
-            emails=emails,
+            emails=request.data.get("emails") or [],
             by=request.user,
             project_id=request.data.get("project_id", None),
-            flags=data,
+            flags=flags,
         )
 
         return Response(ContactSerializer(contact, context={"request": request}).data, status=status.CREATED)

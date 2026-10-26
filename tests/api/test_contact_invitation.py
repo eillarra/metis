@@ -95,12 +95,40 @@ class TestForOfficeMember(TestForAuthenticated):
                     "is_mentor": False,
                 },
             },
+            {
+                "name": "Test Contact",
+                "emails": ["contact@uzgent.be"],
+                "data": "is_admin",
+            },
+            {
+                "name": "Test Contact",
+                "emails": ["contact@uzgent.be"],
+                "data": {"is_admin": "yes"},
+            },
         ],
     )
     def test_invite_contact_bad_request(self, api_client, t_education, t_place, data):  # noqa: D102
         url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
-        response = api_client.post(url, data)
+        response = api_client.post(url, data, format="json")
         assert response.status_code == status.BAD_REQUEST
+
+    def test_invite_contact_only_accepts_the_contact_flags(
+        self, api_client, t_education, t_place, t_office_member, t_random_user
+    ):
+        """The invite payload cannot override other contact fields, such as created_by."""
+        url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])
+        data = {
+            "name": "Test Contact",
+            "emails": ["new.contact@uzgent.be"],
+            "data": {"is_admin": True, "created_by": t_random_user.id},
+        }
+
+        response = api_client.post(url, data, format="json")
+
+        assert response.status_code == status.CREATED
+        contact = Contact.objects.get(id=response.data["id"])
+        assert contact.is_admin is True
+        assert contact.created_by == t_office_member
 
     def test_invite_contact_from_wrong_project(self, api_client, t_education, t_place):  # noqa: D102
         url = reverse("v1:education-place-invite", args=[t_education.id, t_place.id])

@@ -354,7 +354,9 @@ class TestForOfficeMember(TestForPlaceAdmin):
         response = api_client.patch(url, {"is_umbrella": True})
 
         assert response.status_code == status.BAD_REQUEST
-        assert "admins and no mentors" in str(response.data)
+        assert response.data == {
+            "detail": "A place can only become an umbrella place when all its contacts are admins and no mentors."
+        }
         place.refresh_from_db()
         assert place.is_umbrella is False
 
