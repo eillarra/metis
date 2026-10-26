@@ -1,11 +1,13 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 
-from metis.models import ProjectPlace, ProjectPlaceAvailability
+from metis.models import Discipline, ProjectPlace, ProjectPlaceAvailability
 
 from ...permissions import ProjectNestedPermission
 from ...serializers import ProjectPlaceAvailabilitySerializer, ProjectPlaceSerializer
+from ..base import invalid_request
 from .projects import ProjectNestedModelViewSet
 
 
@@ -32,15 +34,41 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
     filter_backends = (SearchFilter,)
     search_fields = ("place__name", "place__code")
 
-    def perform_create(self, serializer):  # noqa: D102
-        # TODO: activate validation
-        # self.validate(serializer)
+    def perform_create(self, serializer) -> None:
+        """Create model instance."""  # noqa: D102
+        self.validate(serializer)
         serializer.save(project=self.get_project(), created_by=self.request.user)
 
-    def perform_update(self, serializer):  # noqa: D102
-        # TODO: activate validation
-        # self.validate(serializer)
+    def perform_update(self, serializer) -> None:
+        self.validate(serializer)
         serializer.save(project=self.get_project(), updated_by=self.request.user)
+
+    def validate(self, serializer) -> None:
+        """Validate the place that is offered to the project.
+
+        Runs the model's checks on the offered place so a project place cannot
+        offer a place of another education or an umbrella place. The discipline
+        check is done separately: the disciplines are a many-to-many relation
+        that cannot be assigned on the transient instance ``clean`` would need.
+
+        :raises ValidationError: If the offered place or its disciplines are
+            invalid for this project's education.
+        """
+        place = serializer.validated_data.get("place") or getattr(serializer.instance, "place", None)
+        disciplines = serializer.validated_data.get("disciplines")
+
+        try:
+            if place:
+                ProjectPlace(project=self.get_project(), place=place).clean()
+            if (
+                disciplines
+                and Discipline.objects.filter(id__in=[d.id for d in disciplines])
+                .exclude(education=self.get_project().education)
+                .exists()
+            ):
+                raise invalid_request("Disciplines are limited to the disciplines of the education.")
+        except DjangoValidationError as exc:
+            raise invalid_request(str(exc)) from exc
 
     @action(detail=True, methods=["put"])
     def availability(self, request, *args, **kwargs):

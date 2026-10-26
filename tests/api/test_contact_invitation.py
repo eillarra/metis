@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 
 from metis.models import Contact
+from tests._factories import ContactFactory, PlaceFactory
 
 
 @pytest.mark.api
@@ -118,3 +119,34 @@ class TestForOfficeMember(TestForAuthenticated):
         assert first.status_code == status.CREATED
         assert second.status_code == status.CREATED
         assert Contact.objects.filter(place=t_place, user__email="contact@uzgent.be").count() == 1
+
+    def test_invite_contact_to_umbrella_place_is_always_an_admin_without_mentor(self, api_client, t_education):
+        """An invitation to an umbrella place ignores the flags and creates an admin contact."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        url = reverse("v1:education-place-invite", args=[t_education.id, umbrella.id])
+        data = {
+            "name": "Umbrella Contact",
+            "emails": ["umbrella@example.com"],
+            "data": {"is_admin": False, "is_mentor": True},
+        }
+
+        response = api_client.post(url, data)
+
+        assert response.status_code == status.CREATED
+        contact = Contact.objects.get(place=umbrella, user__email="umbrella@example.com")
+        assert contact.is_admin is True
+        assert contact.is_mentor is False
+
+    def test_reinviting_an_umbrella_mentor_makes_them_an_admin(self, api_client, t_education):
+        """Re-inviting an existing mentor of an umbrella place promotes them and drops the mentor right."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        contact = ContactFactory(place=umbrella, is_admin=False, is_mentor=True)
+        url = reverse("v1:education-place-invite", args=[t_education.id, umbrella.id])
+
+        response = api_client.post(url, {"name": "Umbrella Mentor", "emails": [contact.user.email]})
+
+        assert response.status_code == status.CREATED
+        contact.refresh_from_db()
+        assert contact.is_admin is True
+        assert contact.is_mentor is False
+        assert umbrella.contacts.count() == 1

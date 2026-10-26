@@ -46,6 +46,7 @@ class TestForAnonymous:
         "contact_update": status.FORBIDDEN,
         "contact_delete": status.FORBIDDEN,
         "info_sheet_update": status.FORBIDDEN,
+        "members": status.FORBIDDEN,
     }
 
     def _get_place_create_data(self, education):
@@ -133,6 +134,11 @@ class TestForAnonymous:
         response = api_client.post(url, {"data": {}})
         assert response.status_code == self.expected_status_codes["info_sheet_update"]
 
+    def test_members(self, api_client, t_education, t_place):  # noqa: D102
+        url = reverse("v1:education-place-members", args=[t_education.id, t_place.id])
+        response = api_client.post(url, {"add": [], "remove": []})
+        assert response.status_code == self.expected_status_codes["members"]
+
 
 class TestForAuthenticated(TestForAnonymous):
     """Tests for authenticated users."""
@@ -163,6 +169,7 @@ class TestForPlaceAdmin(TestForAuthenticated):
         "contact_update": status.FORBIDDEN,
         "contact_delete": status.FORBIDDEN,
         "info_sheet_update": status.OK,
+        "members": status.FORBIDDEN,
     }
 
     def _get_place_update_data(self, education):
@@ -202,6 +209,7 @@ class TestForOfficeMember(TestForPlaceAdmin):
         "contact_update": status.OK,
         "contact_delete": status.NO_CONTENT,
         "info_sheet_update": status.OK,
+        "members": status.BAD_REQUEST,
     }
 
     @pytest.fixture(autouse=True)
@@ -279,3 +287,184 @@ class TestForOfficeMember(TestForPlaceAdmin):
         response = api_client.patch(url, {"name": "Renamed place"})
         assert response.status_code == status.OK
         assert response.data["name"] == "Renamed place"
+
+    def test_set_umbrella_place(self, api_client, t_education, t_place):  # noqa: D102
+        """A place of the same education may become a member place of an umbrella place."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"parent": umbrella.id})
+        assert response.status_code == status.OK
+        assert response.data["parent"] == umbrella.id
+
+    def test_offered_place_cannot_become_an_umbrella(self, api_client, t_education, t_place):
+        """A place that is offered to a project cannot be marked as an umbrella place."""
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"is_umbrella": True})
+
+        assert response.status_code == status.BAD_REQUEST
+        t_place.refresh_from_db()
+        assert t_place.is_umbrella is False
+
+    def test_place_cannot_be_its_own_umbrella(self, api_client, t_education, t_place):
+        """A place cannot be its own umbrella place."""
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"parent": t_place.id})
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_umbrella_cannot_have_an_umbrella(self, api_client, t_education, t_place):
+        """A place cannot become a member place of a place that is a member place itself."""
+        outer = PlaceFactory(education=t_education)
+        inner = PlaceFactory(education=t_education, parent=outer)
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"parent": inner.id})
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_place_with_members_cannot_be_a_member(self, api_client, t_education, t_place):
+        """A place with member places cannot become a member place itself."""
+        PlaceFactory(education=t_education, parent=t_place)
+        other = PlaceFactory(education=t_education)
+        url = reverse("v1:education-place-detail", args=[t_education.id, t_place.id])
+        response = api_client.patch(url, {"parent": other.id})
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_create_umbrella_place(self, api_client, t_education):
+        """A new place can be created as an umbrella place, before it has member places."""
+        url = reverse("v1:education-place-list", args=[t_education.id])
+        data = {"education_id": t_education.id, "name": "New umbrella", "code": "UMB-NEW", "is_umbrella": True}
+
+        response = api_client.post(url, data)
+
+        assert response.status_code == status.CREATED
+        assert response.data["is_umbrella"] is True
+
+    def test_place_with_members_cannot_lose_its_umbrella_flag(self, api_client, t_education):
+        """A place with member places stays marked as an umbrella place."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        PlaceFactory(education=t_education, parent=umbrella)
+        url = reverse("v1:education-place-detail", args=[t_education.id, umbrella.id])
+
+        response = api_client.patch(url, {"is_umbrella": False})
+
+        assert response.status_code == status.BAD_REQUEST
+        umbrella.refresh_from_db()
+        assert umbrella.is_umbrella is True
+
+    def _members_url(self, education, umbrella):
+        return reverse("v1:education-place-members", args=[education.id, umbrella.id])
+
+    def test_link_and_unlink_member_places(self, api_client, t_education):
+        """The office links and unlinks member places in one save."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        place = PlaceFactory(education=t_education)
+        url = self._members_url(t_education, umbrella)
+
+        response = api_client.post(url, {"add": [place.id], "remove": []})
+
+        assert response.status_code == status.OK
+        place.refresh_from_db()
+        assert place.parent_id == umbrella.id
+        assert place.id in [child["id"] for child in response.data["children"]]
+
+        response = api_client.post(url, {"add": [], "remove": [place.id]})
+
+        assert response.status_code == status.OK
+        place.refresh_from_db()
+        assert place.parent_id is None
+        assert place.id not in [child["id"] for child in response.data["children"]]
+
+    def test_member_place_of_another_education_is_refused(self, api_client, t_education, t_second_education):
+        """A place of another education cannot join the umbrella."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        other = PlaceFactory(education=t_second_education)
+
+        response = api_client.post(self._members_url(t_education, umbrella), {"add": [other.id]})
+
+        assert response.status_code == status.BAD_REQUEST
+        other.refresh_from_db()
+        assert other.parent_id is None
+
+    def test_umbrella_place_cannot_become_a_member_place(self, api_client, t_education):
+        """An umbrella place cannot be nested under another umbrella place."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        other_umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+
+        response = api_client.post(self._members_url(t_education, umbrella), {"add": [other_umbrella.id]})
+
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_a_place_with_a_parent_cannot_become_a_member_place(self, api_client, t_education):
+        """A place already in an umbrella cannot join another one."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        other_umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        place = PlaceFactory(education=t_education, parent=other_umbrella)
+
+        response = api_client.post(self._members_url(t_education, umbrella), {"add": [place.id]})
+
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_a_non_umbrella_place_cannot_have_member_places(self, api_client, t_education, t_place):
+        """Only an umbrella place manages member places."""
+        response = api_client.post(self._members_url(t_education, t_place), {"add": []})
+
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_umbrella_contact_cannot_become_a_mentor(self, api_client, t_education):
+        """An umbrella place only carries admins, so its contacts cannot mentor."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        contact = ContactFactory(place=umbrella, is_admin=True, is_mentor=False)
+        url = reverse("v1:education-place-contact-detail", args=[t_education.id, umbrella.id, contact.id])
+
+        response = api_client.patch(url, {"is_mentor": True})
+
+        assert response.status_code == status.BAD_REQUEST
+        assert "detail" in response.data
+        contact.refresh_from_db()
+        assert contact.is_mentor is False
+
+    def test_member_place_contact_can_still_become_a_mentor(self, api_client, t_education):
+        """A member place keeps mentors."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        member = PlaceFactory(education=t_education, parent=umbrella)
+        contact = ContactFactory(place=member, is_admin=False, is_mentor=False)
+        url = reverse("v1:education-place-contact-detail", args=[t_education.id, member.id, contact.id])
+
+        response = api_client.patch(url, {"is_mentor": True})
+
+        assert response.status_code == status.OK
+        contact.refresh_from_db()
+        assert contact.is_mentor is True
+
+    def test_a_failing_member_place_rolls_the_whole_save_back(self, api_client, t_education, t_second_education):
+        """One refused place leaves no other place linked."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        place = PlaceFactory(education=t_education)
+        other_education_place = PlaceFactory(education=t_second_education)
+
+        response = api_client.post(
+            self._members_url(t_education, umbrella),
+            {"add": [place.id, other_education_place.id]},
+        )
+
+        assert response.status_code == status.BAD_REQUEST
+        place.refresh_from_db()
+        assert place.parent_id is None
+
+    @pytest.mark.parametrize("data", [{"add": 5}, {"add": "11"}, {"add": [None]}, {"add": [0]}])
+    def test_invalid_members_payload_is_refused(self, api_client, t_education, data):
+        """Malformed place ids are refused without a 500."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+
+        response = api_client.post(self._members_url(t_education, umbrella), data)
+
+        assert response.status_code == status.BAD_REQUEST
+
+    def test_a_place_cannot_be_added_and_removed_in_one_save(self, api_client, t_education):
+        """The diff is unambiguous: a place is either added or removed."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        place = PlaceFactory(education=t_education)
+
+        response = api_client.post(self._members_url(t_education, umbrella), {"add": [place.id], "remove": [place.id]})
+
+        assert response.status_code == status.BAD_REQUEST
+        place.refresh_from_db()
+        assert place.parent_id is None

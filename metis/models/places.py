@@ -23,6 +23,7 @@ from .rel import (
 
 if TYPE_CHECKING:
     from .educations import Education
+    from .users import User
 
 
 def get_place_tags(obj: Place, *, type: str = "all") -> list[str]:
@@ -108,6 +109,7 @@ class Place(
     name = models.CharField(max_length=160)
     code = models.CharField(max_length=160)
     parent = models.ForeignKey("self", related_name="children", on_delete=models.SET_NULL, null=True, blank=True)
+    is_umbrella = models.BooleanField(default=False)
     is_flagged = models.BooleanField(default=False)
     default_language = models.CharField(max_length=2, default="nl")
 
@@ -117,13 +119,30 @@ class Place(
         unique_together = ("education", "code")
 
     def clean(self) -> None:
-        """Validate that the parent and type are in the same education."""
+        """Validate that the parent and type are in the same education, and the umbrella rules hold.
+
+        :raises ValidationError: If the place would break one of the rules.
+        """
         if self.parent and self.parent.education != self.education:
             raise ValidationError("Parent place must be in the same education.")
         if self.location and self.location.education != self.education:
             raise ValidationError("Place location must be in the same education.")
         if self.type and self.type.education != self.education:
             raise ValidationError("Place type must be in the same education.")
+        if self.parent_id and self.pk and self.parent_id == self.pk:
+            raise ValidationError("A place cannot be its own umbrella place.")
+        if self.parent_id and self.parent.parent_id:
+            raise ValidationError("An umbrella place cannot have an umbrella place of its own.")
+        if self.parent_id and self.pk and self.children.exists():
+            raise ValidationError("A place with member places cannot be a member place itself.")
+        if self.parent_id and not self.parent.is_umbrella:
+            raise ValidationError("The parent place must be marked as an umbrella.")
+        if self.is_umbrella and self.parent_id:
+            raise ValidationError("An umbrella place cannot be a member place.")
+        if self.is_umbrella and self.pk and self.project_place_set.exists():
+            raise ValidationError("An umbrella place cannot be offered to a project.")
+        if self.pk and not self.is_umbrella and self.children.exists():
+            raise ValidationError("A place with member places must be marked as an umbrella.")
 
     @classmethod
     def update_tags(cls, place: Place, *, type: str = "all") -> None:
@@ -146,8 +165,12 @@ class Place(
         """Get the URL to the office view of the place (redirects to latest project)."""
         return reverse("place_office_redirect", args=[self.pk])
 
-    def user_is_admin(self, user) -> bool:
-        """Check if the user is admin for this place."""
+    def user_is_admin(self, user: User) -> bool:
+        """Check if the user is admin for this place.
+
+        :param user: The user to check.
+        :returns: True when the user is an admin contact of the place.
+        """
         return self.admins.filter(user=user).exists()
 
     @property
@@ -183,6 +206,17 @@ class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
 
     def __str__(self) -> str:
         return f"{self.user} ({self.place.code})"
+
+    def clean(self) -> None:
+        """Validate that a contact of an umbrella place is no mentor.
+
+        An umbrella place groups member places and its contacts manage the group, so
+        they do not mentor internships themselves.
+
+        :raises ValidationError: If the contact is a mentor of an umbrella place.
+        """
+        if self.is_mentor and self.place_id and self.place.is_umbrella:
+            raise ValidationError("A contact of an umbrella place cannot be a mentor.")
 
     def can_be_managed_by(self, user) -> bool:
         """Check if the user can manage this contact."""
