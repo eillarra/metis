@@ -100,13 +100,21 @@
                 <readonly-field :label="$t('project')" :value="projectName" />
                 <readonly-field :label="$t('student')" :value="obj.Student?.User?.name || '-'" />
                 <readonly-field :label="$t('field.email')" :value="((obj.Student as Student).User as User).email" />
-                <period-select v-model="obj.period" :periods="filteredPeriods" :label="$t('period')" />
-                <discipline-select
-                  v-if="education"
-                  v-model="obj.discipline"
-                  :disciplines="education.disciplines"
-                  :label="$t('discipline')"
-                />
+                <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
+                  <period-select
+                    v-model="obj.period"
+                    :periods="filteredPeriods"
+                    :label="$t('period')"
+                    class="col-12 col-md"
+                  />
+                  <discipline-select
+                    v-if="education"
+                    v-model="obj.discipline"
+                    :disciplines="education.disciplines"
+                    :label="$t('discipline')"
+                    class="col-12 col-md"
+                  />
+                </div>
                 <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
                   <date-select
                     v-model="obj.start_date"
