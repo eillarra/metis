@@ -125,25 +125,30 @@ export const useStore = defineStore('educationOffice', () => {
   });
 
   const projectPlaces = computed<ProjectPlace[]>(() => {
-    return _projectPlaces.value.map((obj) => ({
-      ...obj,
-      place: {
-        ...obj.place,
+    // Only the selected project's places: right after a project switch the previous
+    // project's places are still loaded, and sending one of their ids (e.g. as an
+    // email preview context) is refused by the API with a 403.
+    return _projectPlaces.value
+      .filter((obj) => obj.project === selectedProjectId.value)
+      .map((obj) => ({
+        ...obj,
+        place: {
+          ...obj.place,
+          // -----
+          Type: placeTypeMap.value.get(obj.place.type as number) || undefined,
+          // -----
+          _tags_dict: tags_to_dict(obj.place.tags),
+        },
         // -----
-        Type: placeTypeMap.value.get(obj.place.type as number) || undefined,
+        Disciplines: obj.disciplines.map((id: number) => disciplineMap.value.get(id)),
         // -----
-        _tags_dict: tags_to_dict(obj.place.tags),
-      },
-      // -----
-      Disciplines: obj.disciplines.map((id: number) => disciplineMap.value.get(id)),
-      // -----
-      _periods: obj.availability_set.reduce((set, availability) => {
-        if (availability.min > 0) {
-          set.add(availability.period);
-        }
-        return set;
-      }, new Set<number>()),
-    }));
+        _periods: obj.availability_set.reduce((set, availability) => {
+          if (availability.min > 0) {
+            set.add(availability.period);
+          }
+          return set;
+        }, new Set<number>()),
+      }));
   });
 
   const projectPlacesWithInternships = computed<Set<number>>(() => {
