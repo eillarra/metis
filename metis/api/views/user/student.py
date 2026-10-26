@@ -40,8 +40,11 @@ def _validate_mentor_name(name: object) -> None:
     :param name: The raw name.
     :raises ValidationError: If the name is missing, has no word longer than an initial, or is too long.
     """
-    if not isinstance(name, str) or not any(len(word) > 1 for word in name_words(name)):
+    if not isinstance(name, str) or not name.strip():
         raise invalid_request("A name is required for the mentor.")
+
+    if not any(len(word) > 1 or not word.isascii() for word in name_words(name)):
+        raise invalid_request("A name with more than an initial is required for the mentor.")
 
     if len(name.strip()) > MAX_MENTOR_NAME_LENGTH:
         raise invalid_request("The name of the mentor is too long.")

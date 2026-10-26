@@ -167,6 +167,14 @@ class TestMentorRules:
         assert internship.project_place.place == place
         assert internship.mentors.get(user=contact.user).is_primary is True
 
+    def test_mentor_name_in_another_script(self, api_client, internship, place):
+        """A name of one-character words in a script without ASCII letters is a name all the same."""
+        response = _propose_new_mentor(api_client, internship, place, "cjk@place.example", "李 伟")
+
+        assert response.status_code == status.CREATED
+        user = internship.mentors.get().user
+        assert (user.first_name, user.last_name) == ("李", "伟")
+
     def test_place_of_another_education_cannot_be_selected(self, api_client, internship):
         """A place (and its contact) of another education is refused."""
         other_place = PlaceFactory.create(
@@ -426,9 +434,9 @@ class TestRefusedProposalLeavesNothing:
 class TestInvalidInput:
     """Malformed input answers 400 in the ``{"detail": "..."}`` shape, never 500."""
 
-    @pytest.mark.parametrize("name", ["   ", 123, None, "Dr.", "J. P.", "---"])
-    def test_invalid_mentor_name(self, api_client, internship, place, name):
-        """A blank or non-text mentor name, or one without a word longer than an initial, is refused."""
+    @pytest.mark.parametrize("name", ["   ", 123, None])
+    def test_missing_mentor_name(self, api_client, internship, place, name):
+        """A blank or non-text mentor name is refused."""
         response = _propose(
             api_client,
             internship,
@@ -438,6 +446,19 @@ class TestInvalidInput:
         )
         assert response.status_code == status.BAD_REQUEST
         assert response.data == {"detail": "A name is required for the mentor."}
+
+    @pytest.mark.parametrize("name", ["Dr.", "J. P.", "---"])
+    def test_mentor_name_without_a_word(self, api_client, internship, place, name):
+        """A mentor name of a title, punctuation or initials only is refused as such."""
+        response = _propose(
+            api_client,
+            internship,
+            place_id=place.id,
+            place_contact_name=name,
+            place_contact_email="noname@place.com",
+        )
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data == {"detail": "A name with more than an initial is required for the mentor."}
 
     @pytest.mark.parametrize("value", ["abc", True, 1.9, -1, 0, "²"])
     def test_invalid_id(self, api_client, internship, place, value):
