@@ -245,11 +245,13 @@ const memberRows = computed(() => {
     const place = educationPlaces.value.find((candidate) => candidate.id === child.id);
     const location = education.value?.place_locations.find((candidate) => candidate.id === place?.location);
     const type = education.value?.place_types.find((candidate) => candidate.id === place?.type);
+    // Fall back to the city of the place's address when it has no education place location.
+    const address = place?.addresses?.find((candidate) => candidate.city);
 
     return {
       _self: place || (child as unknown as Place),
       name: child.name,
-      location: child.location_name || location?.name || '-',
+      location: child.location_name || location?.name || address?.city || '-',
       type: type?.name || '-',
       has_admins: !!place?.contacts?.some((contact) => contact.is_admin),
     };

@@ -212,6 +212,41 @@ describe('UmbrellaEditDialog', () => {
     expect(wrapper.find('tbody tr').text()).toContain('Ghent');
   });
 
+  it('falls back to the city of the member place address when it has no location', async () => {
+    const { store, umbrella: seeded } = seedStore([
+      { id: 12, name: 'Member A', code: 'A', location: null } as PlaceChild,
+    ]);
+    store.education = {
+      id: 1,
+      rel_places: '/api/v1/educations/1/places/',
+      place_locations: [],
+      place_types: [],
+    } as unknown as Education;
+    apiGet.mockImplementation((url?: string) => {
+      if ((url ?? '').includes('educations/1/places')) {
+        return Promise.resolve({
+          data: [
+            {
+              id: 12,
+              name: 'Member A',
+              code: 'A',
+              location: null,
+              addresses: [{ id: 1, address: 'Street 1', postcode: '9000', city: 'Ghent' }],
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+    await openMembersTab(wrapper);
+    await setMemberFilter(wrapper, 'all');
+
+    expect(wrapper.find('tbody tr').text()).toContain('Ghent');
+  });
+
   it('opens the member place create form through the same new button as the other tables', async () => {
     const { umbrella: seeded } = seedStore();
 
