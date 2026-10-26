@@ -34,6 +34,7 @@ class PlaceViewSet(EducationNestedModelViewSet):
         "contacts__updated_by",
         "addresses",
         "phone_numbers",
+        "info_sheets",
         Prefetch("children", queryset=Place.objects.select_related("location")),
     )
     pagination_class = None

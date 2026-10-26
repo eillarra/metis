@@ -143,6 +143,17 @@ class Place(
             raise ValidationError("An umbrella place cannot be offered to a project.")
         if self.pk and not self.is_umbrella and self.children.exists():
             raise ValidationError("A place with member places must be marked as an umbrella.")
+        # Only guard becoming an umbrella: places that were already marked as one keep
+        # their legacy contacts, so unrelated edits of them stay possible.
+        if (
+            self.is_umbrella
+            and self.pk
+            and not Place.objects.filter(pk=self.pk, is_umbrella=True).exists()
+            and self.contacts.filter(models.Q(is_admin=False) | models.Q(is_mentor=True)).exists()
+        ):
+            raise ValidationError(
+                "A place can only become an umbrella place when all its contacts are admins and no mentors."
+            )
 
     @classmethod
     def update_tags(cls, place: Place, *, type: str = "all") -> None:

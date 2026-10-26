@@ -1,6 +1,8 @@
 from http import HTTPStatus as status
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from tests._factories import (
@@ -288,19 +290,43 @@ class TestForOfficeMember(TestForPlaceAdmin):
         assert response.status_code == status.OK
         assert response.data["name"] == "Renamed place"
 
-    def test_place_list_does_not_query_the_umbrella_per_member_place(
-        self, api_client, t_education, django_assert_num_queries
-    ):
-        """The place list loads its umbrella with the place, not once per member place."""
+    def test_place_list_does_not_query_the_umbrella_per_member_place(self, api_client, t_education):
+        """The place list loads umbrellas, members and their locations in a fixed number of queries."""
         umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        location = PlaceLocationFactory(education=t_education)
         for index in range(4):
-            PlaceFactory(education=t_education, name=f"Member {index}", code=f"MEM{index}", parent=umbrella)
+            PlaceFactory(
+                education=t_education,
+                name=f"Member {index}",
+                code=f"MEM{index}",
+                parent=umbrella,
+                location=location,
+            )
         url = reverse("v1:education-place-list", args=[t_education.id])
 
-        with django_assert_num_queries(20):
-            response = api_client.get(url)
+        def count_queries() -> tuple[int, list]:
+            with CaptureQueriesContext(connection) as queries:
+                response = api_client.get(url)
+                assert response.status_code == status.OK
+                data = response.data
+            return len(queries), data
 
-        assert response.status_code == status.OK
+        queries_for_four_members, _ = count_queries()
+
+        for index in range(4, 8):
+            PlaceFactory(
+                education=t_education,
+                name=f"Member {index}",
+                code=f"MEM{index}",
+                parent=umbrella,
+                location=location,
+            )
+
+        queries_for_eight_members, places = count_queries()
+
+        assert queries_for_eight_members == queries_for_four_members
+        umbrella_data = next(place for place in places if place["id"] == umbrella.id)
+        assert len(umbrella_data["children"]) == 8
 
     def test_set_umbrella_place(self, api_client, t_education, t_place):  # noqa: D102
         """A place of the same education may become a member place of an umbrella place."""
@@ -318,6 +344,53 @@ class TestForOfficeMember(TestForPlaceAdmin):
         assert response.status_code == status.BAD_REQUEST
         t_place.refresh_from_db()
         assert t_place.is_umbrella is False
+
+    def test_place_with_mentor_contacts_cannot_become_an_umbrella(self, api_client, t_education):
+        """A place with mentors cannot become an umbrella place, as umbrella contacts do not mentor."""
+        place = PlaceFactory(education=t_education)
+        ContactFactory(place=place, is_admin=True, is_mentor=True)
+        url = reverse("v1:education-place-detail", args=[t_education.id, place.id])
+
+        response = api_client.patch(url, {"is_umbrella": True})
+
+        assert response.status_code == status.BAD_REQUEST
+        assert "admins and no mentors" in str(response.data)
+        place.refresh_from_db()
+        assert place.is_umbrella is False
+
+    def test_place_with_non_admin_contacts_cannot_become_an_umbrella(self, api_client, t_education):
+        """A place with contacts that are no admins cannot become an umbrella place."""
+        place = PlaceFactory(education=t_education)
+        ContactFactory(place=place, is_admin=False, is_mentor=False)
+        url = reverse("v1:education-place-detail", args=[t_education.id, place.id])
+
+        response = api_client.patch(url, {"is_umbrella": True})
+
+        assert response.status_code == status.BAD_REQUEST
+        place.refresh_from_db()
+        assert place.is_umbrella is False
+
+    def test_place_with_umbrella_contacts_can_become_an_umbrella(self, api_client, t_education):
+        """A place whose contacts already fit an umbrella can become one."""
+        place = PlaceFactory(education=t_education)
+        ContactFactory(place=place, is_admin=True, is_mentor=False)
+        url = reverse("v1:education-place-detail", args=[t_education.id, place.id])
+
+        response = api_client.patch(url, {"is_umbrella": True})
+
+        assert response.status_code == status.OK
+        assert response.data["is_umbrella"] is True
+
+    def test_legacy_umbrella_with_non_admin_contacts_can_still_be_edited(self, api_client, t_education):
+        """An existing umbrella with contacts that predate the rule stays editable."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        ContactFactory(place=umbrella, is_admin=False, is_mentor=False)
+        url = reverse("v1:education-place-detail", args=[t_education.id, umbrella.id])
+
+        response = api_client.patch(url, {"name": "Renamed umbrella"})
+
+        assert response.status_code == status.OK
+        assert response.data["name"] == "Renamed umbrella"
 
     def test_place_cannot_be_its_own_umbrella(self, api_client, t_education, t_place):
         """A place cannot be its own umbrella place."""
