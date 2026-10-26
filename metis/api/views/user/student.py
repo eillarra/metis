@@ -2,6 +2,7 @@ from datetime import datetime
 from http import HTTPStatus as status
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework.decorators import action
@@ -14,7 +15,9 @@ from metis.models.places import Contact, Place
 from metis.models.rel.phone_numbers import PhoneNumber
 from metis.models.rel.signatures import Signature
 from metis.models.stages import Internship, Mentor, ProjectPlace, Student
-from metis.models.users import User, find_user_by_email
+from metis.models.users import User, find_mailbox_users
+from metis.utils.emails import split_mailbox, validate_email_address
+from metis.utils.names import name_words
 from metis.utils.places import find_place_by_name_fuzzy, find_similar_places, search_places_for_student
 
 from ...permissions import IsAuthenticated
@@ -24,17 +27,60 @@ from ...serializers import (
     InternshipFullInertiaSerializer,
     PreplanningInternshipSerializer,
 )
-from ..base import get_validated_email, get_validated_id, get_validated_phone_number, invalid_request
+from ..base import get_validated_id, get_validated_phone_number, invalid_request
+
+
+# The longest name whose first and last name fit in a user.
+MAX_MENTOR_NAME_LENGTH = 150
 
 
 def _validate_mentor_name(name: object) -> None:
     """Validate the name given for a new mentor.
 
     :param name: The raw name.
-    :raises ValidationError: If the name is missing or empty.
+    :raises ValidationError: If the name is missing, has no word longer than an initial, or is too long.
     """
     if not isinstance(name, str) or not name.strip():
         raise invalid_request("A name is required for the mentor.")
+
+    if not any(len(word) > 1 or not word.isascii() for word in name_words(name)):
+        raise invalid_request("A name with more than an initial is required for the mentor.")
+
+    if len(name.strip()) > MAX_MENTOR_NAME_LENGTH:
+        raise invalid_request("The name of the mentor is too long.")
+
+
+def _validate_mentor_email(email: object) -> str:
+    """Validate the email address given for a new mentor.
+
+    :param email: The raw email address.
+    :returns: The normalized address.
+    :raises ValidationError: If the address is missing or invalid.
+    """
+    try:
+        if not isinstance(email, str):
+            raise ValueError(email)
+
+        email = validate_email_address(email)
+        split_mailbox(email)
+    except ValueError as exc:
+        raise invalid_request("A valid email address is required for the mentor.") from exc
+
+    return email
+
+
+def _find_or_create_mentor(name: str, email: str) -> User:
+    """Find or create the user of a mentor that a student proposes by name and email address.
+
+    :param name: The validated name.
+    :param email: The validated email address.
+    :returns: The user (see `User.find_or_create_from_name_email`).
+    :raises ValidationError: If several people who use the email address have the name.
+    """
+    try:
+        return User.find_or_create_from_name_email(name, email)
+    except ValueError as exc:
+        raise invalid_request(str(exc)) from exc
 
 
 class AuthStudentViewSet(ListModelMixin, GenericViewSet):
@@ -181,18 +227,14 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 raise invalid_request(f"Missing mentor contact data: {exc}") from exc
 
             _validate_mentor_name(place_contact_name)
-            # Reject malformed mentor emails before creating anything (raises DRF ValidationError).
-            get_validated_email(place_contact_email)
+            place_contact_email = _validate_mentor_email(place_contact_email)
 
             try:
                 place = Place.objects.get(id=place_id, education=internship.project.education)
             except Place.DoesNotExist as exc:
                 raise invalid_request("Invalid place selection") from exc
 
-            # Create or find user for new mentor
-            user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
-                place_contact_name, [place_contact_email]
-            )
+            user = _find_or_create_mentor(place_contact_name, place_contact_email)
 
             if place_contact_phone_number:
                 PhoneNumber.objects.create_or_pass(
@@ -213,10 +255,7 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
                 raise invalid_request(f"Field '{field}' is required for new place and mentor.")
 
         _validate_mentor_name(place_contact_name)
-
-        # Validate email is not empty
-        if not place_contact_email or not place_contact_email.strip():
-            raise invalid_request("A valid email address is required for the mentor.")
+        place_contact_email = _validate_mentor_email(place_contact_email)
 
         try:
             # Check if the place already exists
@@ -227,14 +266,10 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
             if existing_place_result:
                 # Place found, use existing place but create new mentor
                 place = existing_place_result[0]
-                user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
-                    place_contact_name, [place_contact_email]
-                )
+                user = _find_or_create_mentor(place_contact_name, place_contact_email)
             else:
                 # Create new place only if no similar places found
-                user = find_user_by_email(place_contact_email) or User.create_from_name_emails(
-                    place_contact_name, [place_contact_email]
-                )
+                user = _find_or_create_mentor(place_contact_name, place_contact_email)
                 place = find_place_by_name_fuzzy(place_name, internship.project.education)
 
                 if place is None:
@@ -271,9 +306,13 @@ class AuthStudentProposeInternshipPlaceViewSet(CreateModelMixin, ListModelMixin,
         :param user: The mentor.
         :param add_contact: Link the mentor to the place as a contact when they are not one yet.
         :returns: The serialized internship.
-        :raises ValidationError: If the user is a student of the project, or a contact who can't mentor.
+        :raises ValidationError: If the user, or someone who uses their mailbox, is a student of the project, or if the
+            user is a contact who can't mentor.
         """
-        if Student.objects.filter(project=internship.project, user=user).exists():
+        # Whoever uses the mentor's mailbox gets the mentor's emails, under any name.
+        mailbox_users = find_mailbox_users(user.email, *user.emailaddress_set.values_list("email", flat=True))
+
+        if Student.objects.filter(Q(user=user) | Q(user__in=mailbox_users), project=internship.project).exists():
             raise invalid_request("A student of this project cannot be a mentor.")
 
         if add_contact:
