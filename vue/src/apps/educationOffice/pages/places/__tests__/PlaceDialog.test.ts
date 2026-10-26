@@ -8,6 +8,7 @@ import PlaceDialog from '../PlaceDialog.vue';
 import { iconFlag, iconFlagOutline } from '@/icons';
 import { useStore } from '../../../store.js';
 import messages from '@/locales';
+import { api } from '@/axios.ts';
 
 vi.mock('@/axios.ts', () => ({
   api: {
@@ -16,6 +17,10 @@ vi.mock('@/axios.ts', () => ({
     put: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+vi.mock('@/notify', () => ({
+  notify: { success: vi.fn(), apiError: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
 const i18n = createI18n({
@@ -39,7 +44,7 @@ const global = {
   stubs: {
     FullDialog: { template: '<div><slot name="menu" /><slot name="page" /><slot name="footer" /></div>' },
     DialogFooter: { template: '<div><slot name="left" /><slot /></div>' },
-    FormBtn: { props: ['label'], emits: ['click'], template: '<button>{{ label }}</button>' },
+    FormBtn: { props: ['label'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
     PlaceOptionSelect: PlaceOptionSelectStub,
     PlaceBox: PlaceBoxStub,
     DisciplineSelect: true,
@@ -81,6 +86,8 @@ function makeProjectPlace(parentName: string | null): ProjectPlace {
 function seedStore() {
   const store = useStore();
   store.education = {
+    id: 1,
+    rel_places: '/api/v1/educations/1/places/',
     place_locations: [{ id: 1, name: 'Ghent' }],
     place_types: [{ id: 2, name: 'Hospital' }],
     disciplines: [],
@@ -133,5 +140,29 @@ describe('PlaceDialog', () => {
 
     expect(wrapper.text()).not.toContain('This place is part of an umbrella place');
     expect(wrapper.find('[data-test="place-box"]').exists()).toBe(true);
+  });
+
+  it('updates the education place in the store when the place is saved', async () => {
+    const store = seedStore();
+    const projectPlace = makeProjectPlace(null);
+    const place = { ...projectPlace.place, children: [], addresses: [] } as Place;
+    store.educationPlaces = [place];
+
+    vi.mocked(api.get).mockResolvedValue({ data: [place] } as never);
+    vi.mocked(api.put).mockResolvedValue({ data: { ...place, name: 'Renamed place' } } as never);
+
+    const wrapper = mount(PlaceDialog, { props: { obj: projectPlace }, global });
+    await flushPromises();
+    const getCallsBefore = vi.mocked(api.get).mock.calls.length;
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Save place')!
+      .trigger('click');
+    await flushPromises();
+
+    expect(store.educationPlaces[0].name).toBe('Renamed place');
+    // No refetch: the umbrella member rows stay and pick up the new name from the store.
+    expect(vi.mocked(api.get).mock.calls).toHaveLength(getCallsBefore);
   });
 });

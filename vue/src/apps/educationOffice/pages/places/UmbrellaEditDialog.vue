@@ -250,8 +250,10 @@ const memberRows = computed(() => {
 
     return {
       _self: place || (child as unknown as Place),
-      name: child.name,
-      location: child.location_name || location?.name || address?.city || '-',
+      // The education place is the source of truth: the umbrella's children payload keeps
+      // the values from the last list load, so a renamed member must not show its old name.
+      name: place?.name || child.name,
+      location: place ? location?.name || address?.city || '-' : child.location_name || '-',
       type: type?.name || '-',
       has_admins: !!place?.contacts?.some((contact) => contact.is_admin),
     };

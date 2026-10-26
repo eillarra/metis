@@ -304,7 +304,10 @@ function save() {
     .put(obj.value.place.self, {
       ...obj.value.place,
     })
-    .then(() => {
+    .then(({ data }) => {
+      // The umbrella member rows read the education place, so update it here as well; a
+      // rename or a new location must show up without reloading the places list.
+      store.updateObj('place', data);
       if (obj.value.self) {
         return api
           .put(obj.value.self, {
@@ -317,7 +320,6 @@ function save() {
           });
       }
       notify.success(t('form.place.saved'));
-      store.fetchEducationPlaces().catch(() => {});
     })
     .finally(() => {
       savingPlace.value = false;

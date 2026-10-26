@@ -365,6 +365,34 @@ describe('UmbrellaEditDialog', () => {
     expect(wrapper.text()).toContain('None of the member places is offered to this project.');
   });
 
+  it('follows a member place that was renamed in the store', async () => {
+    const { store, umbrella: seeded } = seedStore();
+    const member = {
+      id: 12,
+      name: 'Member A',
+      code: 'A',
+      location: null,
+      children: [],
+      tags: [],
+      contacts: [],
+      addresses: [],
+    } as unknown as Place;
+    store.educationPlaces.push(member);
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+    await openMembersTab(wrapper);
+    await setMemberFilter(wrapper, 'all');
+
+    expect(wrapper.find('tbody tr').text()).toContain('Member A');
+
+    store.updateObj('place', { ...member, name: 'Renamed member' });
+    await flushPromises();
+
+    // The row reads the education place, not the stale children payload of the umbrella.
+    expect(wrapper.find('tbody tr').text()).toContain('Renamed member');
+  });
+
   it('saves the umbrella in the store without reloading the places list', async () => {
     const { store, umbrella: seeded } = seedStore();
     vi.mocked(api.put).mockResolvedValue({ data: { ...seeded, name: 'Renamed umbrella' } } as never);
