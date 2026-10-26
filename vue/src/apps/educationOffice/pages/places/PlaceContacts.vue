@@ -7,7 +7,9 @@
     :rows="rows"
     :query-columns="queryColumns"
     :form-component="ContactForm"
+    :form-props="formProps"
     :create-form-component="ContactCreateForm"
+    :create-form-props="formProps"
     :create-parent="obj.place"
     sort-by="name"
     hide-column-selector
@@ -35,16 +37,26 @@ import ContactForm from '../contacts/ContactForm.vue';
 
 const props = defineProps<{
   obj: ProjectPlace;
+  adminOnly?: boolean;
 }>();
 
 const { t } = useI18n();
 const store = useStore();
-const { places } = storeToRefs(store);
+const { places, educationPlaces } = storeToRefs(store);
 
 const processing = ref(false);
 const queryColumns = ['name', 'email', 'place'];
-// compute to get an updated list of contacts when contacts are added or removed
-const place = computed<Place | undefined>(() => places.value.find((p) => p.id === props.obj.place.id));
+// Umbrella places only carry admins, so their contacts table has no mentor column and
+// the contact forms do not offer the mentor flag.
+const adminOnly = computed<boolean>(() => !!props.adminOnly || props.obj.place.is_umbrella);
+const formProps = computed<Record<string, unknown>>(() => ({ adminOnly: adminOnly.value }));
+// compute to get an updated list of contacts when contacts are added or removed;
+// umbrella places come from the education places instead of the project's places
+const place = computed<Place | undefined>(
+  () =>
+    places.value.find((p) => p.id === props.obj.place.id) ||
+    educationPlaces.value.find((p) => p.id === props.obj.place.id),
+);
 
 const allColumns = [
   {
@@ -85,7 +97,9 @@ const allColumns = [
   },
 ];
 
-const columns = allColumns;
+const columns = computed(() =>
+  adminOnly.value ? allColumns.filter((column) => column.name !== 'is_mentor') : allColumns,
+);
 
 const rows = computed(() => {
   return (place.value?.contacts || []).map((obj) => ({

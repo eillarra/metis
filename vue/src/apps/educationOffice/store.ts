@@ -4,6 +4,7 @@ import { cloneDeep } from 'lodash-es';
 
 import { api } from '@/axios.ts';
 import { storage } from '@/storage';
+import { apply_umbrella_members } from '@/utils/places.ts';
 import { tags_to_dict } from '@/utils/tags.ts';
 
 export const useStore = defineStore('educationOffice', () => {
@@ -18,6 +19,9 @@ export const useStore = defineStore('educationOffice', () => {
   const questionings = ref<Questioning[]>([]);
   const students = ref<StudentUser[]>([]);
   const supervisors = ref<ProjectSupervisor[]>([]);
+  const educationPlaces = ref<Place[]>([]);
+  const educationPlacesLoaded = ref<boolean>(false);
+  const projectPlacesLoaded = ref<boolean>(false);
 
   const selectedProjectId = ref<number | null>(null);
   const isLoading = ref<boolean>(false);
@@ -122,6 +126,47 @@ export const useStore = defineStore('educationOffice', () => {
 
   const places = computed<Place[]>(() => {
     return projectPlaces.value.map((obj) => obj.place);
+  });
+
+  const umbrellaPlaces = computed<Place[]>(() => (educationPlaces.value || []).filter((place) => place.is_umbrella));
+
+  // The places page renders its table only once both place lists have arrived and are merged.
+  const placesReady = computed<boolean>(() => educationPlacesLoaded.value && projectPlacesLoaded.value);
+
+  // Umbrella places that are offered to no project of the education, presented as pseudo
+  // project-place rows so the project-places table can show them next to the regular places.
+  // Only umbrellas with a member place offered to the selected project are shown.
+  const umbrellaProjectPlaceRows = computed<ProjectPlace[]>(() => {
+    const offeredPlaceIds = new Set(projectPlaces.value.map((obj: ProjectPlace) => obj.place.id));
+    const offeredMemberPlaceIds = new Set(
+      projectPlaces.value.filter((obj: ProjectPlace) => obj.place.parent).map((obj: ProjectPlace) => obj.place.id),
+    );
+
+    return umbrellaPlaces.value
+      .filter(
+        (place) =>
+          !offeredPlaceIds.has(place.id) &&
+          (place.children || []).some((child: PlaceChild) => offeredMemberPlaceIds.has(child.id)),
+      )
+      .map(
+        (place) =>
+          ({
+            place: {
+              ...place,
+              // -----
+              Type: placeTypeMap.value.get(place.type as number) || undefined,
+              // -----
+              _tags_dict: tags_to_dict(place.tags),
+            },
+            // -----
+            id: null,
+            self: '',
+            project: null,
+            disciplines: [],
+            availability_set: [],
+            _periods: new Set<number>(),
+          }) as unknown as ProjectPlace,
+      );
   });
 
   const projectPlaces = computed<ProjectPlace[]>(() => {
@@ -251,9 +296,49 @@ export const useStore = defineStore('educationOffice', () => {
     }));
   });
 
+  async function fetchEducationPlaces() {
+    educationPlaces.value = [];
+    educationPlacesLoaded.value = false;
+
+    if (!education.value) {
+      return;
+    }
+
+    await api.get(education.value.rel_places).then((res) => {
+      educationPlaces.value = res.data;
+      educationPlacesLoaded.value = true;
+    });
+  }
+
+  /**
+   * Link and unlink member places of an umbrella place in one save.
+   *
+   * The API applies the whole change or none of it, so a failing place leaves the
+   * umbrella as it was. The response updates the local place lists; no refetch is
+   * needed, so an open dialog and the places table stay mounted.
+   *
+   * @param umbrella - The umbrella place.
+   * @param changes - The place ids to add and to remove.
+   * @returns The umbrella place with its updated member places.
+   */
+  async function setUmbrellaMembers(umbrella: Place, changes: UmbrellaMemberChanges): Promise<Place> {
+    const { data } = await api.post<Place>(`${umbrella.self}members/`, changes);
+    const places = apply_umbrella_members(educationPlaces.value, umbrella, data.children || [], changes);
+    const placesById = new Map(places.map((place) => [place.id, place]));
+
+    educationPlaces.value = places;
+    _projectPlaces.value = _projectPlaces.value.map((row) => {
+      const updated = placesById.get(row.place.id);
+      return updated ? { ...row, place: updated } : row;
+    });
+
+    return data;
+  }
+
   async function init() {
     isLoading.value = true;
     await fetchStudents();
+    await fetchEducationPlaces();
     await fetchProjectPlaces();
     await fetchInternships();
     await fetchSupervisors();
@@ -320,6 +405,7 @@ export const useStore = defineStore('educationOffice', () => {
 
   async function fetchProjectPlaces() {
     _projectPlaces.value = [];
+    projectPlacesLoaded.value = false;
 
     if (!project.value) {
       return;
@@ -327,6 +413,7 @@ export const useStore = defineStore('educationOffice', () => {
 
     await api.get(project.value.rel_places).then((res) => {
       _projectPlaces.value = res.data;
+      projectPlacesLoaded.value = true;
     });
   }
 
@@ -413,10 +500,15 @@ export const useStore = defineStore('educationOffice', () => {
     let collection: ApiObject[] = [];
 
     switch (type) {
-      case 'contact':
-        collection = _projectPlaces.value.find((row) => row.place.id === (obj as Contact).place)?.place
-          .contacts as Contact[];
+      case 'contact': {
+        // Contacts belong to project places or to the umbrella places of the education.
+        const projectId = (obj as Contact).place;
+        const projectPlace = _projectPlaces.value.find((row) => row.place.id === projectId);
+        collection = projectPlace
+          ? (projectPlace.place.contacts as Contact[])
+          : (educationPlaces.value.find((place) => place.id === projectId)?.contacts as Contact[]) || [];
         break;
+      }
       case 'emailTemplate':
         collection = emailTemplates.value as EmailTemplate[];
         break;
@@ -491,6 +583,13 @@ export const useStore = defineStore('educationOffice', () => {
     }
   });
 
+  // The places of the education do not depend on the selected project.
+  watch(education, (val) => {
+    if (val) {
+      fetchEducationPlaces();
+    }
+  });
+
   return {
     init,
     fetchStudents,
@@ -498,6 +597,9 @@ export const useStore = defineStore('educationOffice', () => {
     fetchEmailTemplates,
     fetchEmails,
     fetchEmailPlans,
+    fetchEducationPlaces,
+    setUmbrellaMembers,
+    fetchProjectPlaces,
     fetchQuestionings,
     fetchSupervisors,
     setData,
@@ -512,6 +614,10 @@ export const useStore = defineStore('educationOffice', () => {
     internships,
     isLoading,
     places,
+    educationPlaces,
+    umbrellaPlaces,
+    umbrellaProjectPlaceRows,
+    placesReady,
     programs,
     projects,
     project,

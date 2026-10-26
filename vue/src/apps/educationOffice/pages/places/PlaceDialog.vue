@@ -16,6 +16,7 @@
           <q-item-section>{{ $t('contact', 9) }}</q-item-section>
         </q-item>
         <q-item
+          v-if="obj.self"
           clickable
           @click="tab = 'availability'"
           :active="tab == 'availability'"
@@ -57,50 +58,69 @@
     <template #page>
       <q-tab-panels v-model="tab" class="q-pb-lg">
         <q-tab-panel name="info">
-          <div class="q-gutter-sm">
-            <readonly-field :value="project?.name || ''" :label="$t('project')" />
-            <q-input v-model="obj.place.name" dense :label="$t('field.name')" />
-            <q-input v-model="obj.place.code" dense :label="$t('field.code')" />
-            <discipline-select
-              v-if="education"
-              v-model="obj.disciplines"
-              multiple
-              :disciplines="education.disciplines"
-              :label="$t('discipline', 9)"
-            />
-            <place-option-select
-              v-if="education && education.place_locations.length"
-              v-model="obj.place.location"
-              :place-types="education.place_locations"
-              :label="$t('place_location')"
-            />
-            <place-option-select
-              v-if="education && education.place_types.length"
-              v-model="obj.place.type"
-              :place-types="education.place_types"
-              :label="$t('place_type')"
-            />
-            <q-select
-              v-model="obj.place.default_language"
-              dense
-              :label="$t('language')"
-              :options="languageOptions"
-              options-dense
-              emit-value
-              map-options
-            />
-            <q-toggle
-              v-model="obj.place.is_flagged"
-              :label="$t('form.place.add_flag')"
-              left-label
-              color="orange"
-              class="q-mt-lg"
-              checked-icon="flag"
-            />
-            <div v-if="obj.place.is_flagged" class="text-caption">{{ $t('check_remarks') }}</div>
+          <div class="row q-col-gutter-xl">
+            <div class="col-12 col-md-8">
+              <div class="q-gutter-sm">
+                <readonly-field v-if="obj.self" :value="project?.name || ''" :label="$t('project')" />
+                <q-input v-model="obj.place.name" dense :label="$t('field.name')" />
+                <q-input v-model="obj.place.code" dense :label="$t('field.code')" />
+                <discipline-select
+                  v-if="education && obj.self"
+                  v-model="obj.disciplines"
+                  multiple
+                  :disciplines="education.disciplines"
+                  :label="$t('discipline', 9)"
+                />
+                <place-option-select
+                  v-if="education && education.place_locations.length"
+                  v-model="obj.place.location"
+                  :place-types="education.place_locations"
+                  :label="$t('place_location')"
+                />
+                <place-option-select
+                  v-if="education && education.place_types.length"
+                  v-model="obj.place.type"
+                  :place-types="education.place_types"
+                  :label="$t('place_type')"
+                />
+                <q-select
+                  v-model="obj.place.default_language"
+                  dense
+                  :label="$t('language')"
+                  :options="languageOptions"
+                  options-dense
+                  emit-value
+                  map-options
+                />
+              </div>
+            </div>
+            <div class="col-12 col-md">
+              <place-box :place="obj.place" :show-name="false" :title="$t('contact')" />
+              <info-box v-if="obj.place.parent_name" class="q-mt-sm">
+                <div class="row no-wrap items-start q-gutter-x-sm">
+                  <q-icon :name="iconInfo" color="ugent" size="14px" class="q-mt-xs" />
+                  <p class="q-mb-none">
+                    {{ $t('form.place.belongs_to_umbrella') }}: <strong>{{ obj.place.parent_name }}</strong>
+                  </p>
+                </div>
+              </info-box>
+              <info-box data-test="flag-box" class="q-mt-sm" :class="{ 'bg-orange-1': obj.place.is_flagged }">
+                <div class="row no-wrap items-center q-gutter-x-sm">
+                  <q-icon
+                    :name="obj.place.is_flagged ? iconFlag : iconFlagOutline"
+                    :color="obj.place.is_flagged ? 'orange' : 'ugent'"
+                    size="14px"
+                  />
+                  <span class="col">
+                    {{ obj.place.is_flagged ? $t('form.place.problematic_place') : $t('form.place.valid_place') }}
+                  </span>
+                  <q-toggle v-model="obj.place.is_flagged" color="orange" dense />
+                </div>
+              </info-box>
+            </div>
           </div>
         </q-tab-panel>
-        <q-tab-panel name="availability">
+        <q-tab-panel v-if="obj.self" name="availability">
           <div v-for="period in project?.periods" :key="period.id" class="row q-col-gutter-md">
             <div class="col-12 col-md-6">
               {{ period.ProgramInternship?.Block?.name }} / {{ period.ProgramInternship?.name }}<br />
@@ -170,7 +190,7 @@
             outline
             color="red"
             :label="$t('form.place.delete')"
-            :disable="projectPlacesWithInternships.has(obj.id)"
+            :disable="!obj.self || projectPlacesWithInternships.has(obj.id)"
           />
         </template>
         <form-btn
@@ -210,6 +230,7 @@ import FullDialog from '@/components/FullDialog.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
 import EmbeddedForm from '@/components/custom_forms/EmbeddedForm.vue';
 import EmailsView from '@/components/emails/EmailsView.vue';
+import InfoBox from '@/components/InfoBox.vue';
 import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
@@ -217,6 +238,7 @@ import FilesView from '@/components/rel/FilesView.vue';
 import PhoneNumbersView from '@/components/rel/PhoneNumbersView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import PlaceContacts from './PlaceContacts.vue';
+import PlaceBox from '@/components/PlaceBox.vue';
 import PlaceOptionSelect from '../../components/PlaceOptionSelect.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
@@ -226,6 +248,8 @@ import {
   iconContacts,
   iconEmails,
   iconFiles,
+  iconFlag,
+  iconFlagOutline,
   iconInfo,
   iconInfoSheet,
   iconNumbers,
@@ -281,15 +305,19 @@ function save() {
       ...obj.value.place,
     })
     .then(() => {
-      api
-        .put(obj.value.self, {
-          ...obj.value,
-          place_id: obj.value.place.id,
-        })
-        .then((res) => {
-          syncProjectPlaceInfo(res.data);
-          notify.success(t('form.place.saved'));
-        });
+      if (obj.value.self) {
+        return api
+          .put(obj.value.self, {
+            ...obj.value,
+            place_id: obj.value.place.id,
+          })
+          .then((res) => {
+            syncProjectPlaceInfo(res.data);
+            notify.success(t('form.place.saved'));
+          });
+      }
+      notify.success(t('form.place.saved'));
+      store.fetchEducationPlaces().catch(() => {});
     })
     .finally(() => {
       savingPlace.value = false;

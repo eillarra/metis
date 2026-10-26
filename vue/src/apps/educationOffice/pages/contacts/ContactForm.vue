@@ -16,7 +16,7 @@
           <div class="q-gutter-sm">
             <readonly-field v-if="obj.Place" :label="$t('place')" :value="obj.Place?.name" />
             <div class="row q-col-gutter-lg q-pt-sm">
-              <q-checkbox v-model="obj.is_mentor" :label="t('mentor')" class="col-6 col-md-2" />
+              <q-checkbox v-if="!adminOnly" v-model="obj.is_mentor" :label="t('mentor')" class="col-6 col-md-2" />
               <q-checkbox v-model="obj.is_admin" :label="t('admin')" class="col-6 col-md-2" />
             </div>
             <div class="q-mt-md">
@@ -130,6 +130,7 @@ const emit = defineEmits(['delete:obj']);
 
 const props = defineProps<{
   obj: Contact;
+  adminOnly?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -144,6 +145,10 @@ const saving = ref<boolean>(false);
 const sendingWelcome = ref<boolean>(false);
 const deleting = ref<boolean>(false);
 
+// A contact of an umbrella place is an admin and never a mentor, so the mentor flag
+// is not offered and is cleared on save.
+const adminOnly = computed<boolean>(() => !!props.adminOnly || !!props.obj.Place?.is_umbrella);
+
 const sortedEmailAddresses = computed<EmailAddressObject[]>(() => {
   return [...obj.value.email_addresses].sort((a, b) => {
     return a.email.localeCompare(b.email);
@@ -155,11 +160,16 @@ function save() {
 
   saving.value = true;
 
+  const data = {
+    ...obj.value,
+    user_id: obj.value.user.id,
+    // A contact of an umbrella place is never a mentor, even when the stored contact
+    // still carries the legacy flag.
+    ...(adminOnly.value ? { is_mentor: false } : {}),
+  };
+
   api
-    .put(obj.value.self, {
-      ...obj.value,
-      user_id: obj.value.user.id,
-    })
+    .put(obj.value.self, data)
     .then((res) => {
       obj.value.updated_at = res.data.updated_at;
       obj.value.updated_by = res.data.updated_by;

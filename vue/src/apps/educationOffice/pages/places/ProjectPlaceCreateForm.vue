@@ -111,7 +111,7 @@ function placeMapper(data: ApiObject[]) {
     id: obj.id,
     name: (obj as Place).name,
     caption: `${(obj as Place).Type?.name}`,
-    disable: placeIdsUsed.value.has(obj.id),
+    disable: placeIdsUsed.value.has(obj.id) || Boolean((obj as Place).is_umbrella),
   }));
 }
 

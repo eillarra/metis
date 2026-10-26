@@ -1,3 +1,4 @@
+import { matFlag, matOutlinedFlag } from '@quasar/extras/material-icons';
 import {
   symSharpAccountBox,
   symSharpAccountTree,
@@ -82,6 +83,7 @@ import {
   symSharpSignature,
   symSharpSmartToy,
   symSharpSplitscreenLeft,
+  symSharpStackGroup,
   symSharpStackedEmail,
   symSharpStylusNote,
   symSharpTranslate,
@@ -196,6 +198,8 @@ export const iconEvaluations = symSharpChecklist;
 export const iconFiles = symSharpFolderOpen;
 export const iconFilesBadge = symSharpFolderCheck;
 export const iconFilesEmpty = symSharpFolder;
+export const iconFlag = matFlag;
+export const iconFlagOutline = matOutlinedFlag;
 export const iconInternship = symSharpDateRange;
 export const iconMentors = symSharpContacts;
 export const iconPlace = symSharpCorporateFare;
@@ -210,6 +214,7 @@ export const iconTasks = symSharpDomainVerification;
 export const iconTimesheet = symSharpSchedule;
 export const iconTops = symSharpFormatListNumbered;
 export const iconTrack = symSharpAccountTree;
+export const iconUmbrella = symSharpStackGroup;
 
 export const iconEvaluationAdd = symSharpDocsAddOn;
 export const iconTimesheetAdd = symSharpMoreTime;
