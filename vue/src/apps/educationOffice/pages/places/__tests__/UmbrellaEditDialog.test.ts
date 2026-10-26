@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
-import { Quasar } from 'quasar';
+import { QSelect, Quasar } from 'quasar';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import UmbrellaEditDialog from '../UmbrellaEditDialog.vue';
 import MemberPlaceCreateForm from '../MemberPlaceCreateForm.vue';
 import { useStore } from '../../../store.js';
+import { api } from '@/axios.ts';
 
 const apiGet = vi.hoisted(() => vi.fn());
 
@@ -41,6 +42,10 @@ const i18n = createI18n({
       remove_from_umbrella: 'Remove from umbrella',
       no_member_places: 'This umbrella place has no member places yet.',
       no_member_places_available: 'No places are available to add.',
+      no_member_places_in_project: 'None of the member places is offered to this project.',
+      member_places_filter: 'Show',
+      in_project: 'In this project',
+      all: 'All',
       admin: 'Admin | Admins',
       field: { name: 'Name', code: 'Code', email: 'Email | Emails' },
       form: {
@@ -148,6 +153,11 @@ async function openMembersTab(wrapper: ReturnType<typeof mount>) {
   await flushPromises();
 }
 
+async function setMemberFilter(wrapper: ReturnType<typeof mount>, value: 'project' | 'all') {
+  wrapper.findComponent(QSelect).vm.$emit('update:modelValue', value);
+  await flushPromises();
+}
+
 describe('UmbrellaEditDialog', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -164,18 +174,42 @@ describe('UmbrellaEditDialog', () => {
     expect(wrapper.text()).toContain('Umbrella place');
   });
 
-  it('lists the member places in the places table with their code and location', async () => {
+  it('lists the member places with their location and without the internal code', async () => {
     const { umbrella: seeded } = seedStore();
 
     const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
     await flushPromises();
     await openMembersTab(wrapper);
+    await setMemberFilter(wrapper, 'all');
 
     const row = wrapper.find('tbody tr');
     expect(row.text()).toContain('Member A');
-    expect(row.text()).toContain('A');
     expect(row.text()).toContain('Ghent');
+    expect(wrapper.find('thead').text()).not.toContain('Code');
     expect(wrapper.findAll('h4').map((heading) => heading.text())).toContain('Member places');
+  });
+
+  it('falls back to the education place location when the member payload has none', async () => {
+    const { store, umbrella: seeded } = seedStore([{ id: 12, name: 'Member A', code: 'A', location: 5 } as PlaceChild]);
+    store.education = {
+      id: 1,
+      rel_places: '/api/v1/educations/1/places/',
+      place_locations: [{ id: 5, name: 'Ghent' }],
+      place_types: [],
+    } as unknown as Education;
+    apiGet.mockImplementation((url?: string) => {
+      if ((url ?? '').includes('educations/1/places')) {
+        return Promise.resolve({ data: [{ id: 12, name: 'Member A', code: 'A', location: 5 }] });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+    await openMembersTab(wrapper);
+    await setMemberFilter(wrapper, 'all');
+
+    expect(wrapper.find('tbody tr').text()).toContain('Ghent');
   });
 
   it('opens the member place create form through the same new button as the other tables', async () => {
@@ -203,6 +237,7 @@ describe('UmbrellaEditDialog', () => {
     const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
     await flushPromises();
     await openMembersTab(wrapper);
+    await setMemberFilter(wrapper, 'all');
 
     const cells = wrapper.findAll('tbody tr')[0].findAll('td');
     await cells[cells.length - 1].find('.q-icon').trigger('click');
@@ -243,6 +278,77 @@ describe('UmbrellaEditDialog', () => {
     await edit.trigger('click');
 
     expect(wrapper.emitted('edit:row')).toEqual([[{ _self: store.projectPlaces[0] }]]);
+  });
+
+  it('shows only the member places offered to the project by default', async () => {
+    const { store, umbrella: seeded } = seedStore([
+      { id: 12, name: 'Member A', code: 'A', location: 5, location_name: 'Ghent' },
+      { id: 16, name: 'Member B', code: 'B' },
+    ]);
+    store.projects = [{ id: 1, rel_places: '/api/v1/projects/1/places/', periods: [] } as unknown as Project];
+    store.selectedProjectId = 1;
+    apiGet.mockImplementation((url?: string) => {
+      if ((url ?? '').includes('projects/1/places')) {
+        return Promise.resolve({
+          data: [
+            {
+              id: 100,
+              project: 1,
+              place: { id: 12, name: 'Member A', parent: 10, tags: [] },
+              disciplines: [],
+              availability_set: [],
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    await flushPromises();
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+    await openMembersTab(wrapper);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.find('tbody').text()).toContain('Member A');
+    expect(wrapper.find('tbody').text()).not.toContain('Member B');
+
+    await setMemberFilter(wrapper, 'all');
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(wrapper.find('tbody').text()).toContain('Member B');
+  });
+
+  it('tells that no member place is offered to the project when the filter hides them all', async () => {
+    const { umbrella: seeded } = seedStore();
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+    await openMembersTab(wrapper);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(0);
+    expect(wrapper.text()).toContain('None of the member places is offered to this project.');
+  });
+
+  it('saves the umbrella in the store without reloading the places list', async () => {
+    const { store, umbrella: seeded } = seedStore();
+    vi.mocked(api.put).mockResolvedValue({ data: { ...seeded, name: 'Renamed umbrella' } } as never);
+    const getCallsBefore = apiGet.mock.calls.length;
+
+    const wrapper = mount(UmbrellaEditDialog, { props: { obj: makeProjectPlace(seeded) }, global });
+    await flushPromises();
+
+    await wrapper.find('input').setValue('Renamed umbrella');
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Save place')!
+      .trigger('click');
+    await flushPromises();
+
+    expect(api.put).toHaveBeenCalled();
+    expect(store.educationPlaces.find((place) => place.id === seeded.id)?.name).toBe('Renamed umbrella');
+    // No refetch: the table keeps its rows instead of emptying and showing its loading state.
+    expect(apiGet.mock.calls).toHaveLength(getCallsBefore);
   });
 
   it('shows an empty state when the umbrella has no member places', async () => {

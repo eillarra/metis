@@ -81,8 +81,8 @@ async function createUmbrella() {
 
   submitting.value = true;
   try {
-    await api.post(education.value.rel_places, { ...obj.value, is_umbrella: true });
-    await store.fetchEducationPlaces();
+    const { data } = await api.post<Place>(education.value.rel_places, { ...obj.value, is_umbrella: true });
+    store.createObj('place', data);
     obj.value = { name: '', code: '' };
     notify.success(t('form.place.create.success'));
     emit('create:obj');

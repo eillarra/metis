@@ -69,11 +69,25 @@
         <q-tab-panel name="members">
           <div class="row q-col-gutter-sm q-mb-lg">
             <h4 class="col-12 col-md-6 q-mt-none q-mb-none">{{ $t('member_place', 9) }}</h4>
+            <div class="col"></div>
+            <q-select
+              v-model="memberFilter"
+              :options="memberFilterOptions"
+              dense
+              rounded
+              outlined
+              emit-value
+              map-options
+              options-dense
+              :label="$t('member_places_filter')"
+              class="col-6 col-md-3"
+              data-test="member-filter"
+            />
           </div>
           <data-table
             :columns="memberColumns"
             :rows="memberRows"
-            :query-columns="['name', 'code']"
+            :query-columns="['name']"
             :create-form-component="MemberPlaceCreateForm"
             :create-parent="umbrella"
             :loading="processing"
@@ -95,7 +109,9 @@
               />
             </template>
           </data-table>
-          <div v-if="!memberRows.length" class="text-grey-6">{{ $t('no_member_places') }}</div>
+          <div v-if="!memberRows.length" class="text-grey-6">
+            {{ (umbrella.children || []).length ? $t('no_member_places_in_project') : $t('no_member_places') }}
+          </div>
         </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.place.rel_remarks" :visibility-options="['student']" />
@@ -173,12 +189,18 @@ const tab = ref('info');
 const obj = ref<ProjectPlace>(props.obj);
 const savingPlace = ref<boolean>(false);
 const processing = ref<boolean>(false);
+const memberFilter = ref<'project' | 'all'>('project');
 const iconSize = '16px';
 
 // The members tab follows the store, so the table refreshes right after an add or a remove.
 const umbrella = computed<Place>(
   () => educationPlaces.value.find((place) => place.id === obj.value.place.id) || obj.value.place,
 );
+
+const memberFilterOptions = computed(() => [
+  { label: t('in_project'), value: 'project' },
+  { label: t('all'), value: 'all' },
+]);
 
 const memberColumns = computed(() => [
   {
@@ -190,13 +212,6 @@ const memberColumns = computed(() => [
     sortable: true,
     headerClasses: 'sticky-left',
     classes: 'sticky-left',
-  },
-  {
-    name: 'code',
-    field: 'code',
-    label: t('field.code'),
-    align: 'left',
-    sortable: true,
   },
   {
     name: 'location',
@@ -225,8 +240,8 @@ const memberColumns = computed(() => [
   },
 ]);
 
-const memberRows = computed(() =>
-  (umbrella.value.children || []).map((child) => {
+const memberRows = computed(() => {
+  const rows = (umbrella.value.children || []).map((child) => {
     const place = educationPlaces.value.find((candidate) => candidate.id === child.id);
     const location = education.value?.place_locations.find((candidate) => candidate.id === place?.location);
     const type = education.value?.place_types.find((candidate) => candidate.id === place?.type);
@@ -234,13 +249,15 @@ const memberRows = computed(() =>
     return {
       _self: place || (child as unknown as Place),
       name: child.name,
-      code: child.code,
       location: child.location_name || location?.name || '-',
       type: type?.name || '-',
       has_admins: !!place?.contacts?.some((contact) => contact.is_admin),
     };
-  }),
-);
+  });
+
+  // Only the member places that are offered to the selected project can be edited from here.
+  return memberFilter.value === 'all' ? rows : rows.filter((row) => editTarget(row._self));
+});
 
 const hasRemarks = computed<boolean>(() => (Number(obj.value.place._tags_dict?.['remarks.count']) || 0) > 0);
 
@@ -277,16 +294,12 @@ function save() {
 
   savingPlace.value = true;
   api
-    .put(obj.value.place.self, {
+    .put<Place>(obj.value.place.self, {
       ...obj.value.place,
     })
-    .then(() => {
-      store
-        .fetchEducationPlaces()
-        .then(() => {
-          notify.success(t('form.place.saved'));
-        })
-        .catch(() => {});
+    .then(({ data }) => {
+      store.updateObj('place', data);
+      notify.success(t('form.place.saved'));
     })
     .catch((error) => notify.apiError(error as AxiosError))
     .finally(() => {

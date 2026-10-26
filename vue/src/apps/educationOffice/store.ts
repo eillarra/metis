@@ -517,6 +517,9 @@ export const useStore = defineStore('educationOffice', () => {
       case 'projectPlace':
         collection = _projectPlaces.value as ProjectPlace[];
         break;
+      case 'place':
+        collection = educationPlaces.value as ApiObject[];
+        break;
       case 'questioning':
         collection = questionings.value as Questioning[];
         break;

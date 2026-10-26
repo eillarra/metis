@@ -332,4 +332,36 @@ describe('educationOffice store', () => {
     expect(store.educationPlaces[2].parent).toBeNull();
     expect(updated).toEqual({ id: 10, children: [{ id: 11, name: 'Added', code: 'A' }] });
   });
+
+  it('keeps the education places in the store when an umbrella is created or saved', async () => {
+    const store = useStore();
+    store.educationPlaces = [
+      {
+        id: 20,
+        name: 'Old umbrella',
+        code: 'UMB-20',
+        is_umbrella: true,
+        parent: null,
+        children: [],
+        tags: [],
+        contacts: [],
+      } as unknown as Place,
+    ];
+
+    store.updateObj('place', { ...store.educationPlaces[0], name: 'Renamed umbrella' } as Place);
+    store.createObj('place', {
+      id: 21,
+      name: 'New umbrella',
+      code: 'UMB-21',
+      is_umbrella: true,
+      parent: null,
+      children: [],
+      tags: [],
+      contacts: [],
+    } as unknown as Place);
+
+    expect(store.educationPlaces.map((place) => place.name)).toEqual(['Renamed umbrella', 'New umbrella']);
+    // The list is updated in place, so the places table keeps its rows instead of reloading.
+    expect(apiGet).not.toHaveBeenCalled();
+  });
 });
