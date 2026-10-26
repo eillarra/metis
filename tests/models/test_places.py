@@ -182,9 +182,16 @@ class TestUmbrellaContacts:
 
     def test_contact_of_an_umbrella_place_cannot_be_a_mentor(self, umbrella):
         """A contact of an umbrella place may not keep the mentor flag."""
-        contact = ContactFactory(place=umbrella, is_mentor=True)
+        contact = ContactFactory(place=umbrella, is_admin=True, is_mentor=True)
 
         with pytest.raises(ValidationError, match="cannot be a mentor"):
+            contact.clean()
+
+    def test_contact_of_an_umbrella_place_must_be_an_admin(self, umbrella):
+        """A contact of an umbrella place may not lose the admin flag."""
+        contact = ContactFactory(place=umbrella, is_admin=False, is_mentor=False)
+
+        with pytest.raises(ValidationError, match="must be an admin"):
             contact.clean()
 
     def test_contact_of_a_member_place_may_be_a_mentor(self, member):

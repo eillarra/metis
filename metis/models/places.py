@@ -208,14 +208,18 @@ class Contact(PhoneNumbersMixin, RemarksMixin, BaseModel):
         return f"{self.user} ({self.place.code})"
 
     def clean(self) -> None:
-        """Validate that a contact of an umbrella place is no mentor.
+        """Validate that a contact of an umbrella place is an admin and no mentor.
 
         An umbrella place groups member places and its contacts manage the group, so
-        they do not mentor internships themselves.
+        they are admins and do not mentor internships themselves.
 
-        :raises ValidationError: If the contact is a mentor of an umbrella place.
+        :raises ValidationError: If the contact is no admin of, or a mentor of, an umbrella place.
         """
-        if self.is_mentor and self.place_id and self.place.is_umbrella:
+        if not (self.place_id and self.place.is_umbrella):
+            return
+        if not self.is_admin:
+            raise ValidationError("A contact of an umbrella place must be an admin.")
+        if self.is_mentor:
             raise ValidationError("A contact of an umbrella place cannot be a mentor.")
 
     def can_be_managed_by(self, user) -> bool:

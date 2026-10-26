@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 class PlaceViewSet(EducationNestedModelViewSet):
     """API endpoint for managing places."""
 
-    queryset = Place.objects.select_related("updated_by").prefetch_related(
+    queryset = Place.objects.select_related("updated_by", "parent").prefetch_related(
         "education",
         "contacts__user",
         "contacts__updated_by",

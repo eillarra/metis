@@ -14,7 +14,7 @@ from .projects import ProjectNestedModelViewSet
 class ProjectPlaceViewSet(ProjectNestedModelViewSet):
     """API endpoint for managing project places."""
 
-    queryset = ProjectPlace.objects.select_related("place").prefetch_related(
+    queryset = ProjectPlace.objects.select_related("place", "place__parent").prefetch_related(
         "availability_set",
         "disciplines",
         "place__contacts__user",
@@ -35,7 +35,7 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
     search_fields = ("place__name", "place__code")
 
     def perform_create(self, serializer) -> None:
-        """Create model instance."""  # noqa: D102
+        """Create model instance."""
         self.validate(serializer)
         serializer.save(project=self.get_project(), created_by=self.request.user)
 
@@ -68,7 +68,7 @@ class ProjectPlaceViewSet(ProjectNestedModelViewSet):
             ):
                 raise invalid_request("Disciplines are limited to the disciplines of the education.")
         except DjangoValidationError as exc:
-            raise invalid_request(str(exc)) from exc
+            raise invalid_request(" ".join(exc.messages)) from exc
 
     @action(detail=True, methods=["put"])
     def availability(self, request, *args, **kwargs):

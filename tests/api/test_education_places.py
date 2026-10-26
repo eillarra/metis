@@ -288,6 +288,20 @@ class TestForOfficeMember(TestForPlaceAdmin):
         assert response.status_code == status.OK
         assert response.data["name"] == "Renamed place"
 
+    def test_place_list_does_not_query_the_umbrella_per_member_place(
+        self, api_client, t_education, django_assert_num_queries
+    ):
+        """The place list loads its umbrella with the place, not once per member place."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        for index in range(4):
+            PlaceFactory(education=t_education, name=f"Member {index}", code=f"MEM{index}", parent=umbrella)
+        url = reverse("v1:education-place-list", args=[t_education.id])
+
+        with django_assert_num_queries(20):
+            response = api_client.get(url)
+
+        assert response.status_code == status.OK
+
     def test_set_umbrella_place(self, api_client, t_education, t_place):  # noqa: D102
         """A place of the same education may become a member place of an umbrella place."""
         umbrella = PlaceFactory(education=t_education, is_umbrella=True)
@@ -420,6 +434,19 @@ class TestForOfficeMember(TestForPlaceAdmin):
         assert "detail" in response.data
         contact.refresh_from_db()
         assert contact.is_mentor is False
+
+    def test_umbrella_contact_cannot_lose_admin(self, api_client, t_education):
+        """An umbrella place only carries admins, so its contacts cannot be demoted."""
+        umbrella = PlaceFactory(education=t_education, is_umbrella=True)
+        contact = ContactFactory(place=umbrella, is_admin=True, is_mentor=False)
+        url = reverse("v1:education-place-contact-detail", args=[t_education.id, umbrella.id, contact.id])
+
+        response = api_client.patch(url, {"is_admin": False})
+
+        assert response.status_code == status.BAD_REQUEST
+        assert response.data["detail"] == "A contact of an umbrella place must be an admin."
+        contact.refresh_from_db()
+        assert contact.is_admin is True
 
     def test_member_place_contact_can_still_become_a_mentor(self, api_client, t_education):
         """A member place keeps mentors."""

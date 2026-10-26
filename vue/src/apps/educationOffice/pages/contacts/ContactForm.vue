@@ -17,7 +17,8 @@
             <readonly-field v-if="obj.Place" :label="$t('place')" :value="obj.Place?.name" />
             <div class="row q-col-gutter-lg q-pt-sm">
               <q-checkbox v-if="!adminOnly" v-model="obj.is_mentor" :label="t('mentor')" class="col-6 col-md-2" />
-              <q-checkbox v-model="obj.is_admin" :label="t('admin')" class="col-6 col-md-2" />
+              <q-checkbox v-if="adminOnly" :model-value="true" :label="t('admin')" class="col-6 col-md-2" disable />
+              <q-checkbox v-else v-model="obj.is_admin" :label="t('admin')" class="col-6 col-md-2" />
             </div>
             <div class="q-mt-md">
               <span class="text-body2">{{ $t('field.email_address', 9) }}</span>
@@ -163,9 +164,9 @@ function save() {
   const data = {
     ...obj.value,
     user_id: obj.value.user.id,
-    // A contact of an umbrella place is never a mentor, even when the stored contact
-    // still carries the legacy flag.
-    ...(adminOnly.value ? { is_mentor: false } : {}),
+    // A contact of an umbrella place is an admin and never a mentor, even when the
+    // stored contact still carries a legacy flag.
+    ...(adminOnly.value ? { is_admin: true, is_mentor: false } : {}),
   };
 
   api

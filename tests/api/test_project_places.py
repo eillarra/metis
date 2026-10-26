@@ -141,6 +141,7 @@ class TestForOfficeMember(TestForAuthenticated):
         response = api_client.post(url, data)
 
         assert response.status_code == status.BAD_REQUEST
+        assert response.data["detail"] == "Umbrella places cannot be offered to a project."
 
 
 class TestForProjectSupervisor(TestForAuthenticated):

@@ -82,10 +82,16 @@ describe('ContactForm', () => {
     await flushPromises();
 
     expect(wrapper.findAllComponents(QCheckbox)).toHaveLength(1);
+    const admin = wrapper.findComponent(QCheckbox);
+    expect(admin.props('modelValue')).toBe(true);
+    expect(admin.props('disable')).toBe(true);
   });
 
   it('saves an umbrella contact without the mentor right', async () => {
-    const wrapper = mount(ContactForm, { props: { obj: makeContact(), adminOnly: true }, global });
+    const wrapper = mount(ContactForm, {
+      props: { obj: makeContact({ is_admin: false }), adminOnly: true },
+      global,
+    });
     await flushPromises();
 
     await wrapper
