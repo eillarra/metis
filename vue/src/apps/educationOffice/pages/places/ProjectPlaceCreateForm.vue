@@ -114,9 +114,9 @@ function placeMapper(data: ApiObject[]) {
     return {
       id: place.id,
       name: place.name,
-      // The API returns the place type id; the type name comes from the education. A place
-      // without a type falls back to its code instead of printing "undefined".
-      caption: type?.name || place.code,
+      // The API returns the place type id; the type name comes from the education.
+      // Umbrella places are labelled as such, and a place without a type shows "-".
+      caption: place.is_umbrella ? t('umbrella_place') : type?.name || '-',
       disable: placeIdsUsed.value.has(place.id) || Boolean(place.is_umbrella),
     };
   });

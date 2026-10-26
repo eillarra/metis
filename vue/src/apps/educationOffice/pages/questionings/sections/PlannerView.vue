@@ -134,7 +134,7 @@ function placeMapper(data: ApiObject[]) {
     return {
       id: obj.id,
       name: (obj as ProjectPlace).place.name,
-      caption: `${(obj as ProjectPlace).place.Type?.name}`,
+      caption: (obj as ProjectPlace).place.Type?.name || '-',
     };
   });
 }

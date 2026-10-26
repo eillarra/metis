@@ -146,7 +146,7 @@ function placeMapper(data: ApiObject[]) {
     return {
       id: place.id,
       name: place.name,
-      caption: `${place.Type?.name}`,
+      caption: place.Type?.name || '-',
     };
   });
 }

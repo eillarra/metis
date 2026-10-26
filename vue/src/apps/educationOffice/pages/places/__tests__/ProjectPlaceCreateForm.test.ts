@@ -22,6 +22,8 @@ const i18n = createI18n({
   messages: {
     en: {
       place: 'Place | Places',
+      place_type: 'Place type',
+      umbrella_place: 'Umbrella place',
       discipline: 'Discipline | Disciplines',
       form: {
         add_to_project: 'Add to project',
@@ -70,7 +72,7 @@ describe('ProjectPlaceCreateForm', () => {
     vi.clearAllMocks();
   });
 
-  it('captions a place with its type name and falls back to its code', async () => {
+  it('captions a place with its type, the umbrella label or a dash', async () => {
     seedStore();
 
     const wrapper = mount(ProjectPlaceCreateForm, { global });
@@ -82,10 +84,12 @@ describe('ProjectPlaceCreateForm', () => {
     const options = mapper([
       { id: 7, name: 'Place G', code: 'G', type: 5, is_umbrella: false },
       { id: 8, name: 'Place H', code: 'H', type: null, is_umbrella: false },
+      { id: 9, name: 'Umbrella', code: 'U', type: null, is_umbrella: true },
     ]);
 
     // The API only knows the place type id, so the caption must not print "undefined".
     expect(options[0].caption).toBe('Hospital');
-    expect(options[1].caption).toBe('H');
+    expect(options[1].caption).toBe('-');
+    expect(options[2].caption).toBe('Umbrella place');
   });
 });

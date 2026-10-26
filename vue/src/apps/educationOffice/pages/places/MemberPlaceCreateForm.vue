@@ -51,7 +51,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const store = useStore();
-const { educationPlaces } = storeToRefs(store);
+const { education, educationPlaces } = storeToRefs(store);
 
 const selected = ref<QuasarAutocompleteOption[]>([]);
 const processing = ref<boolean>(false);
@@ -73,11 +73,16 @@ function placeMapper(data: ApiObject[]) {
 
   return data
     .filter((obj) => availableIds.has(obj.id))
-    .map((obj) => ({
-      id: obj.id,
-      name: (obj as Place).name,
-      caption: (obj as Place).code,
-    }));
+    .map((obj) => {
+      const place = obj as Place;
+      const type = education.value?.place_types.find((candidate) => candidate.id === place.type);
+
+      return {
+        id: place.id,
+        name: place.name,
+        caption: type?.name || '-',
+      };
+    });
 }
 
 async function add() {

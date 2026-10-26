@@ -7,6 +7,7 @@ import { Quasar } from 'quasar';
 import MemberPlaceCreateForm from '../MemberPlaceCreateForm.vue';
 import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
 import { useStore } from '../../../store.js';
+import { api } from '@/axios.ts';
 
 vi.mock('@/axios.ts', () => ({
   api: { post: vi.fn(), get: vi.fn() },
@@ -91,6 +92,26 @@ describe('MemberPlaceCreateForm', () => {
 
     expect(wrapper.find('p').classes()).toContain('text-body1');
     expect(wrapper.findComponent(ApiAutocomplete).exists()).toBe(true);
+  });
+
+  it('captions the place options with their type', async () => {
+    const store = seedStore();
+    store.education = {
+      id: 1,
+      rel_places: '/api/v1/educations/1/places/',
+      place_types: [{ id: 5, name: 'Hospital' }],
+    } as unknown as Education;
+    vi.mocked(api.get).mockResolvedValue({ data: store.educationPlaces } as never);
+
+    const wrapper = mount(MemberPlaceCreateForm, { props: { parent: umbrella }, global });
+    await flushPromises();
+
+    const mapper = wrapper.findComponent(ApiAutocomplete).props('mapper') as (
+      data: ApiObject[],
+    ) => QuasarAutocompleteOption[];
+    const options = mapper([{ id: 11, name: 'Free place', code: 'F', type: 5, is_umbrella: false }]);
+
+    expect(options[0].caption).toBe('Hospital');
   });
 
   it('adds the selected places through the store', async () => {
