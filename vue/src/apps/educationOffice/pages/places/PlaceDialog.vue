@@ -219,6 +219,7 @@
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import type { AxiosError } from 'axios';
 
 import { api } from '@/axios.ts';
 import { confirm } from '@/dialog';
@@ -321,6 +322,7 @@ function save() {
       }
       notify.success(t('form.place.saved'));
     })
+    .catch((error) => notify.apiError(error as AxiosError))
     .finally(() => {
       savingPlace.value = false;
     });

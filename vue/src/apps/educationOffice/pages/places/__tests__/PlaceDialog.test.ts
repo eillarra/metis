@@ -9,6 +9,7 @@ import { iconFlag, iconFlagOutline } from '@/icons';
 import { useStore } from '../../../store.js';
 import messages from '@/locales';
 import { api } from '@/axios.ts';
+import { notify } from '@/notify';
 
 vi.mock('@/axios.ts', () => ({
   api: {
@@ -130,6 +131,35 @@ describe('PlaceDialog', () => {
     expect(wrapper.find('[data-test="flag-box"]').findComponent(QIcon).props('color')).toBe('orange');
     // Only the location and type selectors remain.
     expect(wrapper.findAll('.place-option-select-stub')).toHaveLength(2);
+  });
+
+  it('saves a place that is not in the education places list without breaking the project place save', async () => {
+    const store = seedStore();
+    const projectPlace = {
+      ...makeProjectPlace(null),
+      self: '/api/v1/projects/1/places/100/',
+    } as ProjectPlace;
+    // A place created in this session can be missing from the education places list.
+    store.educationPlaces = [];
+
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as never);
+    vi.mocked(api.put)
+      .mockResolvedValueOnce({ data: { ...projectPlace.place, name: 'Renamed place' } } as never)
+      .mockResolvedValueOnce({ data: projectPlace } as never);
+
+    const wrapper = mount(PlaceDialog, { props: { obj: projectPlace }, global });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Save place')!
+      .trigger('click');
+    await flushPromises();
+
+    // Both the place and the project place are saved, and the success message shows.
+    expect(vi.mocked(api.put)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(notify.success)).toHaveBeenCalled();
+    expect(store.educationPlaces).toHaveLength(0);
   });
 
   it('shows no umbrella note for a place without an umbrella', async () => {

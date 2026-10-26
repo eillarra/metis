@@ -6,7 +6,9 @@ import { Quasar } from 'quasar';
 
 import ProjectPlaceCreateForm from '../ProjectPlaceCreateForm.vue';
 import ApiAutocomplete from '@/components/forms/ApiAutocomplete.vue';
+import DisciplineSelect from '@/components/forms/DisciplineSelect.vue';
 import { useStore } from '../../../store.js';
+import { api } from '@/axios.ts';
 
 vi.mock('@/axios.ts', () => ({
   api: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn() },
@@ -24,6 +26,7 @@ const i18n = createI18n({
       place: 'Place | Places',
       place_type: 'Place type',
       umbrella_place: 'Umbrella place',
+      field: { name: 'Name', code: 'Code' },
       discipline: 'Discipline | Disciplines',
       form: {
         add_to_project: 'Add to project',
@@ -48,7 +51,6 @@ const global = {
   stubs: {
     DialogForm: { template: '<div><slot name="page" /><slot name="footer" /></div>' },
     DialogFooter: { template: '<div><slot name="left" /><slot /></div>' },
-    DisciplineSelect: true,
   },
 };
 
@@ -91,5 +93,54 @@ describe('ProjectPlaceCreateForm', () => {
     expect(options[0].caption).toBe('Hospital');
     expect(options[1].caption).toBe('-');
     expect(options[2].caption).toBe('Umbrella place');
+  });
+
+  it('adds a newly created place to the education places in the store', async () => {
+    const store = seedStore();
+    const newPlace = {
+      id: 42,
+      name: 'New place',
+      code: 'NEW',
+      is_umbrella: false,
+      parent: null,
+      children: [],
+      tags: [],
+      contacts: [],
+      addresses: [],
+      type: null,
+      location: null,
+    } as unknown as Place;
+    const projectPlace = {
+      id: 500,
+      self: '/api/v1/projects/1/places/500/',
+      place: newPlace,
+      disciplines: [1],
+      availability_set: [],
+    } as unknown as ProjectPlace;
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: newPlace } as never)
+      .mockResolvedValueOnce({ data: projectPlace } as never);
+
+    const wrapper = mount(ProjectPlaceCreateForm, { global });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Skip')!
+      .trigger('click');
+    await flushPromises();
+
+    const inputs = wrapper.findAll('input');
+    await inputs[0]!.setValue('New place');
+    await inputs[1]!.setValue('NEW');
+    wrapper.findComponent(DisciplineSelect).vm.$emit('update:modelValue', [1]);
+    await flushPromises();
+
+    const addButtons = wrapper.findAll('button').filter((button) => button.text() === 'Add to project');
+    await addButtons[addButtons.length - 1]!.trigger('click');
+    await flushPromises();
+
+    expect(vi.mocked(api.post)).toHaveBeenCalledTimes(2);
+    expect(store.educationPlaces.map((place) => place.id)).toContain(42);
   });
 });

@@ -550,7 +550,11 @@ export const useStore = defineStore('educationOffice', () => {
         collection.push(cloneDeep(obj));
         break;
       case 'update':
-        Object.assign(collection[idx], cloneDeep(obj));
+        // The object can be missing from the list (e.g. a place created in this session
+        // before the education places were refreshed); never assign to an absent row.
+        if (idx !== -1) {
+          Object.assign(collection[idx], cloneDeep(obj));
+        }
         break;
       case 'remove':
         collection.splice(idx, 1);

@@ -150,6 +150,9 @@ async function createPlace() {
   submitting.value = true;
   try {
     const placeRes = await api.post((education.value as Education).rel_places, obj.value);
+    // Keep the education places in the store: the place dialog saves the place later and
+    // must find it there, even though it was only added to the project just now.
+    store.createObj('place', placeRes.data);
     const res = await api.post((project.value as Project).rel_places, {
       place_id: placeRes.data.id,
       disciplines: disciplines.value,
