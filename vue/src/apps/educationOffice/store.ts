@@ -331,8 +331,28 @@ export const useStore = defineStore('educationOffice', () => {
     return data;
   }
 
+  /**
+   * Drop every collection that belongs to a single project.
+   *
+   * `init()` refetches them one request at a time, so without this the views keep
+   * showing the previous project's rows (or an empty table once the first fetcher
+   * clears its own ref) until each request lands. Clearing up front lets the tables
+   * show their loading state instead.
+   */
+  function clearProjectData() {
+    students.value = [];
+    projectInternships.value = [];
+    _projectPlaces.value = [];
+    projectPlacesLoaded.value = false;
+    questionings.value = [];
+    emails.value = [];
+    emailPlans.value = [];
+    supervisors.value = [];
+  }
+
   async function init() {
     isLoading.value = true;
+    clearProjectData();
     await fetchStudents();
     await fetchEducationPlaces();
     await fetchProjectPlaces();
@@ -582,8 +602,6 @@ export const useStore = defineStore('educationOffice', () => {
         const selectedProjectStorageKey = `metis.${education.value?.code}.selectedProjectId`;
         storage.set(selectedProjectStorageKey, val);
       }
-      // Hide the table until the new project's places and the umbrella rows are merged again.
-      projectPlacesLoaded.value = false;
       init();
     }
   });

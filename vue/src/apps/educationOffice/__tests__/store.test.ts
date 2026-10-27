@@ -69,6 +69,74 @@ describe('educationOffice store', () => {
     await flushPromises();
   });
 
+  it('does not show the previous project internships while the new project is loading', async () => {
+    // Regression: switching project (academic year) in the allocation table showed the
+    // previous project's internships as soon as the new project's students arrived,
+    // before its own internships were fetched.
+    const store = useStore();
+    store.projects = [
+      {
+        id: 1,
+        rel_students: '/api/v1/projects/1/students/',
+        rel_internships: '/api/v1/projects/1/internships/',
+        rel_places: '/api/v1/projects/1/places/',
+        periods: [],
+      },
+      {
+        id: 2,
+        rel_students: '/api/v1/projects/2/students/',
+        rel_internships: '/api/v1/projects/2/internships/',
+        rel_places: '/api/v1/projects/2/places/',
+        periods: [],
+      },
+    ] as unknown as Project[];
+
+    apiGet.mockImplementation((url?: string) => {
+      const path = url ?? '';
+      if (path.includes('students')) {
+        return Promise.resolve({
+          data: [{ id: 1, name: 'Student A', student_set: [{ id: 10, project: 1, tags: [] }] }],
+        });
+      }
+      if (path.includes('internships')) {
+        return Promise.resolve({ data: [{ id: 20, student: 10, tags: [] }] });
+      }
+      if (path.includes('places')) {
+        return Promise.resolve({
+          data: [{ id: 30, project: 1, place: { id: 40, tags: [] }, disciplines: [], availability_set: [] }],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    store.selectedProjectId = 1;
+    await flushPromises();
+    expect(store.internships.map((internship) => internship.id)).toEqual([20]);
+    expect(store.projectPlaces.map((projectPlace) => projectPlace.id)).toEqual([30]);
+
+    // Only the new project's students arrive; every other request stays pending.
+    let resolveStudents: ((value: { data: unknown }) => void) | undefined;
+    apiGet.mockImplementation((url?: string) => {
+      if ((url ?? '').includes('/2/students')) {
+        return new Promise((resolve) => {
+          resolveStudents = resolve;
+        });
+      }
+      return new Promise(() => {});
+    });
+
+    store.selectedProjectId = 2;
+    await flushPromises();
+
+    expect(store.projectPlaces).toEqual([]);
+    resolveStudents?.({ data: [{ id: 2, name: 'Student B', student_set: [{ id: 11, project: 2, tags: [] }] }] });
+    await flushPromises();
+
+    // The new students must not make the previous project's internships render.
+    expect(store.students.map((student) => student.name)).toEqual(['Student B']);
+    expect(store.internships).toEqual([]);
+  });
+
   it('turns umbrella places that are no project places into pseudo project-place rows', async () => {
     const educationPlaces = [
       {

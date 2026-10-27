@@ -1,6 +1,8 @@
 <template>
   <info-box v-if="place" :title="title || $t('place')">
-    <div v-if="showName" class="text-subtitle1 text-weight-medium"><strong>{{ place.name }}</strong></div>
+    <div v-if="showName" class="text-subtitle1 text-weight-medium">
+      <strong>{{ place.name }}</strong>
+    </div>
 
     <div v-if="place.addresses?.length" class="q-mt-md">
       <div class="text-caption text-grey-7 q-mb-xs">{{ $t('address', place.addresses.length) }}</div>
