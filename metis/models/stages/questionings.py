@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from django.contrib.contenttypes.prefetch import GenericPrefetch
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -12,6 +14,10 @@ from ..rel.remarks import RemarksMixin
 from .internships import Internship
 from .project_places import ProjectPlace
 from .students import Student
+
+
+if TYPE_CHECKING:
+    from ..users import User
 
 
 class QuestioningManager(models.Manager):
@@ -113,8 +119,13 @@ class Questioning(RemarksMixin, BaseModel):
             },
         )
 
-    def get_confirm_uptodate_url(self, target: models.Model) -> str:
-        """Returns the URL for the 'up to date' confirmation link."""
+    def get_confirm_uptodate_url(self, target: models.Model, *, user: User | None = None) -> str:
+        """Returns the URL for the 'up to date' confirmation link.
+
+        :param target: The place or project place the link is about.
+        :param user: The place admin the link is sent to, so the confirmation can record who it was.
+        :returns: The confirmation URL.
+        """
         from django.core.signing import Signer
 
         target_id = target.pk
@@ -124,8 +135,12 @@ class Questioning(RemarksMixin, BaseModel):
             if project_place:
                 target_id = project_place.pk
 
+        payload = f"{self.id}:{target_id}"
+        if user is not None:
+            payload = f"{payload}:{user.pk}"
+
         signer = Signer()
-        token = signer.sign(f"{self.id}:{target_id}")
+        token = signer.sign(payload)
         return reverse("questioning_confirm_uptodate", args=[token])
 
     @property
