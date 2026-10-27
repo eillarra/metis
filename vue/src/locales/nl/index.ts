@@ -232,6 +232,7 @@ export default {
       deleted: 'Adres verwijderd',
       save: 'Adres opslaan',
       saved: 'Adres opgeslagen',
+      required_for_info_sheet: 'Voeg minstens één adres toe voordat je de infofiche kan opslaan.',
     },
     certificate_data: {
       approve: 'Attest informatie goedkeuren',
@@ -578,6 +579,10 @@ export default {
       missing_phone_number: {
         cta: 'Voeg minstens één telefoonnummer toe aan de stageplaats.',
         btn_label: 'Telefoonnummer toevoegen',
+      },
+      missing_address: {
+        cta: 'Voeg minstens één adres toe aan de stageplaats.',
+        btn_label: 'Adres toevoegen',
       },
       project_place_information: {
         cta: 'Gelieve de infofiche van de stageplaat te controleren en waar nodig te actualiseren.',

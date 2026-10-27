@@ -122,6 +122,10 @@ const props = defineProps<{
   hideTitle?: boolean;
 }>();
 
+const emit = defineEmits<{
+  'update:addresses': [value: Address[]];
+}>();
+
 const accessToken = computed<string>(() => page.props.mapbox_token as string);
 const loading = ref<boolean>(true);
 const deleting = ref<boolean>(false);
@@ -144,11 +148,21 @@ const dialogVisible = computed<boolean>({
 });
 
 onMounted(() => {
-  api.get(props.apiEndpoint).then((response) => {
-    addresses.value = response.data;
-    loading.value = false;
-  });
+  api
+    .get(props.apiEndpoint)
+    .then((response) => {
+      addresses.value = response.data;
+      emitAddresses();
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      loading.value = false;
+    });
 });
+
+function emitAddresses() {
+  emit('update:addresses', addresses.value);
+}
 
 function geocode() {
   const q = `${obj.value?.address} ${obj.value?.postcode} ${obj.value?.city}`;
@@ -196,28 +210,31 @@ function save() {
         }
         return address;
       });
+      emitAddresses();
       notify.success(t('form.address.saved'));
       reset();
     });
   } else {
     api.post(props.apiEndpoint, data).then((response) => {
       addresses.value.push(response.data);
+      emitAddresses();
       notify.success(t('form.address.create.success'));
       reset();
     });
   }
 }
 
-function deleteAddress(add: any) {
+function deleteAddress(address: Address) {
   if (deleting.value) return;
 
-  if (add.self) {
+  if (address.self) {
     confirm(t('form.address.confirm_delete'), () => {
       deleting.value = true;
       api
-        .delete(add.self)
+        .delete(address.self)
         .then(() => {
-          addresses.value = addresses.value.filter((address) => address.id !== add.id);
+          addresses.value = addresses.value.filter((item) => item.id !== address.id);
+          emitAddresses();
           notify.success(t('form.address.deleted'));
           reset();
         })

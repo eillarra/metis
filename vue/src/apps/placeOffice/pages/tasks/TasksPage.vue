@@ -13,16 +13,22 @@
     />
 
     <!-- Other tasks -->
-    <other-task-box
-      v-if="userIsAdmin && (!placeHasPhoneNumbers || internshipsWithoutMentors.length || internshipsNotApproved.length)"
-      class="q-mb-lg"
-    >
+    <other-task-box v-if="userIsAdmin && hasAdminTasks" class="q-mb-lg">
       <!-- Missing phone number task - admin only -->
       <task-item
         v-if="!placeHasPhoneNumbers"
         :icon="iconPhone"
         :title="$t('tasks.place.missing_phone_number.cta')"
         :cta="$t('tasks.place.missing_phone_number.btn_label')"
+        @click="$router.push({ name: 'infoSheet' })"
+      />
+
+      <!-- Missing address task - admin only -->
+      <task-item
+        v-if="!placeHasAddresses"
+        :icon="iconMap"
+        :title="$t('tasks.place.missing_address.cta')"
+        :cta="$t('tasks.place.missing_address.btn_label')"
         @click="$router.push({ name: 'infoSheet' })"
       />
 
@@ -46,14 +52,7 @@
     </other-task-box>
 
     <!-- No tasks message -->
-    <no-tasks
-      v-if="
-        !activeQuestionings.length &&
-        placeHasPhoneNumbers &&
-        !internshipsWithoutMentors.length &&
-        !internshipsNotApproved.length
-      "
-    />
+    <no-tasks v-if="!userIsAdmin || (!activeQuestionings.length && !hasAdminTasks)" />
   </div>
 </template>
 
@@ -68,10 +67,18 @@ import OtherTaskBox from '@/components/tasks/OtherTaskBox.vue';
 import TaskItem from '@/components/tasks/TaskItem.vue';
 import NoTasks from '@/components/tasks/NoTasks.vue';
 
-import { iconPeople, iconPhone, iconResponsesPending } from '@/icons';
+import { iconMap, iconPeople, iconPhone, iconResponsesPending } from '@/icons';
 
-const { userIsAdmin, internships, project, projectPlace, activeQuestionings, formResponses, placeHasPhoneNumbers } =
-  storeToRefs(useStore());
+const {
+  userIsAdmin,
+  internships,
+  project,
+  projectPlace,
+  activeQuestionings,
+  formResponses,
+  placeHasPhoneNumbers,
+  placeHasAddresses,
+} = storeToRefs(useStore());
 
 // NEW VERSION
 
@@ -82,4 +89,12 @@ const internshipsWithoutMentors = computed<Internship[]>(() => {
 const internshipsNotApproved = computed<Internship[]>(() => {
   return (internships.value as Internship[]).filter((internship) => !internship.is_approved);
 });
+
+const hasAdminTasks = computed<boolean>(
+  () =>
+    !placeHasPhoneNumbers.value ||
+    !placeHasAddresses.value ||
+    internshipsWithoutMentors.value.length > 0 ||
+    internshipsNotApproved.value.length > 0,
+);
 </script>

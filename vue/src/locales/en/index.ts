@@ -233,6 +233,7 @@ export default {
       deleted: 'Address deleted',
       save: 'Save address',
       saved: 'Address information saved',
+      required_for_info_sheet: 'At least one address is required before you can save the info sheet.',
     },
     certificate_data: {
       approve: 'Approve certificate data',
@@ -574,6 +575,10 @@ export default {
       missing_phone_number: {
         cta: 'Please add at least one phone number to the place.',
         btn_label: 'Add phone number',
+      },
+      missing_address: {
+        cta: 'Please add at least one address to the place.',
+        btn_label: 'Add address',
       },
       project_place_information: {
         cta: 'Please check the place info sheet and update if necessary',
