@@ -24,9 +24,11 @@ def test_schedule_questioning_85_email_links():
 
     project_place = ProjectPlaceFactory(project=questioning.project)
 
-    # Create admin contact for the place so email is sent
+    # Create admin contacts for the place so emails are sent
     admin_user = UserFactory(email="admin@example.com")
     ContactFactory(place=project_place.place, user=admin_user, is_admin=True)
+    other_admin_user = UserFactory(email="other-admin@example.com")
+    ContactFactory(place=project_place.place, user=other_admin_user, is_admin=True)
 
     # Mock Site.objects.get_current() to return a predictable domain
     mock_site = MagicMock()
@@ -41,17 +43,19 @@ def test_schedule_questioning_85_email_links():
         schedule_questioning_email(questioning)
 
         # Verify
-        assert mock_schedule_email.call_count == 1
-        call_args = mock_schedule_email.call_args[1]
+        assert mock_schedule_email.call_count == 2
+        bodies = [call.kwargs["text_content"] for call in mock_schedule_email.call_args_list]
 
-        text_content = call_args["text_content"]
-
-        # Verify Link 1 (Confirmation URL)
-        confirm_url = questioning.get_confirm_uptodate_url(project_place.place)
-        expected_link_1 = f"https://metis.ugent.be{confirm_url}"
-        assert expected_link_1 in text_content
+        # Verify Link 1 (Confirmation URL), signed per admin so the confirmation records who it was
+        confirm_urls = {
+            f"https://metis.ugent.be{questioning.get_confirm_uptodate_url(project_place, user=admin)}"
+            for admin in (admin_user, other_admin_user)
+        }
+        assert len(confirm_urls) == 2
+        for confirm_url in confirm_urls:
+            assert any(confirm_url in body for body in bodies)
 
         # Verify Link 2 (Office URL)
         office_url = project_place.place.get_office_url()
         expected_link_2 = f"https://metis.ugent.be{office_url}"
-        assert expected_link_2 in text_content
+        assert all(expected_link_2 in body for body in bodies)

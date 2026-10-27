@@ -141,16 +141,15 @@ def schedule_project_place_information_email(questioning: Questioning, filtered_
         place = project_place.place
         admins = place.contacts.filter(is_admin=True)
 
-        context = {
-            "project": questioning.project,
-            "questioning": questioning,
-            "place": place,
-            "confirm_uptodate_url": questioning.get_confirm_uptodate_url(place),
-        }
-
         if admins:
             schema = resolve_questioning_schema(questioning.target_group)
             for admin in admins:
+                context = {
+                    "project": questioning.project,
+                    "questioning": questioning,
+                    "place": place,
+                    "confirm_uptodate_url": questioning.get_confirm_uptodate_url(project_place, user=admin.user),
+                }
                 try:
                     subject = render_context(questioning.email_subject, context, schema=schema)
                     text_content = render_context(questioning.email_body, context, schema=schema)

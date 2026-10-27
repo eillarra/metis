@@ -4,6 +4,7 @@ from django.core.signing import Signer
 from django.urls import reverse
 
 from metis.models import FormResponse, InfoSheet
+from tests._factories import ContactFactory, UserFactory
 from tests._factories.stages.project_places import ProjectPlaceFactory
 from tests._factories.stages.questionings import QuestioningFactory
 
@@ -15,6 +16,8 @@ def test_confirm_uptodate_success(client):
     questioning = QuestioningFactory()
     project_place = ProjectPlaceFactory(project=questioning.project)
     place = project_place.place
+    admin = UserFactory()
+    ContactFactory(place=place, user=admin, is_admin=True)
 
     # Create an InfoSheet for the place
     info_sheet_data = {"some": "data", "test": True}
@@ -23,7 +26,7 @@ def test_confirm_uptodate_success(client):
     )
 
     # Generate URL
-    url = questioning.get_confirm_uptodate_url(place)
+    url = questioning.get_confirm_uptodate_url(place, user=admin)
 
     # Execute request
     response = client.get(url)
@@ -41,6 +44,7 @@ def test_confirm_uptodate_success(client):
 
     assert form_response is not None
     assert form_response.data == info_sheet_data
+    assert form_response.updated_by == admin
 
 
 @pytest.mark.django_db
@@ -99,6 +103,57 @@ def test_confirm_uptodate_update_existing(client):
     )
 
     assert form_response.data == {"v": 2}
+
+
+@pytest.mark.django_db
+def test_confirm_uptodate_legacy_token_without_user(client):
+    """Test that links sent before the user was signed in still work, without attribution."""
+    questioning = QuestioningFactory()
+    project_place = ProjectPlaceFactory(project=questioning.project)
+    token = Signer().sign(f"{questioning.id}:{project_place.id}")
+
+    response = client.get(reverse("questioning_confirm_uptodate", args=[token]))
+
+    assert response.status_code == 200
+    form_response = FormResponse.objects.get(questioning=questioning, object_id=project_place.id)
+    assert form_response.updated_by is None
+
+
+@pytest.mark.django_db
+def test_confirm_uptodate_legacy_token_keeps_existing_user(client):
+    """Test that a link without a user does not clear an earlier attribution."""
+    questioning = QuestioningFactory()
+    project_place = ProjectPlaceFactory(project=questioning.project)
+    user = UserFactory()
+    FormResponse.objects.create(
+        questioning=questioning,
+        content_type=ContentType.objects.get_for_model(project_place),
+        object_id=project_place.id,
+        data={},
+        updated_by=user,
+    )
+    token = Signer().sign(f"{questioning.id}:{project_place.id}")
+
+    response = client.get(reverse("questioning_confirm_uptodate", args=[token]))
+
+    assert response.status_code == 200
+    form_response = FormResponse.objects.get(questioning=questioning, object_id=project_place.id)
+    assert form_response.updated_by == user
+
+
+@pytest.mark.django_db
+def test_confirm_uptodate_unknown_user_is_ignored(client):
+    """Test that a user who is not a contact of the place is not recorded."""
+    questioning = QuestioningFactory()
+    project_place = ProjectPlaceFactory(project=questioning.project)
+    outsider = UserFactory()
+    token = Signer().sign(f"{questioning.id}:{project_place.id}:{outsider.id}")
+
+    response = client.get(reverse("questioning_confirm_uptodate", args=[token]))
+
+    assert response.status_code == 200
+    form_response = FormResponse.objects.get(questioning=questioning, object_id=project_place.id)
+    assert form_response.updated_by is None
 
 
 @pytest.mark.django_db
