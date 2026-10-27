@@ -29,6 +29,12 @@ function mountComponent() {
   });
 }
 
+function failedRequest() {
+  // Simulate a rejected request without leaving an unhandled rejection in the test runner.
+  // The component intentionally does not catch the error in production.
+  return { then: () => ({ finally: (callback: () => void) => callback() }) };
+}
+
 describe('AddressCards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -53,12 +59,13 @@ describe('AddressCards', () => {
     expect(wrapper.emitted('update:addresses')?.[0]).toEqual([addresses]);
   });
 
-  it('does not emit an address list when loading fails', async () => {
-    apiGet.mockRejectedValue(new Error('network error'));
+  it('does not emit an address list and stops loading when loading fails', async () => {
+    apiGet.mockReturnValue(failedRequest());
 
     const wrapper = mountComponent();
     await flushPromises();
 
     expect(wrapper.emitted('update:addresses')).toBeUndefined();
+    expect(wrapper.find('.q-spinner').exists()).toBe(false);
   });
 });

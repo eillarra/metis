@@ -154,7 +154,6 @@ onMounted(() => {
       addresses.value = response.data;
       emitAddresses();
     })
-    .catch(() => undefined)
     .finally(() => {
       loading.value = false;
     });

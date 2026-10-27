@@ -61,7 +61,6 @@ onMounted(() => {
       phoneNumbers.value = response.data;
       emitPhoneNumbers();
     })
-    .catch(() => undefined)
     .finally(() => {
       loading.value = false;
     });
