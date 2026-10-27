@@ -34,17 +34,20 @@
         <phone-numbers-view
           :api-endpoint="place.rel_phone_numbers"
           in-dialog
-          @update:has-numbers="hasPhoneNumbers = $event"
+          @update:phone-numbers="setPhoneNumbers"
           class="q-mb-md"
         />
-        <p v-if="hasPhoneNumbers === false" class="text-negative q-mb-md text-caption">
-          {{ $t('form.phone_number.required_for_info_sheet') }}
-        </p>
         <div v-if="customForm" class="q-gutter-sm">
+          <p v-if="!hasPhoneNumbers" class="text-negative q-mb-md text-caption">
+            {{ $t('form.phone_number.required_for_info_sheet') }}
+          </p>
+          <p v-if="!hasAddresses" class="text-negative q-mb-md text-caption">
+            {{ $t('form.address.required_for_info_sheet') }}
+          </p>
           <form-btn
             @click="save"
             :loading="saving"
-            :disable="!formIsValid || hasPhoneNumbers === false"
+            :disable="!formIsValid || !hasPhoneNumbers || !hasAddresses"
             unelevated
             color="ugent"
             :label="activeQuestioning ? $t('form.place.save_confirm_info_sheet') : $t('form.place.save_info_sheet')"
@@ -52,7 +55,7 @@
         </div>
       </div>
       <div class="col-12 col-md-4">
-        <address-cards :api-endpoint="place.rel_addresses" in-dialog class="q-mb-xl" />
+        <address-cards :api-endpoint="place.rel_addresses" in-dialog @update:addresses="setAddresses" class="q-mb-md" />
       </div>
     </div>
   </div>
@@ -80,15 +83,30 @@ const { education, place, activeQuestionings } = storeToRefs(useStore());
 const { t } = useI18n();
 const saving = ref<boolean>(false);
 const formIsValid = ref<boolean>(true);
-const hasPhoneNumbers = ref<boolean | null>(null);
+const hasPhoneNumbers = ref<boolean>((place.value?.phone_numbers?.length ?? 0) > 0);
+const hasAddresses = ref<boolean>((place.value?.addresses?.length ?? 0) > 0);
 const customForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
 
 const activeQuestioning = computed<Questioning | undefined>(() => {
   return activeQuestionings.value.find((q: Questioning) => q.type === 'project_place_information');
 });
 
+function setPhoneNumbers(phoneNumbers: PhoneNumber[]) {
+  if (!place.value) return;
+
+  place.value.phone_numbers = phoneNumbers;
+  hasPhoneNumbers.value = phoneNumbers.length > 0;
+}
+
+function setAddresses(addresses: Address[]) {
+  if (!place.value) return;
+
+  place.value.addresses = addresses;
+  hasAddresses.value = addresses.length > 0;
+}
+
 function save() {
-  if (!place.value || saving.value) return;
+  if (!place.value || saving.value || !formIsValid.value || !hasPhoneNumbers.value || !hasAddresses.value) return;
 
   saving.value = true;
   api

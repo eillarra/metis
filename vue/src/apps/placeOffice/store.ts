@@ -53,6 +53,7 @@ export const useStore = defineStore('placeOffice', () => {
   const admins = computed<Contact[]>(() => (place.value as Place)?.contacts.filter((contact) => contact.is_admin));
   const userIsAdmin = computed<boolean>(() => admins.value?.some((contact) => contact.user.id === userId.value));
   const placeHasPhoneNumbers = computed<boolean>(() => (place.value?.phone_numbers?.length ?? 0) > 0);
+  const placeHasAddresses = computed<boolean>(() => (place.value?.addresses?.length ?? 0) > 0);
 
   const project = computed<Project | undefined>(() => {
     return projects.value.find((p: Project) => p.id === selectedProjectId.value);
@@ -129,6 +130,7 @@ export const useStore = defineStore('placeOffice', () => {
     admins,
     userIsAdmin,
     placeHasPhoneNumbers,
+    placeHasAddresses,
     activeQuestionings,
   };
 });
