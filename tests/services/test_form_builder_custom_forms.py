@@ -175,14 +175,14 @@ def test_get_fields(definition):
         {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes", "aep", "other"]},
         # and it should be a list, when choice is multiple
         {"uurroster": ["maandag_VM"], "klinische_activiteiten": "oaes"},
-        # and a valid option
-        {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes", "unknown_value"]},
         {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes", "oaes"]},
-        {"uurroster": ["maandag_VM"], "bereikbaarheid": "unknown_value"},
         {"uurroster": ["maandag_VM", "maandag_VM"]},
         {"uurroster": "maandag_VM"},
-        {"uurroster": ["maandag_VM"], "unknown_key": "unknown_value"},
         {"uurroster": ["maandag_VM"], "voorkennis": ["not_a_string"]},
+        # a list where a single choice is expected, instead of crashing on its unhashable type
+        {"uurroster": ["maandag_VM"], "bereikbaarheid": ["not_multiple"]},
+        # an unhashable option value, instead of crashing on its unhashable type
+        {"uurroster": ["maandag_VM"], "klinische_activiteiten": [{"not": "hashable"}]},
     ],
 )
 @pytest.mark.unit
@@ -190,6 +190,105 @@ def test_response_is_invalid(form_definition, data):
     """Test that an invalid form response raises a ValueError."""
     with pytest.raises(ValueError):
         validate_form_response(form_definition, data)
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        # a field that was taken out of the definition
+        ({"uurroster": ["maandag_VM"], "removed_field": "value"}, {"uurroster": ["maandag_VM"]}),
+        # an option that was taken out of a multiple choice field
+        (
+            {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes", "removed_option"]},
+            {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes"]},
+        ),
+        # an option that was taken out of a single choice field
+        (
+            {"uurroster": ["maandag_VM"], "bereikbaarheid": "removed_option"},
+            {"uurroster": ["maandag_VM"], "bereikbaarheid": ""},
+        ),
+        # a row that was taken out of a grid
+        ({"uurroster": ["maandag_VM", "zondag_VM"]}, {"uurroster": ["maandag_VM"]}),
+        # the free text of an "other" option of a field that was taken out
+        (
+            {"uurroster": ["maandag_VM"], "removed_field__other": "text"},
+            {"uurroster": ["maandag_VM"]},
+        ),
+    ],
+)
+@pytest.mark.unit
+def test_response_drops_values_that_no_longer_exist(form_definition, data, expected):
+    """Test that data of removed fields and options is dropped, not refused."""
+    assert validate_form_response(form_definition, data) == expected
+
+
+@pytest.mark.unit
+def test_response_drops_a_grid_option_that_was_removed(form_definition):
+    """Test that a grid option that was taken out of the form is dropped."""
+    grid = form_definition["fieldsets"][1]["fields"][0]
+    grid["options"] = [option for option in grid["options"] if option["value"] != "N8"]
+
+    validated = validate_form_response(form_definition, {"uurroster": ["maandag_VM", "dinsdag_N8"]})
+
+    assert validated["uurroster"] == ["maandag_VM"]
+
+
+@pytest.mark.unit
+def test_response_drops_the_free_text_of_an_other_option_that_was_removed(form_definition):
+    """Test that the free text of an "other" option is dropped with the option itself."""
+    field = form_definition["fieldsets"][0]["fields"][2]
+    field["options"] = [option for option in field["options"] if option["value"] != "other"]
+
+    validated = validate_form_response(
+        form_definition,
+        {
+            "uurroster": ["maandag_VM"],
+            "klinische_activiteiten": ["oaes", "other"],
+            "klinische_activiteiten__other": "left over",
+        },
+    )
+
+    assert validated == {"uurroster": ["maandag_VM"], "klinische_activiteiten": ["oaes"]}
+
+
+@pytest.mark.unit
+def test_visibility_follows_the_cleaned_values():
+    """Test that a removed value does not decide whether the data of a fieldset is kept."""
+    definition = {
+        "fieldsets": [
+            {
+                "fields": [
+                    {
+                        "type": "option_group",
+                        "code": "trigger",
+                        "label": LABEL,
+                        "options": [{"value": "keep", "label": LABEL}],
+                    }
+                ]
+            },
+            {
+                "rule": {"type": "is_empty", "field": "trigger"},
+                "fields": [{"type": "text", "code": "empty_details", "label": LABEL}],
+            },
+            {
+                "rule": {"type": "is_not_empty", "field": "trigger"},
+                "fields": [{"type": "text", "code": "filled_details", "label": LABEL}],
+            },
+        ]
+    }
+
+    # `stale` is no longer an option, so the trigger ends up empty: the data of the
+    # "filled" fieldset no longer applies, the data of the "empty" one does.
+    validated = validate_form_response(definition, {"trigger": "stale", "filled_details": "x", "empty_details": "y"})
+
+    assert validated == {"trigger": "", "empty_details": "y"}
+
+
+@pytest.mark.unit
+def test_response_is_invalid_when_a_required_field_only_holds_removed_options(form_definition):
+    """Test that dropping removed options still leaves the required check in place."""
+    with pytest.raises(ValueError, match="Missing required field `uurroster`"):
+        validate_form_response(form_definition, {"uurroster": ["zondag_VM"]})
 
 
 @pytest.mark.parametrize(
@@ -318,3 +417,44 @@ def test_is_visible_for_missing_rule_field_does_not_raise():
     )
     # Should not raise KeyError; the fieldset should simply be hidden.
     assert form.fieldsets[0].is_visible_for({}) is False
+
+
+@pytest.mark.unit
+def test_hidden_fieldset_values_are_dropped():
+    """The data of a hidden fieldset is dropped instead of refused."""
+    definition = {
+        "fieldsets": [
+            {"fields": [{"type": "text", "code": "trigger", "label": LABEL}]},
+            {
+                "rule": {"type": "equals", "field": "trigger", "value": "show"},
+                "fields": [{"type": "text", "code": "dependent", "label": LABEL}],
+            },
+        ]
+    }
+
+    assert validate_form_response(definition, {"trigger": "hide", "dependent": "left over"}) == {"trigger": "hide"}
+
+
+@pytest.mark.unit
+def test_required_grid_with_missing_rows_is_refused():
+    """A grid that misses a required row is refused with a message, not with a crash."""
+    definition = {
+        "fieldsets": [
+            {
+                "fields": [
+                    {
+                        "type": "option_grid",
+                        "code": "grid",
+                        "label": LABEL,
+                        "multiple": False,
+                        "required": True,
+                        "options": [{"value": "VM", "label": LABEL}],
+                        "rows": [{"value": "maandag", "label": LABEL}],
+                    }
+                ]
+            }
+        ]
+    }
+
+    with pytest.raises(ValueError):
+        validate_form_response(definition, {"grid": {}})

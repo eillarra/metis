@@ -177,41 +177,152 @@ def validate_form_definition(definition: dict) -> CustomForm:
 
 
 def validate_form_response(form_definition: dict, data: dict) -> dict:
-    """Validate form data against a form definition."""
+    """Validate form data against a form definition.
+
+    Fields and options that were taken out of the definition after the response was
+    stored are dropped, so an existing response does not get stuck on them. Whatever is
+    left still has to be valid: a required field that only held removed values is still
+    refused, as is a value of a type the form does not accept.
+
+    :param form_definition: The definition of the form to validate against.
+    :param data: The response data.
+    :returns: The validated data, without the values that no longer exist.
+    :raises ValueError: If the data is not a dict, misses a required field, or holds a
+        value of a type the form does not accept.
+    """
     form = validate_form_definition(form_definition)
-    fields = []
-    field_codes = set()
 
     if not isinstance(data, dict):
         raise ValueError("Response data should be a dict")
 
-    for fieldset in form.fieldsets:
-        if not fieldset.is_visible_for(data):
-            continue
+    # Normalise the values first: which fieldset is shown depends on them, so a stale
+    # value must not decide whether the data of a fieldset is kept.
+    data = _drop_removed_values(form, data)
+    fieldsets = [fieldset for fieldset in form.fieldsets if fieldset.is_visible_for(data)]
+    data = _keep_visible_fields(fieldsets, data)
+
+    for fieldset in fieldsets:
         for field in fieldset.fields:
-            fields.append(field)
-            field_codes.add(field.code)
-            if type(field) is ChoiceField and field.other_option:
-                field_codes.add(f"{field.code}__{field.other_option}")
             if field.required and (field.code not in data or not data[field.code]):
                 raise ValueError(f"Missing required field `{field.code}`")
 
-    for field in data:
-        if field not in field_codes:
-            raise ValueError(f"Unknown field `{field}`")
-
-    for field in fields:
-        if field.type == "composite":
-            for subfield in field.fields:
-                _validate_field(subfield, data)
-        else:
-            _validate_field(field, data)
+    for fieldset in fieldsets:
+        for field in fieldset.fields:
+            if field.type == "composite":
+                for subfield in field.fields:
+                    _validate_field(subfield, data)
+            else:
+                _validate_field(field, data)
 
     # clean data for XSS attacks
     # users normally shouldn't be able to enter HTML, but we can't be sure
     # TODO: if we expect HTML, we should create a valid field type for it
 
     return _sanitize_html(data)
+
+
+def _drop_removed_values(form: CustomForm, data: dict) -> dict:
+    """Drop the fields and the option values that are no longer in the form.
+
+    A form can be edited after a response was stored: a field or one of its options can
+    be taken out. Keeping that data would make the response impossible to save, so it is
+    dropped instead.
+
+    :param form: The form the response is for.
+    :param data: The response data.
+    :returns: A copy of the data, without the values that no longer exist.
+    """
+    cleaned = {}
+
+    for fieldset in form.fieldsets:
+        for field in fieldset.fields:
+            if field.code not in data:
+                continue
+
+            cleaned[field.code] = _drop_removed_options(field, data[field.code])
+
+            if isinstance(field, ChoiceField) and field.other_option:
+                other_code = f"{field.code}__{field.other_option}"
+                selected = cleaned[field.code]
+                # The free text belongs to the option: without it, it is dead data.
+                if other_code in data and isinstance(selected, (list, str)) and field.other_option in selected:
+                    cleaned[other_code] = data[other_code]
+
+    return cleaned
+
+
+def _keep_visible_fields(fieldsets: list[Fieldset], data: dict) -> dict:
+    """Drop the data of the fields and fieldsets that are not shown.
+
+    :param fieldsets: The fieldsets that are visible for this response.
+    :param data: The response data.
+    :returns: A copy of the data, without the data of hidden fieldsets.
+    """
+    kept = {}
+
+    for fieldset in fieldsets:
+        for field in fieldset.fields:
+            if field.code in data:
+                kept[field.code] = data[field.code]
+
+            if isinstance(field, ChoiceField) and field.other_option:
+                other_code = f"{field.code}__{field.other_option}"
+                if other_code in data:
+                    kept[other_code] = data[other_code]
+
+    return kept
+
+
+def _drop_removed_options(field: FormField, value: object) -> object:
+    """Drop the values of a field that are no longer options of that field.
+
+    :param field: The field the value belongs to.
+    :param value: The stored value of the field.
+    :returns: The value without the options that no longer exist, or the value as it is
+        when it does not have the type the field expects (that is refused later on).
+    """
+    if isinstance(field, ChoiceField):
+        options = {option.value for option in field.options}
+
+        if field.multiple:
+            if not isinstance(value, list):
+                return value
+            return [item for item in value if not _is_option_value(item) or item in options]
+
+        # A list or a dict here is a type error, not a stale value: leave it to the
+        # validation of the field itself.
+        if isinstance(value, (list, dict)) or not value:
+            return value
+        return value if _is_option_value(value) and value in options else ""
+
+    if isinstance(field, GridField):
+        if field.multiple:
+            if not isinstance(value, list):
+                return value
+            allowed = set(field.all_options)
+            return [item for item in value if not _is_option_value(item) or item in allowed]
+
+        if not isinstance(value, dict):
+            return value
+
+        rows = {row.value for row in field.rows}
+        options = {option.value for option in field.options}
+        return {
+            row: item
+            for row, item in value.items()
+            if row in rows and (not item or not _is_option_value(item) or item in options)
+        }
+
+    return value
+
+
+def _is_option_value(value: object) -> bool:
+    """Whether a value can be an option value of a field.
+
+    :param value: The value to check.
+    :returns: True when the value has the type an option value has.
+    """
+    return isinstance(value, (str, int))
 
 
 def _validate_field(field: FormField, data: dict) -> None:
@@ -222,8 +333,11 @@ def _validate_field(field: FormField, data: dict) -> None:
         if field.multiple:
             _validate_options(options, data, field.code)
         else:
-            if data[field.code] and data[field.code] not in options:
-                raise ValueError(f"Invalid value `{data[field.code]}` for field `{field.code}`")
+            value = data[field.code]
+            # A list or a dict here is a type error, not a stale value; checking it
+            # against the options would raise on its unhashable type.
+            if isinstance(value, (list, dict)) or (value and value not in options):
+                raise ValueError(f"Invalid value `{value}` for field `{field.code}`")
 
         if field.other_option and field.other_option in data[field.code]:
             other_code = f"{field.code}__{field.other_option}"
@@ -244,10 +358,9 @@ def _validate_field(field: FormField, data: dict) -> None:
             options = {option.value for option in field.options}
 
             for row in field.rows:
-                if not data[field.code][row.value] or data[field.code][row.value] not in options:
-                    raise ValueError(
-                        f"Invalid value `{data[field.code][row.value]}` for field `{field.code}` > `{row.value}`"
-                    )
+                value = data[field.code].get(row.value)
+                if not value or value not in options:
+                    raise ValueError(f"Invalid value `{value}` for field `{field.code}` > `{row.value}`")
 
     elif field.code in data:
         if not isinstance(data[field.code], str):
@@ -260,7 +373,7 @@ def _validate_options(available_options: set[str], data: dict, field_code: str) 
         raise ValueError(f"Field `{field_code}` should be a list")
 
     for value in data[field_code]:
-        if value not in available_options:
+        if not isinstance(value, (str, int)) or value not in available_options:
             raise ValueError(f"Invalid value `{data[field_code]}` for field `{field_code}`")
 
     if len(set(data[field_code])) != len(data[field_code]):

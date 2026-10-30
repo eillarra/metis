@@ -7,12 +7,15 @@ from django.urls import reverse
 
 from tests._factories import (
     ContactFactory,
+    EducationFactory,
     PlaceFactory,
     PlaceLocationFactory,
     PlaceTypeFactory,
     ProjectPlaceFactory,
     UserFactory,
 )
+from tests._fixtures.forms import get_audiology_place_form
+from tests._fixtures.programs.config import get_basic_education_config
 
 
 @pytest.fixture
@@ -570,3 +573,22 @@ class TestForOfficeMember(TestForPlaceAdmin):
         assert response.status_code == status.BAD_REQUEST
         place.refresh_from_db()
         assert place.parent_id is None
+
+
+@pytest.mark.api
+def test_update_info_sheet_drops_values_of_a_removed_option(api_client, place_admin):
+    """A stored value of an option that was taken out of the place form is dropped, not refused."""
+    form = get_audiology_place_form()
+    timetable = form["fieldsets"][1]["fields"][0]
+    timetable["options"] = [option for option in timetable["options"] if option["value"] != "N8"]
+
+    education = EducationFactory(config=get_basic_education_config() | {"places": {"form": form}})
+    place = PlaceFactory(education=education)
+    ContactFactory(place=place, user=place_admin, is_admin=True)
+    api_client.force_authenticate(user=place_admin)
+
+    url = reverse("v1:education-place-info-sheet", args=[education.id, place.id])
+    response = api_client.post(url, {"data": {"uurroster": ["maandag_VM", "donderdag_N8"]}}, format="json")
+
+    assert response.status_code == status.OK
+    assert place.info_sheets.get().data == {"uurroster": ["maandag_VM"]}

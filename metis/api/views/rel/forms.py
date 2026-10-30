@@ -28,7 +28,14 @@ class CustomFormResponseViewSet(RelModelViewSet):
             raise PermissionDenied("This questioning is not active.")
 
     def validate_form_response(self, serializer) -> None:
+        """Validate the response and keep the cleaned data it comes back with.
+
+        :param serializer: The serializer with the response data.
+        :raises serializers.ValidationError: If the data does not match the form.
+        """
         try:
-            serializer.validated_data["questioning"].clean_response_data(serializer.validated_data["data"])
+            cleaned = serializer.validated_data["questioning"].clean_response_data(serializer.validated_data["data"])
         except ValueError as exc:
             raise serializers.ValidationError({"data": str(exc)}) from exc
+
+        serializer.validated_data["data"] = cleaned
