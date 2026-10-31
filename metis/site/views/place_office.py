@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import models
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -16,7 +18,7 @@ from metis.api.serializers import (
     ProjectSerializer,
     QuestioningTinySerializer,
 )
-from metis.models import Internship, Place, Project
+from metis.models import Internship, Place, Project, ProjectPlace
 
 from .inertia import InertiaView
 
@@ -34,18 +36,30 @@ class PlaceOfficeFirewallMixin:
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
+    def get_place_queryset(self) -> models.QuerySet[Place]:
+        """Get the queryset used to fetch the place of the page."""
+        return Place.objects.get_queryset(prefetch_related=True).prefetch_related(
+            Prefetch(
+                "project_place_set",
+                queryset=ProjectPlace.objects.select_related("place").prefetch_related(
+                    "availability_set", "disciplines"
+                ),
+            )
+        )
+
     def get_place(self, queryset=None) -> Place:
         """Get the place object."""
         if not hasattr(self, "place"):
-            queryset = Place.objects.select_related("education").prefetch_related(
-                "updated_by", "contacts__user", "project_place_set"
-            )
-            self.place = get_object_or_404(queryset, id=self.kwargs.get("place_id"))
+            self.place = get_object_or_404(self.get_place_queryset(), id=self.kwargs.get("place_id"))
         return self.place
 
 
 class PlaceOfficeRedirectView(PlaceOfficeFirewallMixin, RedirectView):
     """Redirect to the latest place office project."""
+
+    def get_place_queryset(self) -> models.QuerySet[Place]:
+        """Only the place and its education are read here."""
+        return Place.objects.select_related("education")
 
     def get_redirect_url(self, *args, **kwargs):
         """Get the redirect URL to the latest project."""

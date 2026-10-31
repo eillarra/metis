@@ -15,7 +15,9 @@ from .projects import ProjectNestedModelViewSet
 class ProjectSupervisorViewSet(ProjectNestedModelViewSet):
     """API endpoint for managing project supervisors."""
 
-    queryset = ProjectSupervisor.objects.select_related("project", "user").prefetch_related("updated_by")
+    queryset = ProjectSupervisor.objects.select_related("project", "user", "updated_by").prefetch_related(
+        "user__emailaddress_set"
+    )
     pagination_class = None
     permission_classes = [IsEducationOfficeMember]
     serializer_class = ProjectSupervisorSerializer

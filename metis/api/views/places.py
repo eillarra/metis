@@ -28,13 +28,7 @@ if TYPE_CHECKING:
 class PlaceViewSet(EducationNestedModelViewSet):
     """API endpoint for managing places."""
 
-    queryset = Place.objects.select_related("updated_by", "parent").prefetch_related(
-        "education",
-        "contacts__user",
-        "contacts__updated_by",
-        "addresses",
-        "phone_numbers",
-        "info_sheets",
+    queryset = Place.objects.get_queryset(prefetch_related=True).prefetch_related(
         Prefetch("children", queryset=Place.objects.select_related("location")),
     )
     pagination_class = None

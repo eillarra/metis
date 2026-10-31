@@ -46,7 +46,7 @@ class DashboardView(InertiaView):
             data["projects"] = list(ProjectTinySerializer(projects, many=True, context={"request": request}).data)
 
         if request.user.is_contact:
-            places = Place.objects.filter(contacts__user_id=request.user.id)
+            places = Place.objects.get_queryset(prefetch_related=True).filter(contacts__user_id=request.user.id)
             data["places"] = list(PlaceSerializer(places, many=True, context={"request": request}).data)
 
         if request.user.is_student:

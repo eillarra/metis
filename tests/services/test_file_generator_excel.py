@@ -7,9 +7,19 @@ from unittest.mock import MagicMock
 
 import polars as pl
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
+from metis.models import ProjectPlace, Questioning
 from metis.services.file_generator.excel import Excel, ExcelResponse, ExcelSheet
 from metis.services.file_generator.questionings.base import QuestioningExcel
+from tests._factories.places import PlaceFactory
+from tests._factories.rel import FormResponseFactory
+from tests._factories.stages.project_places import ProjectPlaceAvailabilityFactory, ProjectPlaceFactory
+from tests._factories.stages.projects import PeriodFactory, ProjectFactory
+from tests._factories.stages.questionings import QuestioningFactory
+from tests._factories.stages.students import StudentFactory
+from tests._factories.users import UserFactory
 
 
 # ---------------------------------------------------------------------------
@@ -264,70 +274,74 @@ def test_get_custom_form_sheets_columns_include_form_fields():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.unit
+def _create_tops_questioning() -> Questioning:
+    """Create a student tops questioning for a new period."""
+    project = ProjectFactory()
+    period = PeriodFactory(project=project, program_internship__block__program=project.program)
+    return QuestioningFactory(project=project, period=period, type=Questioning.STUDENT_TOPS)
+
+
+def _add_tops_data(
+    questioning: Questioning, *, place_names: list[str], tops_per_student: list[list[int] | None]
+) -> list[ProjectPlace]:
+    """Add available places, students and their tops responses to a student tops questioning."""
+    period = questioning.period
+    project = questioning.project
+    project_places: list[ProjectPlace] = []
+
+    for name in place_names:
+        place = PlaceFactory(education=project.education, name=name)
+        project_place = ProjectPlaceFactory(project=project, place=place)
+        ProjectPlaceAvailabilityFactory(project_place=project_place, period=period, min=1, max=2)
+        project_places.append(project_place)
+
+    first_student_number = period.students.count()
+
+    for index, tops in enumerate(tops_per_student):
+        student = StudentFactory(
+            project=project,
+            block=period.program_internship.block,
+            user=UserFactory(first_name=f"Student{first_student_number + index:02d}", last_name="Tops"),
+        )
+
+        if tops is not None:
+            FormResponseFactory(
+                questioning=questioning,
+                content_object=student,
+                data={"tops": [project_places[place_index].id for place_index in tops]},
+            )
+
+    return project_places
+
+
+@pytest.mark.django_db
 def test_get_student_tops_sheets_returns_one_sheet():
     """get_student_tops_sheets returns exactly one sheet named 'Tops'."""
     from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
 
-    # Build mock project_places and students
-    place1 = MagicMock()
-    place1.id = 1
-    place1.place.name = "Place Alpha"
-
-    place2 = MagicMock()
-    place2.id = 2
-    place2.place.name = "Place Beta"
-
-    student1 = MagicMock()
-    student1.id = 10
-    student1.reverse_name = "Doe, John"
-
-    form_response = MagicMock()
-    form_response.data = {"tops": [1, 2]}
-    form_response.updated_at = "2024-01-01T00:00:00"
-
-    student1.form_responses.filter.return_value.first.return_value = form_response
-
-    period = MagicMock()
-    period.id = 99
-    period.project_places.order_by.return_value = [place1, place2]
-    period.students.order_by.return_value = [student1]
-
-    questioning = MagicMock()
-    questioning.period = period
+    questioning = _create_tops_questioning()
+    _add_tops_data(questioning, place_names=["Place Alpha", "Place Beta"], tops_per_student=[[0, 1]])
 
     sheets = get_student_tops_sheets(questioning)
+
     assert len(sheets) == 1
     assert sheets[0].name == "Tops"
 
 
-@pytest.mark.unit
+@pytest.mark.django_db
 def test_get_student_tops_sheets_column_names_are_place_names():
     """The sheet columns in student_tops correspond to project place names."""
     from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
 
-    place1 = MagicMock()
-    place1.id = 1
-    place1.place.name = "Alpha Clinic"
-
-    student1 = MagicMock()
-    student1.id = 10
-    student1.reverse_name = "Doe, John"
-    student1.form_responses.filter.return_value.first.return_value = None  # no response
-
-    period = MagicMock()
-    period.id = 1
-    period.project_places.order_by.return_value = [place1]
-    period.students.order_by.return_value = [student1]
-
-    questioning = MagicMock()
-    questioning.period = period
+    questioning = _create_tops_questioning()
+    _add_tops_data(questioning, place_names=["Alpha Clinic"], tops_per_student=[None])
 
     sheet = get_student_tops_sheets(questioning)[0]
-    assert "Alpha Clinic" in list(sheet.df.columns)
+
+    assert list(sheet.df.columns) == ["updated_at", "student", "Alpha Clinic"]
 
 
-@pytest.mark.unit
+@pytest.mark.django_db
 def test_get_student_tops_sheets_missing_tops_are_none_not_dash():
     """Regression: students without a top for a place get None, not '-'.
 
@@ -336,32 +350,33 @@ def test_get_student_tops_sheets_missing_tops_are_none_not_dash():
     """
     from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
 
-    place1 = MagicMock()
-    place1.id = 1
-    place1.place.name = "Place A"
-
-    student1 = MagicMock()
-    student1.id = 10
-    student1.reverse_name = "Doe, John"
-    form_response = MagicMock()
-    form_response.data = {"tops": [1]}  # only ranked place1
-    form_response.updated_at = "2024-01-01"
-    student1.form_responses.filter.return_value.first.return_value = form_response
-
-    student2 = MagicMock()
-    student2.id = 20
-    student2.reverse_name = "Smith, Jane"
-    student2.form_responses.filter.return_value.first.return_value = None  # no response
-
-    period = MagicMock()
-    period.id = 1
-    period.project_places.order_by.return_value = [place1]
-    period.students.order_by.return_value = [student1, student2]
-
-    questioning = MagicMock()
-    questioning.period = period
+    questioning = _create_tops_questioning()
+    _add_tops_data(questioning, place_names=["Place A"], tops_per_student=[[0], None])
 
     sheet = get_student_tops_sheets(questioning)[0]
-    # Must not raise and must use None for missing ranks
-    assert sheet.df["Place A"][0] == 1
-    assert sheet.df["Place A"][1] is None
+
+    assert sheet.df["Place A"].to_list() == [1, None]
+
+
+@pytest.mark.django_db
+def test_get_student_tops_sheets_queries_do_not_depend_on_students_or_places():
+    """Regression: every student and every place used to cost extra queries."""
+    from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
+
+    questioning = _create_tops_questioning()
+    _add_tops_data(questioning, place_names=["Place A"], tops_per_student=[[0]])
+
+    def count_queries() -> tuple[int, pl.DataFrame]:
+        with CaptureQueriesContext(connection) as queries:
+            sheet = get_student_tops_sheets(questioning)[0]
+        return len(queries), sheet.df
+
+    count_queries()  # warm up the per-process content type cache
+    queries_for_one_student, _ = count_queries()
+
+    _add_tops_data(questioning, place_names=["Place B"], tops_per_student=[[0], None])
+    queries_for_three_students, df = count_queries()
+
+    assert queries_for_three_students == queries_for_one_student
+    assert "Place B" in df.columns
+    assert df.height == 3

@@ -331,6 +331,30 @@ class TestForOfficeMember(TestForPlaceAdmin):
         umbrella_data = next(place for place in places if place["id"] == umbrella.id)
         assert len(umbrella_data["children"]) == 8
 
+    def test_place_list_does_not_query_the_contact_emails_per_contact(self, api_client, t_education):
+        """Regression for METIS-BACKEND-8T: every contact used to cost an extra email query."""
+        place = PlaceFactory(education=t_education)
+        contacts = [ContactFactory(place=place) for _ in range(2)]
+        url = reverse("v1:education-place-list", args=[t_education.id])
+
+        def count_queries() -> tuple[int, dict]:
+            with CaptureQueriesContext(connection) as queries:
+                response = api_client.get(url)
+                assert response.status_code == status.OK
+            return len(queries), {row["id"]: row for row in response.data}
+
+        count_queries()  # warm up the per-process content type cache
+        queries_for_two_contacts, _ = count_queries()
+
+        contacts += [ContactFactory(place=place) for _ in range(2)]
+        queries_for_four_contacts, data = count_queries()
+
+        assert queries_for_four_contacts == queries_for_two_contacts
+        assert len(data[place.id]["contacts"]) == 4
+        assert sorted(contact["email_addresses"][0]["email"] for contact in data[place.id]["contacts"]) == sorted(
+            contact.user.email for contact in contacts
+        )
+
     def test_set_umbrella_place(self, api_client, t_education, t_place):  # noqa: D102
         """A place of the same education may become a member place of an umbrella place."""
         umbrella = PlaceFactory(education=t_education, is_umbrella=True)

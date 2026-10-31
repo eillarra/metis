@@ -8,9 +8,8 @@ from ...serializers import PlaceSerializer
 
 
 class ContactPlaceViewSet(GenericViewSet):
-    queryset = Place.objects.select_related("updated_by", "parent").prefetch_related(
-        "education", "contacts__user", "contacts__updated_by"
-    )
+    # Only the `email` action uses this viewset, and it reads the place name and office email.
+    queryset = Place.objects.select_related("education")
     pagination_class = None
     permission_classes = (IsAuthenticated,)
     serializer_class = PlaceSerializer

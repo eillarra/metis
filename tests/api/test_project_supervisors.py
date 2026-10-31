@@ -1,6 +1,8 @@
 from http import HTTPStatus as status
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from metis.models import User
@@ -117,6 +119,29 @@ class TestForOfficeMember(TestForAuthenticated):
             "name": "Metis Supervisor",
             "emails": ["metis.supervisor@ugent.be"],
         }
+
+    def test_supervisor_list_does_not_query_the_emails_per_supervisor(self, api_client, t_project):
+        """Regression for METIS-BACKEND-8T: every supervisor used to cost an extra email query."""
+        url = reverse("v1:project-supervisor-list", args=[t_project.education_id, t_project.id])
+        supervisors = [ProjectSupervisorFactory(project=t_project) for _ in range(2)]
+
+        def count_queries() -> tuple[int, list]:
+            with CaptureQueriesContext(connection) as queries:
+                response = api_client.get(url)
+                assert response.status_code == status.OK
+            return len(queries), response.data
+
+        count_queries()  # warm up the per-process content type cache
+        queries_for_two_supervisors, _ = count_queries()
+
+        supervisors += [ProjectSupervisorFactory(project=t_project) for _ in range(2)]
+        queries_for_four_supervisors, data = count_queries()
+
+        assert queries_for_four_supervisors == queries_for_two_supervisors
+        assert len(data) == 4
+        assert sorted(row["email_addresses"][0]["email"] for row in data) == sorted(
+            supervisor.user.email for supervisor in supervisors
+        )
 
     def test_invite_supervisor_invalid_email_rejected(self, api_client, t_project):  # noqa: D102
         """Regression METIS-BACKEND-8K: malformed emails must not create users with poisoned addresses."""

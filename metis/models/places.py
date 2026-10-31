@@ -85,6 +85,29 @@ class PlaceTypeTranslationOptions(TranslationOptions):
     fields = ("name",)
 
 
+class PlaceManager(models.Manager):
+    """Custom manager for the Place model."""
+
+    def get_queryset(self, *, prefetch_related: bool = False) -> models.QuerySet[Place]:
+        """Get the queryset for the Place model.
+
+        :param prefetch_related: If True, load the relations ``PlaceSerializer`` reads.
+        :returns: A queryset of places.
+        """
+        queryset = super().get_queryset()
+
+        if not prefetch_related:
+            return queryset
+
+        return queryset.select_related("education", "updated_by", "parent").prefetch_related(
+            "contacts__user__emailaddress_set",
+            "contacts__updated_by",
+            "addresses",
+            "phone_numbers",
+            "info_sheets",
+        )
+
+
 class Place(
     AddressesMixin,
     FilesMixin,
@@ -112,6 +135,8 @@ class Place(
     is_umbrella = models.BooleanField(default=False)
     is_flagged = models.BooleanField(default=False)
     default_language = models.CharField(max_length=2, default="nl")
+
+    objects = PlaceManager()
 
     class Meta:  # noqa: D106
         db_table = "metis_education_places"
