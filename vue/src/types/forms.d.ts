@@ -48,6 +48,7 @@ interface GridField extends FormField {
   type: 'option_grid';
   options: (FieldOption | TranslatedFieldOption)[];
   rows: (FieldOption | TranslatedFieldOption)[];
+  multiple?: boolean;
 }
 
 interface FieldsetRule {
@@ -57,7 +58,7 @@ interface FieldsetRule {
 }
 
 interface Fieldset {
-  fields: (InputField | ChoiceField | TimetableField | CompositeField)[];
+  fields: (InputField | ChoiceField | GridField | CompositeField)[];
   legend?: Translation;
   description?: Translation;
   rule?: FieldsetRule;

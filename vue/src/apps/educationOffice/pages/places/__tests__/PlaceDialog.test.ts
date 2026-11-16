@@ -27,7 +27,7 @@ vi.mock('@/notify', () => ({
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages,
+  messages: { en: messages.en },
 });
 
 const PlaceOptionSelectStub = {
@@ -38,6 +38,21 @@ const PlaceOptionSelectStub = {
 const PlaceBoxStub = {
   props: ['place', 'showName', 'title'],
   template: '<div data-test="place-box" :data-show-name="String(showName)" :data-title="title" />',
+};
+
+const InfoSheetViewStub = {
+  props: ['data', 'form'],
+  template: '<div data-test="info-sheet-view" />',
+};
+
+const AddressCardsStub = {
+  props: ['apiEndpoint', 'inDialog'],
+  template: '<div />',
+};
+
+const PhoneNumbersViewStub = {
+  props: ['apiEndpoint', 'inDialog'],
+  template: '<div />',
 };
 
 const global = {
@@ -52,9 +67,9 @@ const global = {
     EmailsView: true,
     RemarksView: true,
     PlaceContacts: true,
-    EmbeddedForm: true,
-    AddressCards: true,
-    PhoneNumbersView: true,
+    InfoSheetView: InfoSheetViewStub,
+    AddressCards: AddressCardsStub,
+    PhoneNumbersView: PhoneNumbersViewStub,
   },
 };
 
@@ -78,13 +93,15 @@ function makeProjectPlace(parentName: string | null): ProjectPlace {
       contacts: [],
       addresses: [],
       phone_numbers: [],
+      rel_addresses: '/api/v1/rel/34/10/addresses/',
+      rel_phone_numbers: '/api/v1/rel/34/10/phone_numbers/',
       rel_remarks: '',
       info_sheet: {},
     },
   } as unknown as ProjectPlace;
 }
 
-function seedStore() {
+function seedStore(customForm: CustomFormDefinition | null = null) {
   const store = useStore();
   store.education = {
     id: 1,
@@ -92,7 +109,7 @@ function seedStore() {
     place_locations: [{ id: 1, name: 'Ghent' }],
     place_types: [{ id: 2, name: 'Hospital' }],
     disciplines: [],
-    configuration: { places: { form: null } },
+    configuration: { places: { form: customForm } },
   } as unknown as Education;
   return store;
 }
@@ -194,5 +211,67 @@ describe('PlaceDialog', () => {
     expect(store.educationPlaces[0].name).toBe('Renamed place');
     // No refetch: the umbrella member rows stay and pick up the new name from the store.
     expect(vi.mocked(api.get).mock.calls).toHaveLength(getCallsBefore);
+  });
+
+  it('shows the stored info sheet read-only next to the address and phone editors', async () => {
+    const form = { fieldsets: [] } as unknown as CustomFormDefinition;
+    seedStore(form);
+    const projectPlace = makeProjectPlace(null);
+    projectPlace.place.info_sheet = { voorkennis: 'iets' };
+
+    const wrapper = mount(PlaceDialog, { props: { obj: projectPlace }, global });
+    await flushPromises();
+
+    const infoSheetTab = () => wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet');
+    expect(infoSheetTab()).toBeDefined();
+
+    await infoSheetTab()!.trigger('click');
+    await flushPromises();
+
+    const infoSheet = wrapper.findComponent(InfoSheetViewStub);
+    expect(infoSheet.exists()).toBe(true);
+    expect(infoSheet.props('form')).toEqual(form);
+    expect(infoSheet.props('data')).toEqual({ voorkennis: 'iets' });
+
+    // The education office cannot change the sheet, but it still manages the contact details.
+    const addresses = wrapper.findAllComponents(AddressCardsStub);
+    const phones = wrapper.findAllComponents(PhoneNumbersViewStub);
+    expect(addresses).toHaveLength(1);
+    expect(phones).toHaveLength(1);
+    expect(addresses[0].props('apiEndpoint')).toBe('/api/v1/rel/34/10/addresses/');
+    expect(phones[0].props('apiEndpoint')).toBe('/api/v1/rel/34/10/phone_numbers/');
+
+    // Switching to the contacts tab must not mount a second set of editors.
+    await wrapper
+      .findAll('.q-item')
+      .find((node) => node.text() === 'Contacts')!
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(0);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(0);
+
+    await infoSheetTab()!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(1);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(1);
+  });
+
+  it('offers no info sheet entry without a place form and keeps the contact details reachable', async () => {
+    seedStore(null);
+
+    const wrapper = mount(PlaceDialog, { props: { obj: makeProjectPlace(null) }, global });
+    await flushPromises();
+
+    expect(wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet')).toBeUndefined();
+    expect(wrapper.find('[data-test="info-sheet-view"]').exists()).toBe(false);
+
+    const contactsTab = wrapper.findAll('.q-item').find((node) => node.text() === 'Contacts');
+    expect(contactsTab).toBeDefined();
+
+    await contactsTab!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(1);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(1);
   });
 });

@@ -1,41 +1,87 @@
+<style scoped>
+.form-view__text {
+  white-space: pre-line;
+}
+</style>
+
 <template>
   <div>
-    <div v-for="(fieldset, idx) in formDefinition.fieldsets" :key="`fieldset-${idx}`">
-      <div v-for="field in fieldset.fields" :key="field.code">
-        <div v-if="field.type == 'composite' && ((formData[field.code] as []) || []).length">
-          <h5 class="text-body1">{{ getTextValue(field.label) }}</h5>
-          <q-markup-table flat dense class="ugent__data-table dense">
-            <thead class="text-left">
-              <tr>
-                <th v-for="subfield in field.fields" :key="subfield.code">
-                  {{ getTextValue(subfield.label) }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(obj, i) in formData[field.code]" :key="`entry-${i}`">
-                <td v-for="subfield in field.fields" :key="subfield.code">
-                  <span v-if="subfield.type == 'select'">{{
-                    getOptionDisplay(obj[subfield.code], subfield.options)
-                  }}</span>
-                  <span v-else>{{ obj[subfield.code] ?? '' }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </q-markup-table>
-        </div>
-        <div v-else-if="formData[field.code]">
-          <h5 class="text-body1 q-mt-lg q-mb-sm">{{ getTextValue(field.label) }}</h5>
-          <p>{{ formData[field.code] }}</p>
-        </div>
+    <marked-div v-if="formDescription" :text="formDescription" class="q-mb-xl" />
+    <div v-for="(section, sectionIndex) in sections" :key="`section-${sectionIndex}`" class="q-mb-lg">
+      <h5 v-if="section.legend" class="text-body1 text-weight-regular q-mt-none q-mb-sm">{{ section.legend }}</h5>
+      <p v-if="section.description" class="text-caption text-grey-7 q-mb-sm">{{ section.description }}</p>
+
+      <div v-for="(field, fieldIndex) in section.fields" :key="`field-${sectionIndex}-${fieldIndex}`" class="q-mb-md">
+        <div class="text-body2 text-weight-medium text-grey-9 q-mb-xs">{{ field.label }}</div>
+
+        <q-markup-table
+          v-if="field.kind === 'grid'"
+          flat
+          dense
+          class="ugent__data-table dense q-mt-xs"
+          data-test="form-view-grid"
+        >
+          <thead class="text-left">
+            <tr>
+              <th></th>
+              <th v-for="(column, columnIndex) in field.columns" :key="columnIndex" class="text-center">
+                {{ column }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, rowIndex) in field.rows" :key="rowIndex">
+              <td>{{ row.label }}</td>
+              <td v-for="(selected, cellIndex) in row.cells" :key="cellIndex" class="text-center">
+                <q-icon v-if="selected" :name="iconCheck" size="xs" color="ugent" />
+              </td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+
+        <q-markup-table
+          v-else-if="field.kind === 'table'"
+          flat
+          dense
+          class="ugent__data-table dense q-mt-xs"
+          data-test="form-view-table"
+        >
+          <thead class="text-left">
+            <tr>
+              <th v-for="(column, columnIndex) in field.columns" :key="columnIndex">{{ column }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, rowIndex) in field.tableRows" :key="rowIndex">
+              <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+
+        <p v-else class="form-view__text q-mb-none" :class="{ 'text-grey-6': !field.text }">
+          {{ field.text || '-' }}
+        </p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+/**
+ * Shows a filled-in custom form as labelled values, without any input.
+ *
+ * Use it where the data can only be read, so no form is shown that cannot be saved.
+ */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+import { useFormDefinition } from '@/composables/questionings';
+
+import MarkedDiv from '@/components/MarkedDiv.vue';
+
+import { buildFormView } from '@/utils/formView';
+
+import { iconCheck } from '@/icons';
 
 const props = defineProps<{
   formDefinition: CustomFormDefinition;
@@ -44,27 +90,10 @@ const props = defineProps<{
 
 const { locale } = useI18n();
 
-const lang = computed<'en' | 'nl'>(() => (locale.value === 'en' ? 'en' : 'nl'));
+const definition = computed(() => props.formDefinition);
+const { formDescription } = useFormDefinition(definition, locale);
 
-interface FieldOption {
-  value: string | number | null;
-  label: Translation;
-}
-
-function getTextValue(translation: Translation): string {
-  if (typeof translation === 'string') return translation;
-  return translation[locale.value as 'en' | 'nl'] || translation.nl;
-}
-
-function getOptionDisplay(option: string, options: FieldOption[]) {
-  const optionsDict = options.reduce(
-    (acc, cur) => {
-      acc[cur.value as string] = getTextValue(cur.label);
-      return acc;
-    },
-    {} as Record<string | number, string>,
-  );
-
-  return optionsDict[option] || option;
-}
+const sections = computed(() =>
+  buildFormView(props.formDefinition, props.formData, locale.value === 'en' ? 'en' : 'nl'),
+);
 </script>

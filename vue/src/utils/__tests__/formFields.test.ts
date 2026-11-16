@@ -148,6 +148,10 @@ describe('fieldsetIsVisible', () => {
     it('returns false when field has a value', () => {
       expect(fieldsetIsVisible({ fields: [], rule }, { flag: 'something' })).toBe(false);
     });
+
+    it('returns true when field is an empty object', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: {} } as unknown as CustomFormData)).toBe(true);
+    });
   });
 
   describe('is_not_empty', () => {
@@ -172,6 +176,21 @@ describe('fieldsetIsVisible', () => {
     it('returns false when field is empty array', () => {
       expect(fieldsetIsVisible({ fields: [], rule }, { flag: [] })).toBe(false);
     });
+
+    it('returns false when field is an empty object', () => {
+      expect(fieldsetIsVisible({ fields: [], rule }, { flag: {} } as unknown as CustomFormData)).toBe(false);
+    });
+  });
+
+  it('reads a missing value and a missing rule value as the same', () => {
+    const rule = { type: 'equals' as const, field: 'show' };
+    expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(true);
+    expect(fieldsetIsVisible({ fields: [], rule }, { show: null })).toBe(true);
+  });
+
+  it('reads a missing value and a null rule value as the same', () => {
+    const rule = { type: 'equals' as const, field: 'show', value: null };
+    expect(fieldsetIsVisible({ fields: [], rule }, {})).toBe(true);
   });
 });
 
