@@ -40,6 +40,11 @@ const PlaceBoxStub = {
   template: '<div data-test="place-box" :data-show-name="String(showName)" :data-title="title" />',
 };
 
+const InfoSheetViewStub = {
+  props: ['data', 'form'],
+  template: '<div data-test="info-sheet-view" />',
+};
+
 const global = {
   plugins: [i18n, Quasar],
   stubs: {
@@ -52,7 +57,7 @@ const global = {
     EmailsView: true,
     RemarksView: true,
     PlaceContacts: true,
-    EmbeddedForm: true,
+    InfoSheetView: InfoSheetViewStub,
     AddressCards: true,
     PhoneNumbersView: true,
   },
@@ -84,7 +89,7 @@ function makeProjectPlace(parentName: string | null): ProjectPlace {
   } as unknown as ProjectPlace;
 }
 
-function seedStore() {
+function seedStore(customForm: CustomFormDefinition | null = null) {
   const store = useStore();
   store.education = {
     id: 1,
@@ -92,7 +97,7 @@ function seedStore() {
     place_locations: [{ id: 1, name: 'Ghent' }],
     place_types: [{ id: 2, name: 'Hospital' }],
     disciplines: [],
-    configuration: { places: { form: null } },
+    configuration: { places: { form: customForm } },
   } as unknown as Education;
   return store;
 }
@@ -194,5 +199,26 @@ describe('PlaceDialog', () => {
     expect(store.educationPlaces[0].name).toBe('Renamed place');
     // No refetch: the umbrella member rows stay and pick up the new name from the store.
     expect(vi.mocked(api.get).mock.calls).toHaveLength(getCallsBefore);
+  });
+
+  it('shows the stored info sheet read-only', async () => {
+    const form = { fieldsets: [] } as unknown as CustomFormDefinition;
+    seedStore(form);
+    const projectPlace = makeProjectPlace(null);
+    projectPlace.place.info_sheet = { voorkennis: 'iets' };
+
+    const wrapper = mount(PlaceDialog, { props: { obj: projectPlace }, global });
+    await flushPromises();
+
+    const tab = wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet');
+    expect(tab).toBeDefined();
+
+    await tab!.trigger('click');
+    await flushPromises();
+
+    const infoSheet = wrapper.findComponent(InfoSheetViewStub);
+    expect(infoSheet.exists()).toBe(true);
+    expect(infoSheet.props('form')).toEqual(form);
+    expect(infoSheet.props('data')).toEqual({ voorkennis: 'iets' });
   });
 });

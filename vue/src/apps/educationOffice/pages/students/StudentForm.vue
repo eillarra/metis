@@ -3,6 +3,7 @@
     <template #tabs>
       <q-tabs v-model="tab" dense shrink inline-label no-caps>
         <q-tab name="info" label="Info" :icon="iconInfo" />
+        <q-tab v-if="studentForm" name="info_sheet" :label="$t('info_sheet')" :icon="iconInfoSheet" />
         <q-tab name="internships" :label="$t('internship', 9)" />
         <q-tab name="addresses" :label="$t('address', 9)" :icon="iconMap" />
         <q-tab name="remarks" :label="remarkCount" :icon="iconChat" />
@@ -26,6 +27,9 @@
             <readonly-field :label="$t('field.email')" :value="studentUser.email" />
             <q-input v-model="studentNumber" dense :label="$t('field.student_number')" type="text" />
           </div>
+        </q-tab-panel>
+        <q-tab-panel v-if="studentForm" name="info_sheet">
+          <info-sheet-view subject="student" :data="obj.info_sheet" :form="studentForm" />
         </q-tab-panel>
         <q-tab-panel name="internships"> - TODO: Show internship info </q-tab-panel>
         <q-tab-panel name="addresses">
@@ -92,10 +96,11 @@ import DialogForm from '@/components/forms/DialogForm.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
 import AddressCards from '@/components/rel/AddressCards.vue';
+import InfoSheetView from '@/components/rel/InfoSheetView.vue';
 import RemarksView from '@/components/rel/RemarksView.vue';
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
-import { iconChat, iconInfo, iconMap, iconStudent } from '@/icons';
+import { iconChat, iconInfo, iconInfoSheet, iconMap, iconStudent } from '@/icons';
 
 const { t } = useI18n();
 const emit = defineEmits(['delete:obj']);
@@ -105,7 +110,7 @@ const props = defineProps<{
 }>();
 
 const store = useStore();
-const { project, projectStudentsWithInternships } = storeToRefs(store);
+const { education, project, projectStudentsWithInternships } = storeToRefs(store);
 
 const studentUser = ref<StudentUser>(props.obj);
 const obj = ref<Student>(props.obj.student_set.find((obj) => obj.project == project.value?.id) as Student);
@@ -114,6 +119,8 @@ const deletingStudent = ref<boolean>(false);
 const makingActive = ref<boolean>(false);
 const updatingStudent = ref<boolean>(false);
 const studentNumber = ref<string>(obj.value.number || '');
+
+const studentForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.students.form || null);
 
 const remarkCount = computed<number>(() => {
   if (!props.obj) return 0;

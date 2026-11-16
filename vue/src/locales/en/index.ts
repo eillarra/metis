@@ -71,6 +71,8 @@ export default {
   section_score: 'Section score',
   global_score: 'Global score',
   info_sheet: 'Info sheet | Info sheets',
+  info_sheet_readonly: 'This info sheet is filled in by the place itself and can only be viewed here.',
+  info_sheet_readonly_student: 'This info sheet is filled in by the student themselves and can only be viewed here.',
   file: 'File | Files',
   history: 'History',
   hour: 'Hour | Hours',

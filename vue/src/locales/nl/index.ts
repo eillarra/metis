@@ -70,6 +70,8 @@ export default {
   section_score: 'Deelscore',
   global_score: 'Algemene beoordeling',
   info_sheet: 'Infofiche | Infofiches',
+  info_sheet_readonly: 'Deze infofiche wordt door de stageplaats zelf ingevuld en kan hier enkel bekeken worden.',
+  info_sheet_readonly_student: 'Deze infofiche wordt door de student zelf ingevuld en kan hier enkel bekeken worden.',
   file: 'Bestand | Bestanden',
   history: 'Historiek',
   hour: 'Uur | Uren',
