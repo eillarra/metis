@@ -47,12 +47,12 @@ const InfoSheetViewStub = {
 
 const AddressCardsStub = {
   props: ['apiEndpoint', 'inDialog'],
-  template: '<div data-test="address-cards" />',
+  template: '<div />',
 };
 
 const PhoneNumbersViewStub = {
   props: ['apiEndpoint', 'inDialog'],
-  template: '<div data-test="phone-numbers-view" />',
+  template: '<div />',
 };
 
 const global = {
@@ -93,6 +93,8 @@ function makeProjectPlace(parentName: string | null): ProjectPlace {
       contacts: [],
       addresses: [],
       phone_numbers: [],
+      rel_addresses: '/api/v1/rel/34/10/addresses/',
+      rel_phone_numbers: '/api/v1/rel/34/10/phone_numbers/',
       rel_remarks: '',
       info_sheet: {},
     },
@@ -211,7 +213,7 @@ describe('PlaceDialog', () => {
     expect(vi.mocked(api.get).mock.calls).toHaveLength(getCallsBefore);
   });
 
-  it('shows the stored info sheet read-only', async () => {
+  it('shows the stored info sheet read-only next to the address and phone editors', async () => {
     const form = { fieldsets: [] } as unknown as CustomFormDefinition;
     seedStore(form);
     const projectPlace = makeProjectPlace(null);
@@ -220,16 +222,38 @@ describe('PlaceDialog', () => {
     const wrapper = mount(PlaceDialog, { props: { obj: projectPlace }, global });
     await flushPromises();
 
-    const tab = wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet');
-    expect(tab).toBeDefined();
+    const infoSheetTab = () => wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet');
+    expect(infoSheetTab()).toBeDefined();
 
-    await tab!.trigger('click');
+    await infoSheetTab()!.trigger('click');
     await flushPromises();
 
     const infoSheet = wrapper.findComponent(InfoSheetViewStub);
     expect(infoSheet.exists()).toBe(true);
     expect(infoSheet.props('form')).toEqual(form);
     expect(infoSheet.props('data')).toEqual({ voorkennis: 'iets' });
+
+    // The education office cannot change the sheet, but it still manages the contact details.
+    const addresses = wrapper.findAllComponents(AddressCardsStub);
+    const phones = wrapper.findAllComponents(PhoneNumbersViewStub);
+    expect(addresses).toHaveLength(1);
+    expect(phones).toHaveLength(1);
+    expect(addresses[0].props('apiEndpoint')).toBe('/api/v1/rel/34/10/addresses/');
+    expect(phones[0].props('apiEndpoint')).toBe('/api/v1/rel/34/10/phone_numbers/');
+
+    // Switching to the contacts tab must not mount a second set of editors.
+    await wrapper
+      .findAll('.q-item')
+      .find((node) => node.text() === 'Contacts')!
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(0);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(0);
+
+    await infoSheetTab()!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(1);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(1);
   });
 
   it('offers no info sheet entry without a place form and keeps the contact details reachable', async () => {
@@ -247,7 +271,7 @@ describe('PlaceDialog', () => {
     await contactsTab!.trigger('click');
     await flushPromises();
 
-    expect(wrapper.find('[data-test="address-cards"]').exists()).toBe(true);
-    expect(wrapper.find('[data-test="phone-numbers-view"]').exists()).toBe(true);
+    expect(wrapper.findAllComponents(AddressCardsStub)).toHaveLength(1);
+    expect(wrapper.findAllComponents(PhoneNumbersViewStub)).toHaveLength(1);
   });
 });

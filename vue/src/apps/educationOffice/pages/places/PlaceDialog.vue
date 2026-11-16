@@ -150,8 +150,11 @@
         </q-tab-panel>
         <q-tab-panel name="contacts">
           <place-contacts :obj="obj" />
-          <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mt-xl" />
-          <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mt-xl" />
+          <!-- Without an info sheet there is no other place for the address and phone tools. -->
+          <template v-if="!customForm">
+            <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mt-xl" />
+            <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mt-xl" />
+          </template>
         </q-tab-panel>
         <q-tab-panel v-if="customForm" name="info_sheet">
           <div class="row q-col-gutter-lg q-mb-none">
@@ -159,7 +162,15 @@
               {{ $t('info_sheet') }}
             </h4>
           </div>
-          <info-sheet-view :data="obj.place.info_sheet ?? {}" :form="customForm" />
+          <div class="row q-col-gutter-xl">
+            <div class="col-12 col-md">
+              <info-sheet-view :data="obj.place.info_sheet ?? {}" :form="customForm" />
+            </div>
+            <div class="col-12 col-md-4 order-first order-md-last">
+              <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
+              <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mb-xl" />
+            </div>
+          </div>
         </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.place.rel_remarks" :visibility-options="['student']" />
