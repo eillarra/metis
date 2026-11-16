@@ -1,7 +1,9 @@
 <template>
   <div>
-    <custom-form-viewer v-if="form" :form-definition="form" :form-data="data" />
-    <p v-if="form" class="text-caption text-grey-7 q-mt-md q-mb-none">{{ $t(noteKey) }}</p>
+    <template v-if="form">
+      <custom-form-viewer :form-definition="form" :form-data="data" />
+      <p class="text-caption text-grey-7 q-mt-md q-mb-none">{{ $t(noteKey) }}</p>
+    </template>
     <no-results v-else />
   </div>
 </template>
@@ -19,21 +21,22 @@ import { computed } from 'vue';
 import CustomFormViewer from '@/components/custom_forms/CustomFormViewer.vue';
 import NoResults from '@/components/NoResults.vue';
 
+type InfoSheetVariant = 'office-place' | 'office-student' | 'student-place';
+
+const NOTE_KEYS: Record<InfoSheetVariant, string> = {
+  'office-place': 'info_sheet_readonly',
+  'office-student': 'info_sheet_readonly_student',
+  'student-place': 'info_sheet_readonly_place_for_student',
+};
+
 const props = withDefaults(
   defineProps<{
     data: CustomFormData;
     form: CustomFormDefinition | null;
-    subject?: 'place' | 'student';
-    audience?: 'office' | 'student';
+    variant?: InfoSheetVariant;
   }>(),
-  { subject: 'place', audience: 'office' },
+  { variant: 'office-place' },
 );
 
-const noteKey = computed<string>(() => {
-  if (props.audience === 'student') {
-    return props.subject === 'place' ? 'info_sheet_readonly_place_for_student' : 'info_sheet_readonly_student';
-  }
-
-  return props.subject === 'student' ? 'info_sheet_readonly_student' : 'info_sheet_readonly';
-});
+const noteKey = computed<string>(() => NOTE_KEYS[props.variant]);
 </script>

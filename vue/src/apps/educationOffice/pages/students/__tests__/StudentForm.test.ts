@@ -23,7 +23,7 @@ const i18n = createI18n({
 });
 
 const InfoSheetViewStub = {
-  props: ['data', 'form', 'subject'],
+  props: ['data', 'form', 'variant'],
   template: '<div data-test="info-sheet-view" />',
 };
 
@@ -106,7 +106,7 @@ describe('StudentForm', () => {
     expect(infoSheet.exists()).toBe(true);
     expect(infoSheet.props('data')).toEqual({ voorkennis: 'iets' });
     expect(infoSheet.props('form')).toEqual(form);
-    expect(infoSheet.props('subject')).toBe('student');
+    expect(infoSheet.props('variant')).toBe('office-student');
   });
 
   it('does not offer an info sheet when the education defines no student form', () => {

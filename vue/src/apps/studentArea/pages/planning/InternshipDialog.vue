@@ -201,7 +201,7 @@
           />
         </q-tab-panel>
         <q-tab-panel v-if="placeForm && obj.Place" name="infoSheet">
-          <info-sheet-view :data="obj.Place?.info_sheet ?? {}" :form="placeForm" subject="place" audience="student" />
+          <info-sheet-view :data="obj.Place?.info_sheet ?? {}" :form="placeForm" variant="student-place" />
         </q-tab-panel>
         <q-tab-panel name="portfolio">
           <files-view

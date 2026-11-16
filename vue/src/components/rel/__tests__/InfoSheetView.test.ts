@@ -23,8 +23,7 @@ const form = { fieldsets: [] } as unknown as CustomFormDefinition;
 function mountView(props: {
   data: CustomFormData;
   form: CustomFormDefinition | null;
-  subject?: 'place' | 'student';
-  audience?: 'office' | 'student';
+  variant?: 'office-place' | 'office-student' | 'student-place';
 }) {
   return mount(InfoSheetView, {
     props,
@@ -47,13 +46,13 @@ describe('InfoSheetView', () => {
   });
 
   it('names the student as the owner of a student sheet', () => {
-    const wrapper = mountView({ data: {}, form, subject: 'student' });
+    const wrapper = mountView({ data: {}, form, variant: 'office-student' });
 
     expect(wrapper.text()).toContain('filled in by the student themselves');
   });
 
   it('tells a student that the place fills in the place sheet', () => {
-    const wrapper = mountView({ data: {}, form, subject: 'place', audience: 'student' });
+    const wrapper = mountView({ data: {}, form, variant: 'student-place' });
 
     expect(wrapper.text()).toContain('filled in by your internship place');
   });

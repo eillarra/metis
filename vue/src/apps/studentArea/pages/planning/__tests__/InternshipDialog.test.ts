@@ -16,7 +16,7 @@ const i18n = createI18n({
 });
 
 const InfoSheetViewStub = {
-  props: ['data', 'form', 'subject', 'audience'],
+  props: ['data', 'form', 'variant'],
   template: '<div data-test="info-sheet-view" />',
 };
 
@@ -111,8 +111,7 @@ describe('studentArea InternshipDialog', () => {
     expect(view.exists()).toBe(true);
     expect(view.props('data')).toEqual({ voorkennis: 'iets' });
     expect(view.props('form')).toEqual(form);
-    expect(view.props('subject')).toBe('place');
-    expect(view.props('audience')).toBe('student');
+    expect(view.props('variant')).toBe('student-place');
   });
 
   it('offers no place info sheet when the education defines no place form', async () => {
