@@ -6,7 +6,7 @@ from django.views import View
 
 from metis.models import Questioning
 from metis.services.file_generator.pdf import PdfDocument
-from metis.services.file_generator.planner.planning import PlanningExcel
+from metis.services.file_generator.planner.planning import PlanningExcel, PlanningOptionsError
 from metis.services.file_generator.questionings.base import QuestioningExcel
 
 
@@ -49,12 +49,15 @@ class PlanningFileView(QuestioningFileView):
         def int_list(s: str | None) -> list[int] | None:
             return [int(id) for id in s.split(",") if id] if s else None
 
-        return PlanningExcel(
-            self.get_object(),
-            options={
-                "students_with_first_choice": int_list(request.GET.get("s_first")),
-                "students_to_skip": int_list(request.GET.get("s_skip")),
-                "places_with_students": int_list(request.GET.get("p_force")),
-                "places_to_skip": int_list(request.GET.get("p_skip")),
-            },
-        ).get_response()
+        try:
+            return PlanningExcel(
+                self.get_object(),
+                options={
+                    "students_with_first_choice": int_list(request.GET.get("s_first")),
+                    "students_to_skip": int_list(request.GET.get("s_skip")),
+                    "places_with_students": int_list(request.GET.get("p_force")),
+                    "places_to_skip": int_list(request.GET.get("p_skip")),
+                },
+            ).get_response()
+        except PlanningOptionsError as exc:
+            raise BadRequest(str(exc)) from exc
