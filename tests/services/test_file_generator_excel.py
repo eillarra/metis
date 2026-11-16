@@ -10,7 +10,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from metis.models import ProjectPlace, Questioning
+from metis.models import Place, ProjectPlace, Questioning
 from metis.services.file_generator.excel import Excel, ExcelResponse, ExcelSheet
 from metis.services.file_generator.questionings.base import QuestioningExcel
 from tests._factories.places import PlaceFactory
@@ -356,6 +356,49 @@ def test_get_student_tops_sheets_missing_tops_are_none_not_dash():
     sheet = get_student_tops_sheets(questioning)[0]
 
     assert sheet.df["Place A"].to_list() == [1, None]
+
+
+@pytest.mark.django_db
+def test_get_student_tops_sheets_duplicate_place_names_get_distinct_columns():
+    """Regression: two places with the same name must not collapse into one column.
+
+    Place names are not unique within an education, so a period can offer two
+    different places with an identical name. Keying columns by name gave the
+    repeated column two values per student and crashed polars with a ShapeError.
+    """
+    from metis.services.file_generator.questionings.student_tops import get_student_tops_sheets
+
+    questioning = _create_tops_questioning()
+    _add_tops_data(questioning, place_names=["Same Name", "Same Name"], tops_per_student=[[1, 0]])
+
+    sheet = get_student_tops_sheets(questioning)[0]
+
+    assert list(sheet.df.columns) == ["updated_at", "student", "Same Name", "Same Name (2)"]
+    assert sheet.df["Same Name"].to_list() == [2]
+    assert sheet.df["Same Name (2)"].to_list() == [1]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("place_names", "expected_headers"),
+    [
+        (["Place A", "Place B"], ["Place A", "Place B"]),
+        (["Same Name", "Same Name", "Same Name"], ["Same Name", "Same Name (2)", "Same Name (3)"]),
+        (
+            ["Same Name", "Same Name", "Same Name (2)"],
+            ["Same Name", "Same Name (2)", "Same Name (2) (2)"],
+        ),
+        (["student"], ["student (2)"]),
+        (["updated_at"], ["updated_at (2)"]),
+    ],
+)
+def test_get_place_columns_keeps_every_header_unique(place_names, expected_headers):
+    """Suffixing retries until the header is free, including against a literal suffix or fixed column."""
+    from metis.services.file_generator.questionings.student_tops import _get_place_columns
+
+    project_places = [ProjectPlace(place=Place(name=name)) for name in place_names]
+
+    assert _get_place_columns(project_places) == list(zip(project_places, expected_headers, strict=True))
 
 
 @pytest.mark.django_db

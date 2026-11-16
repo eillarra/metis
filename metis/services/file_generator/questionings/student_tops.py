@@ -9,13 +9,17 @@ from .base import ExcelSheet
 
 
 if TYPE_CHECKING:
+    from metis.models import ProjectPlace
     from metis.models.stages import Period
+
+
+_FIXED_COLUMNS = ("updated_at", "student")
 
 
 def get_student_tops_sheets(questioning: Questioning) -> list[ExcelSheet]:
     """Generate an Excel file with responses from student tops questionings."""
     period = questioning.period
-    project_places = list(period.project_places.select_related("place").order_by("place__name"))
+    project_places = list(period.project_places.select_related("place").order_by("place__name", "id"))
     students = list(period.students.select_related("user").order_by("user__last_name", "user__first_name"))
     responses = _get_tops_responses(period, [student.id for student in students])
     updated_at: dict[int, str | None] = {}
@@ -30,21 +34,49 @@ def get_student_tops_sheets(questioning: Questioning) -> list[ExcelSheet]:
         for index, project_place_id in enumerate(student_tops) if student_tops else []:
             tops[student.id][project_place_id] = index + 1
 
-    place_names = [project_place.place.name for project_place in project_places]
-    data: dict[str, list] = {"updated_at": [], "student": []}
+    columns = _get_place_columns(project_places)
+    data: dict[str, list] = {column: [] for column in _FIXED_COLUMNS}
 
-    for name in place_names:
-        data[name] = []
+    for _, column in columns:
+        data[column] = []
 
     for student in students:
         data["updated_at"].append(updated_at[student.id])
         data["student"].append(student.reverse_name)
-        for project_place in project_places:
-            data[project_place.place.name].append(tops[student.id].get(project_place.id))
+        for project_place, column in columns:
+            data[column].append(tops[student.id].get(project_place.id))
 
     df = pl.DataFrame(data)
 
     return [ExcelSheet(name="Tops", df=df)]
+
+
+def _get_place_columns(project_places: list[ProjectPlace]) -> list[tuple[ProjectPlace, str]]:
+    """Pair every project place with a unique column header.
+
+    Place names are not unique within an education, and a literal name can look
+    like a suffixed one, so keep suffixing until the header is free. The sheet's
+    fixed columns are reserved as well.
+
+    :param project_places: The project places to export.
+    :returns: The project places paired with their column headers.
+    """
+    used = set(_FIXED_COLUMNS)
+    columns: list[tuple[ProjectPlace, str]] = []
+
+    for project_place in project_places:
+        name = project_place.place.name
+        header = name
+        suffix = 1
+
+        while header in used:
+            suffix += 1
+            header = f"{name} ({suffix})"
+
+        used.add(header)
+        columns.append((project_place, header))
+
+    return columns
 
 
 def _get_tops_responses(period: Period, student_ids: list[int]) -> dict[int, FormResponse]:
