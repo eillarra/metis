@@ -31,6 +31,7 @@ const i18n = createI18n({
   messages: {
     en: {
       contact: 'Contact | Contacts',
+      place: 'Place | Places',
       member_place: 'Member place | Member places',
       umbrella_place: 'Umbrella place',
       other: 'Other',
