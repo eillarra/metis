@@ -403,6 +403,12 @@ describe('buildFormView', () => {
               multiple: true,
               options: [{ value: 'a', label: L('A', 'A') }],
             },
+            {
+              type: 'select',
+              code: 'kapot',
+              label: L('Kapot', 'Broken'),
+              options: [{ value: 'a', label: L('A', 'A') }],
+            },
           ],
         },
       ],
@@ -410,13 +416,14 @@ describe('buildFormView', () => {
 
     const [section] = buildFormView(
       choices,
-      { een: 'verwijderd', vele: ['verwijderd'] } as unknown as CustomFormData,
+      { een: 'verwijderd', vele: ['verwijderd'], kapot: { a: 1 } } as unknown as CustomFormData,
       'en',
     );
 
     expect(section.fields).toEqual([
       { label: 'One', kind: 'text', text: 'verwijderd' },
       { label: 'Many', kind: 'text', text: 'verwijderd' },
+      { label: 'Broken', kind: 'text', text: '{"a":1}' },
     ]);
   });
 

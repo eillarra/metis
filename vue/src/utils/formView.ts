@@ -65,7 +65,8 @@ function valueLabel(options: (FieldOption | TranslatedFieldOption)[], value: unk
 
   // A value that is no longer an option has no label; keep the stored value so the
   // answer does not look empty to whoever reads an older sheet.
-  return option ? optionLabel(option, lang) : String(value);
+  if (option) return optionLabel(option, lang);
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
 function otherText(field: ChoiceField, data: FormValues): string {
@@ -78,7 +79,7 @@ function otherText(field: ChoiceField, data: FormValues): string {
 function choiceItemText(field: ChoiceField, item: unknown, other: string, lang: FormViewLanguage): string {
   const label = valueLabel(field.options, item, lang);
   if (String(item) !== String(field.other_option) || !other) return label;
-  return label ? `${label} (${other})` : `(${other})`;
+  return `${label} (${other})`;
 }
 
 function choiceText(field: ChoiceField, data: FormValues, lang: FormViewLanguage): string {
