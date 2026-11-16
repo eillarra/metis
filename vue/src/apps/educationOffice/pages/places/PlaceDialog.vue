@@ -166,7 +166,7 @@
             <div class="col-12 col-md">
               <info-sheet-view :data="obj.place.info_sheet ?? {}" :form="customForm" />
             </div>
-            <div class="col-12 col-md-4 order-first order-md-last">
+            <div class="col-12 col-md-4">
               <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
               <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mb-xl" />
             </div>
