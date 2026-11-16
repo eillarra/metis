@@ -73,6 +73,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 
+import { EXTERNAL_LINK_ATTRIBUTES, openLinksInNewWindow } from '@/utils/markdown';
+
 import '@toast-ui/editor/dist/toastui-editor.css';
 import Editor from '@toast-ui/editor';
 
@@ -95,6 +97,8 @@ const options = {
   previewStyle: 'vertical',
   previewHighlight: false,
   toolbarItems: [['bold', 'italic', 'link'], ['ul', 'ol'], ['quote']],
+  // The preview pane sits in an editor dialog; links should not replace the application.
+  linkAttributes: EXTERNAL_LINK_ATTRIBUTES,
   customHTMLRenderer: {
     text(node: any) {
       if (!node.literal) return;
@@ -139,6 +143,16 @@ const options = {
       });
 
       return result;
+    },
+    htmlInline(node: { literal: string }) {
+      return { type: 'html' as const, content: openLinksInNewWindow(node.literal) };
+    },
+    htmlBlock(node: { literal: string }) {
+      return [
+        { type: 'openTag' as const, tagName: 'div', outerNewLine: true },
+        { type: 'html' as const, content: openLinksInNewWindow(node.literal) },
+        { type: 'closeTag' as const, tagName: 'div', outerNewLine: true },
+      ];
     },
   },
 };

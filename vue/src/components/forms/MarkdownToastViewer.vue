@@ -36,6 +36,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 
+import { EXTERNAL_LINK_ATTRIBUTES, openLinksInNewWindow } from '@/utils/markdown';
+
 import '@toast-ui/editor/dist/toastui-editor-viewer.css';
 import Viewer from '@toast-ui/editor/dist/toastui-editor-viewer';
 
@@ -57,6 +59,9 @@ const canvas = ref<HTMLElement | null>(null);
 const options = {
   usageStatistics: false,
   minWidth: '100%',
+  // Previews are opened inside dialogs; links should not replace the application.
+  linkAttributes: EXTERNAL_LINK_ATTRIBUTES,
+  events: { beforePreviewRender: openLinksInNewWindow },
 };
 
 onMounted(() => {
