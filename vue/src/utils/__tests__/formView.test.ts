@@ -202,12 +202,21 @@ describe('buildFormView', () => {
     );
     expect(selected.fields[0]).toEqual({ label: 'Choice', kind: 'text', text: 'Other (Autisme)' });
 
+    // The free text belongs to the "other" option: without that option selected it is
+    // dropped, just like it is when another option was chosen.
     const [orphaned] = buildFormView(
       definition,
       { keuze: '', keuze__other: 'Autisme' } as unknown as CustomFormData,
       'en',
     );
-    expect(orphaned.fields[0]).toEqual({ label: 'Choice', kind: 'text', text: '(Autisme)' });
+    expect(orphaned.fields[0]).toEqual({ label: 'Choice', kind: 'text', text: '' });
+
+    const [otherChoice] = buildFormView(
+      definition,
+      { keuze: 'anders', keuze__other: 'Autisme' } as unknown as CustomFormData,
+      'en',
+    );
+    expect(otherChoice.fields[0]).toEqual({ label: 'Choice', kind: 'text', text: 'anders' });
   });
 
   it('matches an option label even when the stored value has another type', () => {
@@ -220,15 +229,16 @@ describe('buildFormView', () => {
               code: 'uren',
               label: L('Uren', 'Hours'),
               options: [{ value: 1, label: L('Een uur', 'One hour') }],
+              other_option: '1',
             },
           ],
         },
       ],
     } as unknown as CustomFormDefinition;
 
-    const [section] = buildFormView(numericOption, { uren: '1' } as unknown as CustomFormData, 'en');
+    const [section] = buildFormView(numericOption, { uren: '1', uren__1: 'extra' } as unknown as CustomFormData, 'en');
 
-    expect(section.fields[0]).toEqual({ label: 'Hours', kind: 'text', text: 'One hour' });
+    expect(section.fields[0]).toEqual({ label: 'Hours', kind: 'text', text: 'One hour (extra)' });
   });
 
   it('keeps a malformed composite row from breaking the view', () => {
@@ -375,7 +385,7 @@ describe('buildFormView', () => {
     ]);
   });
 
-  it('does not show a stored value that is no longer an option', () => {
+  it('falls back to the stored value when the option no longer exists', () => {
     const choices = {
       fieldsets: [
         {
@@ -405,8 +415,8 @@ describe('buildFormView', () => {
     );
 
     expect(section.fields).toEqual([
-      { label: 'One', kind: 'text', text: '' },
-      { label: 'Many', kind: 'text', text: '' },
+      { label: 'One', kind: 'text', text: 'verwijderd' },
+      { label: 'Many', kind: 'text', text: 'verwijderd' },
     ]);
   });
 

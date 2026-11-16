@@ -63,9 +63,9 @@ function valueLabel(options: (FieldOption | TranslatedFieldOption)[], value: unk
     options.find((candidate) => candidate.value === value) ??
     options.find((candidate) => String(candidate.value) === String(value));
 
-  // A value that is no longer an option has no label; showing the stored code would be
-  // meaningless to the reader.
-  return option ? optionLabel(option, lang) : '';
+  // A value that is no longer an option has no label; keep the stored value so the
+  // answer does not look empty to whoever reads an older sheet.
+  return option ? optionLabel(option, lang) : String(value);
 }
 
 function otherText(field: ChoiceField, data: FormValues): string {
@@ -77,7 +77,7 @@ function otherText(field: ChoiceField, data: FormValues): string {
 
 function choiceItemText(field: ChoiceField, item: unknown, other: string, lang: FormViewLanguage): string {
   const label = valueLabel(field.options, item, lang);
-  if (item !== field.other_option || !other) return label;
+  if (String(item) !== String(field.other_option) || !other) return label;
   return label ? `${label} (${other})` : `(${other})`;
 }
 
@@ -87,14 +87,13 @@ function choiceText(field: ChoiceField, data: FormValues, lang: FormViewLanguage
 
   if (field.multiple) {
     const values = Array.isArray(value) ? value : value === null || value === undefined || value === '' ? [] : [value];
-    if (!values.length) return other ? `(${other})` : '';
     return values
       .map((item) => choiceItemText(field, item, other, lang))
       .filter(Boolean)
       .join(', ');
   }
 
-  if (value === null || value === undefined || value === '') return other ? `(${other})` : '';
+  if (value === null || value === undefined || value === '') return '';
   return choiceItemText(field, value, other, lang);
 }
 
