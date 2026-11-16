@@ -27,7 +27,13 @@
           </q-item-section>
           <q-item-section>{{ $t('availability') }}</q-item-section>
         </q-item>
-        <q-item clickable @click="tab = 'info_sheet'" :active="tab == 'info_sheet'" active-class="bg-ugent text-white">
+        <q-item
+          v-if="customForm"
+          clickable
+          @click="tab = 'info_sheet'"
+          :active="tab == 'info_sheet'"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
             <q-icon :name="iconInfoSheet" size="xs" />
           </q-item-section>
@@ -144,22 +150,16 @@
         </q-tab-panel>
         <q-tab-panel name="contacts">
           <place-contacts :obj="obj" />
+          <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mt-xl" />
+          <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mt-xl" />
         </q-tab-panel>
-        <q-tab-panel name="info_sheet">
+        <q-tab-panel v-if="customForm" name="info_sheet">
           <div class="row q-col-gutter-lg q-mb-none">
             <h4 class="col-12 col-md-6 q-mt-none q-mb-lg">
               {{ $t('info_sheet') }}
             </h4>
           </div>
-          <div class="row q-col-gutter-xl">
-            <div v-if="customForm" class="col-12 col-md">
-              <info-sheet-view :data="obj.place.info_sheet" :form="customForm" />
-            </div>
-            <div class="col-12 col-md-4">
-              <address-cards :api-endpoint="obj.place.rel_addresses" in-dialog class="q-mb-xl" />
-              <phone-numbers-view :api-endpoint="obj.place.rel_phone_numbers" in-dialog class="q-mb-xl" />
-            </div>
-          </div>
+          <info-sheet-view :data="obj.place.info_sheet ?? {}" :form="customForm" />
         </q-tab-panel>
         <q-tab-panel name="remarks">
           <remarks-view :api-endpoint="obj.place.rel_remarks" :visibility-options="['student']" />

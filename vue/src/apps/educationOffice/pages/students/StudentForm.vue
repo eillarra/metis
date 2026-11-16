@@ -29,7 +29,7 @@
           </div>
         </q-tab-panel>
         <q-tab-panel v-if="studentForm" name="info_sheet">
-          <info-sheet-view subject="student" :data="obj.info_sheet" :form="studentForm" />
+          <info-sheet-view subject="student" :data="obj.info_sheet ?? {}" :form="studentForm" />
         </q-tab-panel>
         <q-tab-panel name="internships"> - TODO: Show internship info </q-tab-panel>
         <q-tab-panel name="addresses">

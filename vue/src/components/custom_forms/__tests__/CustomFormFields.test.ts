@@ -48,7 +48,7 @@ describe('CustomFormFields.vue', () => {
           QBadge: { template: '<div class="q-badge"><slot /></div>' },
           QInput: {
             template:
-              '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" class="q-input-stub" />',
+              '<input :type="type" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" class="q-input-stub" />',
             props: ['modelValue', 'label', 'type'],
           },
           QSelect: {
@@ -111,6 +111,26 @@ describe('CustomFormFields.vue', () => {
     // The component emits the ENTIRE model object, not just the field
     // 'age' is initialized to empty string by the component
     expect(lastEmit[0]).toEqual({ first_name: 'John', age: '' });
+  });
+
+  it('renders date fields with the date picker and other inputs with their own type', () => {
+    const wrapper = mountComponent(
+      {},
+      {
+        fieldsets: [
+          {
+            fields: [
+              { code: 'when', type: 'date', label: { en: 'When', nl: 'Wanneer' } },
+              { code: 'mail', type: 'email', label: { en: 'Mail', nl: 'Mail' } },
+              { code: 'story', type: 'textarea', label: { en: 'Story', nl: 'Verhaal' } },
+            ],
+          },
+        ],
+      },
+    );
+
+    expect(wrapper.findAll('.date-select-stub')).toHaveLength(1);
+    expect(wrapper.findAll('.q-input-stub').map((input) => input.attributes('type'))).toEqual(['email', 'textarea']);
   });
 
   it('calculates invalid fields correctly', async () => {

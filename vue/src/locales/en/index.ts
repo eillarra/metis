@@ -73,6 +73,8 @@ export default {
   info_sheet: 'Info sheet | Info sheets',
   info_sheet_readonly: 'This info sheet is filled in by the place itself and can only be viewed here.',
   info_sheet_readonly_student: 'This info sheet is filled in by the student themselves and can only be viewed here.',
+  info_sheet_readonly_place_for_student:
+    'This info sheet is filled in by your internship place and can only be viewed here.',
   file: 'File | Files',
   history: 'History',
   hour: 'Hour | Hours',
@@ -96,6 +98,7 @@ export default {
   program_internship: 'Internship | Internships',
   project: 'Project | Projects',
   place: 'Place | Places',
+  place_info_sheet: 'Info sheet of the place',
   place_location: 'Location | Locations',
   member_place: 'Member place | Member places',
   place_type: 'Place type | Place types',

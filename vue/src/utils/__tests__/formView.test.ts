@@ -261,4 +261,265 @@ describe('buildFormView', () => {
 
     expect(section.fields[0]).toEqual({ label: 'Value', kind: 'text', text: '{"a":1}' });
   });
+
+  it('shows every input type as text', () => {
+    const inputs = {
+      fieldsets: [
+        {
+          legend: L('Invoer', 'Input'),
+          fields: [
+            { type: 'text', code: 'tekst', label: L('Tekst', 'Text') },
+            { type: 'textarea', code: 'toelichting', label: L('Toelichting', 'Explanation') },
+            { type: 'number', code: 'aantal', label: L('Aantal', 'Amount') },
+            { type: 'date', code: 'datum', label: L('Datum', 'Date') },
+            { type: 'time', code: 'tijd', label: L('Tijd', 'Time') },
+            { type: 'datetime', code: 'moment', label: L('Moment', 'Moment') },
+            { type: 'email', code: 'email', label: L('E-mail', 'E-mail') },
+            { type: 'tel', code: 'telefoon', label: L('Telefoon', 'Phone') },
+            { type: 'url', code: 'website', label: L('Website', 'Website') },
+          ],
+        },
+      ],
+    } as unknown as CustomFormDefinition;
+
+    const values = {
+      tekst: 'iets',
+      toelichting: 'eerste regel\ntweede regel',
+      aantal: 3,
+      datum: '2026-01-02',
+      tijd: '09:30',
+      moment: '2026-01-02T09:30',
+      email: 'jan@example.com',
+      telefoon: '0123456789',
+      website: 'https://example.com',
+    } as unknown as CustomFormData;
+
+    const [section] = buildFormView(inputs, values, 'en');
+
+    expect(section.fields).toEqual([
+      { label: 'Text', kind: 'text', text: 'iets' },
+      { label: 'Explanation', kind: 'text', text: 'eerste regel\ntweede regel' },
+      { label: 'Amount', kind: 'text', text: '3' },
+      { label: 'Date', kind: 'text', text: '2026-01-02' },
+      { label: 'Time', kind: 'text', text: '09:30' },
+      { label: 'Moment', kind: 'text', text: '2026-01-02T09:30' },
+      { label: 'E-mail', kind: 'text', text: 'jan@example.com' },
+      { label: 'Phone', kind: 'text', text: '0123456789' },
+      { label: 'Website', kind: 'text', text: 'https://example.com' },
+    ]);
+
+    const [dutch] = buildFormView(inputs, { tekst: 'iets' } as unknown as CustomFormData, 'nl');
+    expect(dutch.legend).toBe('Invoer');
+    expect(dutch.fields[0]).toEqual({ label: 'Tekst', kind: 'text', text: 'iets' });
+  });
+
+  it('shows single and multiple choices of both types by their label', () => {
+    const choices = {
+      fieldsets: [
+        {
+          fields: [
+            {
+              type: 'select',
+              code: 'een',
+              label: L('Een', 'One'),
+              options: [
+                { value: 'a', label: L('A', 'A') },
+                { value: 'b', label: L('B', 'B') },
+              ],
+            },
+            {
+              type: 'select',
+              code: 'vele',
+              label: L('Vele', 'Many'),
+              multiple: true,
+              options: [
+                { value: 'a', label: L('A', 'A') },
+                { value: 'b', label: L('B', 'B') },
+              ],
+            },
+            {
+              type: 'option_group',
+              code: 'groep',
+              label: L('Groep', 'Group'),
+              options: [
+                { value: 'a', label: L('A', 'A') },
+                { value: 'b', label: L('B', 'B') },
+              ],
+            },
+            {
+              type: 'option_group',
+              code: 'groepen',
+              label: L('Groepen', 'Groups'),
+              multiple: true,
+              options: [
+                { value: 'a', label: L('A', 'A') },
+                { value: 'b', label: L('B', 'B') },
+              ],
+            },
+          ],
+        },
+      ],
+    } as unknown as CustomFormDefinition;
+
+    const [section] = buildFormView(
+      choices,
+      { een: 'a', vele: ['a', 'b'], groep: 'b', groepen: ['b', 'a'] } as unknown as CustomFormData,
+      'en',
+    );
+
+    expect(section.fields).toEqual([
+      { label: 'One', kind: 'text', text: 'A' },
+      { label: 'Many', kind: 'text', text: 'A, B' },
+      { label: 'Group', kind: 'text', text: 'B' },
+      { label: 'Groups', kind: 'text', text: 'B, A' },
+    ]);
+  });
+
+  it('does not show a stored value that is no longer an option', () => {
+    const choices = {
+      fieldsets: [
+        {
+          fields: [
+            {
+              type: 'select',
+              code: 'een',
+              label: L('Een', 'One'),
+              options: [{ value: 'a', label: L('A', 'A') }],
+            },
+            {
+              type: 'option_group',
+              code: 'vele',
+              label: L('Vele', 'Many'),
+              multiple: true,
+              options: [{ value: 'a', label: L('A', 'A') }],
+            },
+          ],
+        },
+      ],
+    } as unknown as CustomFormDefinition;
+
+    const [section] = buildFormView(
+      choices,
+      { een: 'verwijderd', vele: ['verwijderd'] } as unknown as CustomFormData,
+      'en',
+    );
+
+    expect(section.fields).toEqual([
+      { label: 'One', kind: 'text', text: '' },
+      { label: 'Many', kind: 'text', text: '' },
+    ]);
+  });
+
+  it('falls back to the stored shape for a grid without a multiple flag', () => {
+    const grids = {
+      fieldsets: [
+        {
+          fields: [
+            {
+              type: 'option_grid',
+              code: 'meer',
+              label: L('Meer', 'Multiple'),
+              options: [
+                { value: 'VM', label: L('VM', 'AM') },
+                { value: 'NM', label: L('NM', 'PM') },
+              ],
+              rows: [{ value: 'maandag', label: L('Maandag', 'Monday') }],
+            },
+            {
+              type: 'option_grid',
+              code: 'een',
+              label: L('Een', 'Single'),
+              options: [
+                { value: 'VM', label: L('VM', 'AM') },
+                { value: 'NM', label: L('NM', 'PM') },
+              ],
+              rows: [{ value: 'maandag', label: L('Maandag', 'Monday') }],
+            },
+            {
+              type: 'option_grid',
+              code: 'leeg',
+              label: L('Leeg', 'Empty'),
+              options: [
+                { value: 'VM', label: L('VM', 'AM') },
+                { value: 'NM', label: L('NM', 'PM') },
+              ],
+              rows: [{ value: 'maandag', label: L('Maandag', 'Monday') }],
+            },
+          ],
+        },
+      ],
+    } as unknown as CustomFormDefinition;
+
+    const [section] = buildFormView(
+      grids,
+      { meer: ['maandag_VM'], een: { maandag: 'NM' } } as unknown as CustomFormData,
+      'en',
+    );
+
+    expect(section.fields[0]).toEqual({
+      label: 'Multiple',
+      kind: 'grid',
+      columns: ['AM', 'PM'],
+      rows: [{ label: 'Monday', cells: [true, false] }],
+    });
+    expect(section.fields[1]).toEqual({ label: 'Single', kind: 'text', text: 'Monday: PM' });
+    // Without a value the backend default (multiple) applies.
+    expect(section.fields[2]).toEqual({
+      label: 'Empty',
+      kind: 'grid',
+      columns: ['AM', 'PM'],
+      rows: [{ label: 'Monday', cells: [false, false] }],
+    });
+  });
+
+  it('shows date, time and choice subfields of a composite field', () => {
+    const composite = {
+      fieldsets: [
+        {
+          fields: [
+            {
+              type: 'composite',
+              code: 'momenten',
+              label: L('Momenten', 'Moments'),
+              fields: [
+                { type: 'date', code: 'dag', label: L('Dag', 'Day') },
+                { type: 'time', code: 'uur', label: L('Uur', 'Time') },
+                {
+                  type: 'option_group',
+                  code: 'sfeer',
+                  label: L('Sfeer', 'Atmosphere'),
+                  options: [{ value: 'rustig', label: L('Rustig', 'Quiet') }],
+                },
+                {
+                  type: 'select',
+                  code: 'rollen',
+                  label: L('Rollen', 'Roles'),
+                  multiple: true,
+                  options: [
+                    { value: 'mentor', label: L('Mentor', 'Mentor') },
+                    { value: 'student', label: L('Student', 'Student') },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as unknown as CustomFormDefinition;
+
+    const [section] = buildFormView(
+      composite,
+      {
+        momenten: [{ dag: '2026-01-02', uur: '09:30', sfeer: 'rustig', rollen: ['mentor', 'student'] }],
+      } as unknown as CustomFormData,
+      'en',
+    );
+
+    expect(section.fields[0]).toEqual({
+      label: 'Moments',
+      kind: 'table',
+      columns: ['Day', 'Time', 'Atmosphere', 'Roles'],
+      tableRows: [['2026-01-02', '09:30', 'Quiet', 'Mentor, Student']],
+    });
+  });
 });

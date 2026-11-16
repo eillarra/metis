@@ -11,6 +11,7 @@ import { fieldsetIsVisible, getTextValue } from './formFields';
 export type FormViewLanguage = 'nl' | 'en';
 
 type AnyLabel = Translation | string | undefined;
+type FormValues = Record<string, unknown>;
 
 export interface FormViewGridRow {
   label: string;
@@ -52,25 +53,35 @@ function labelText(label: AnyLabel, lang: FormViewLanguage): string {
 }
 
 function optionLabel(option: FieldOption | TranslatedFieldOption, lang: FormViewLanguage): string {
-  return labelText(option.label as AnyLabel, lang);
+  return labelText(option.label, lang);
 }
 
 function valueLabel(options: (FieldOption | TranslatedFieldOption)[], value: unknown, lang: FormViewLanguage): string {
+  if (value === null || value === undefined || value === '') return '';
+
   const option =
     options.find((candidate) => candidate.value === value) ??
     options.find((candidate) => String(candidate.value) === String(value));
-  if (!option) return value === null || value === undefined ? '' : String(value);
-  return optionLabel(option, lang);
+
+  // A value that is no longer an option has no label; showing the stored code would be
+  // meaningless to the reader.
+  return option ? optionLabel(option, lang) : '';
 }
 
-function otherText(field: ChoiceField, data: CustomFormData): string {
+function otherText(field: ChoiceField, data: FormValues): string {
   if (!field.other_option) return '';
 
   const value = data[`${field.code}__${field.other_option}`];
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function choiceText(field: ChoiceField, data: CustomFormData, lang: FormViewLanguage): string {
+function choiceItemText(field: ChoiceField, item: unknown, other: string, lang: FormViewLanguage): string {
+  const label = valueLabel(field.options, item, lang);
+  if (item !== field.other_option || !other) return label;
+  return label ? `${label} (${other})` : `(${other})`;
+}
+
+function choiceText(field: ChoiceField, data: FormValues, lang: FormViewLanguage): string {
   const value = data[field.code];
   const other = otherText(field, data);
 
@@ -78,60 +89,67 @@ function choiceText(field: ChoiceField, data: CustomFormData, lang: FormViewLang
     const values = Array.isArray(value) ? value : value === null || value === undefined || value === '' ? [] : [value];
     if (!values.length) return other ? `(${other})` : '';
     return values
-      .map((item) => {
-        const label = valueLabel(field.options, item, lang);
-        return item === field.other_option && other ? `${label} (${other})` : label;
-      })
+      .map((item) => choiceItemText(field, item, other, lang))
+      .filter(Boolean)
       .join(', ');
   }
 
   if (value === null || value === undefined || value === '') return other ? `(${other})` : '';
-  const label = valueLabel(field.options, value, lang);
-  return value === field.other_option && other ? `${label} (${other})` : label;
+  return choiceItemText(field, value, other, lang);
 }
 
-function gridText(field: GridField, data: CustomFormData, lang: FormViewLanguage): string {
+function gridIsMultiple(field: GridField, value: unknown): boolean {
+  if (typeof field.multiple === 'boolean') return field.multiple;
+  // Definitions stored before the field carried `multiple` can still be classified by
+  // the shape of their value. Without a value, the backend default applies.
+  return Array.isArray(value) || value === null || value === undefined;
+}
+
+function gridText(field: GridField, data: FormValues, lang: FormViewLanguage): string {
   const value = data[field.code];
-  if (!value || typeof value !== 'object') return '';
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
 
   return field.rows
     .map((row) => {
-      const option = (value as Record<string, unknown>)[String(row.value)];
-      if (option === null || option === undefined || option === '') return '';
-      return `${labelText(row.label as AnyLabel, lang)}: ${valueLabel(field.options, option, lang)}`;
+      const option = (value as FormValues)[String(row.value)];
+      const label = valueLabel(field.options, option, lang);
+      return label ? `${labelText(row.label, lang)}: ${label}` : '';
     })
     .filter(Boolean)
     .join('\n');
 }
 
-function gridRows(field: GridField, data: CustomFormData, lang: FormViewLanguage): FormViewGridRow[] {
+function gridRows(field: GridField, data: FormValues, lang: FormViewLanguage): FormViewGridRow[] {
   const value = data[field.code];
   const selected = new Set((Array.isArray(value) ? value : []).map((item) => String(item)));
 
   return field.rows.map((row) => ({
-    label: labelText(row.label as AnyLabel, lang),
+    label: labelText(row.label, lang),
     cells: field.options.map((option) => selected.has(`${row.value}_${option.value}`)),
   }));
 }
 
-function compositeRows(field: CompositeField, data: CustomFormData, lang: FormViewLanguage): string[][] {
+function compositeRows(field: CompositeField, data: FormValues, lang: FormViewLanguage): string[][] {
   const value = data[field.code];
   if (!Array.isArray(value)) return [];
 
-  return (value as unknown as Record<string, unknown>[]).map((row) =>
-    field.fields.map((subfield) => {
-      if (row === null || typeof row !== 'object' || Array.isArray(row)) return '';
+  return value.map((row) => {
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) {
+      return field.fields.map(() => '');
+    }
 
+    const rowData = row as FormValues;
+    return field.fields.map((subfield) => {
       if (subfield.type === 'select' || subfield.type === 'option_group') {
-        return choiceText(subfield as ChoiceField, row as CustomFormData, lang);
+        return choiceText(subfield, rowData, lang);
       }
 
-      const cell = row[subfield.code];
+      const cell = rowData[subfield.code];
       if (cell === null || cell === undefined || cell === '') return '';
       if (typeof cell === 'object') return JSON.stringify(cell);
       return String(cell);
-    }),
-  );
+    });
+  });
 }
 
 /**
@@ -158,34 +176,29 @@ export function buildFormView(
         const label = labelText(field.label, lang);
 
         if (field.type === 'option_grid') {
-          const grid = field as GridField;
-          const value = data[grid.code];
-
-          if (Array.isArray(value)) {
+          if (gridIsMultiple(field, data[field.code])) {
             return {
               label,
               kind: 'grid',
-              columns: grid.options.map((option) => optionLabel(option, lang)),
-              rows: gridRows(grid, data, lang),
+              columns: field.options.map((option) => optionLabel(option, lang)),
+              rows: gridRows(field, data, lang),
             };
           }
 
-          return { label, kind: 'text', text: gridText(grid, data, lang) };
+          return { label, kind: 'text', text: gridText(field, data, lang) };
         }
 
         if (field.type === 'composite') {
-          const composite = field as CompositeField;
-
           return {
             label,
             kind: 'table',
-            columns: composite.fields.map((subfield) => labelText(subfield.label, lang)),
-            tableRows: compositeRows(composite, data, lang),
+            columns: field.fields.map((subfield) => labelText(subfield.label, lang)),
+            tableRows: compositeRows(field, data, lang),
           };
         }
 
         if (field.type === 'select' || field.type === 'option_group') {
-          return { label, kind: 'text', text: choiceText(field as ChoiceField, data, lang) };
+          return { label, kind: 'text', text: choiceText(field, data, lang) };
         }
 
         const value = data[field.code];

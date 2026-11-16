@@ -4,11 +4,12 @@ import { createI18n } from 'vue-i18n';
 import { QIcon, Quasar } from 'quasar';
 
 import CustomFormViewer from '../CustomFormViewer.vue';
+import messages from '@/locales';
 
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: { en: {} },
+  messages: { en: messages.en },
 });
 
 const formDefinition = {
@@ -19,6 +20,7 @@ const formDefinition = {
       fields: [
         { type: 'text', code: 'voorkennis', label: { nl: 'Voorkennis', en: 'Prior knowledge' } },
         { type: 'text', code: 'treinstation', label: { nl: 'Treinstation', en: 'Train station' } },
+        { type: 'textarea', code: 'toelichting', label: { nl: 'Toelichting', en: 'Explanation' } },
         {
           type: 'option_grid',
           code: 'uurroster',
@@ -64,5 +66,15 @@ describe('CustomFormViewer', () => {
     expect(grid.text()).toContain('Monday');
     expect(grid.text()).toContain('AM');
     expect(grid.findComponent(QIcon).exists()).toBe(true);
+  });
+
+  it('keeps the line breaks of a textarea', () => {
+    const wrapper = mountViewer({ toelichting: 'eerste regel\ntweede regel' });
+
+    const field = wrapper.findAll('div.q-mb-md').find((node) => node.text().includes('Explanation'));
+    const text = field?.find('p');
+    expect(text?.text()).toBe('eerste regel\ntweede regel');
+    // The line breaks survive because the paragraph preserves them in the layout.
+    expect(text?.classes()).toContain('form-view__text');
   });
 });

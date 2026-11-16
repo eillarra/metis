@@ -72,6 +72,8 @@ export default {
   info_sheet: 'Infofiche | Infofiches',
   info_sheet_readonly: 'Deze infofiche wordt door de stageplaats zelf ingevuld en kan hier enkel bekeken worden.',
   info_sheet_readonly_student: 'Deze infofiche wordt door de student zelf ingevuld en kan hier enkel bekeken worden.',
+  info_sheet_readonly_place_for_student:
+    'Deze infofiche wordt door je stageplaats ingevuld en kan hier enkel bekeken worden.',
   file: 'Bestand | Bestanden',
   history: 'Historiek',
   hour: 'Uur | Uren',
@@ -95,6 +97,7 @@ export default {
   program_block: 'Jaar | Jaren',
   program_internship: 'Stage | Stages',
   place: 'Stageplaats | Stageplaatsen',
+  place_info_sheet: 'Infofiche van de stageplaats',
   place_location: 'Locatie | Locaties',
   member_place: 'Aangesloten stageplaats | Aangesloten stageplaatsen',
   place_type: 'Type stageplaats | Stageplaats types',

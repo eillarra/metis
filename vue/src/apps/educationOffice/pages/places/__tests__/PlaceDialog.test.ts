@@ -27,7 +27,7 @@ vi.mock('@/notify', () => ({
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages,
+  messages: { en: messages.en },
 });
 
 const PlaceOptionSelectStub = {
@@ -45,6 +45,16 @@ const InfoSheetViewStub = {
   template: '<div data-test="info-sheet-view" />',
 };
 
+const AddressCardsStub = {
+  props: ['apiEndpoint', 'inDialog'],
+  template: '<div data-test="address-cards" />',
+};
+
+const PhoneNumbersViewStub = {
+  props: ['apiEndpoint', 'inDialog'],
+  template: '<div data-test="phone-numbers-view" />',
+};
+
 const global = {
   plugins: [i18n, Quasar],
   stubs: {
@@ -58,8 +68,8 @@ const global = {
     RemarksView: true,
     PlaceContacts: true,
     InfoSheetView: InfoSheetViewStub,
-    AddressCards: true,
-    PhoneNumbersView: true,
+    AddressCards: AddressCardsStub,
+    PhoneNumbersView: PhoneNumbersViewStub,
   },
 };
 
@@ -220,5 +230,24 @@ describe('PlaceDialog', () => {
     expect(infoSheet.exists()).toBe(true);
     expect(infoSheet.props('form')).toEqual(form);
     expect(infoSheet.props('data')).toEqual({ voorkennis: 'iets' });
+  });
+
+  it('offers no info sheet entry without a place form and keeps the contact details reachable', async () => {
+    seedStore(null);
+
+    const wrapper = mount(PlaceDialog, { props: { obj: makeProjectPlace(null) }, global });
+    await flushPromises();
+
+    expect(wrapper.findAll('.q-item').find((node) => node.text() === 'Info sheet')).toBeUndefined();
+    expect(wrapper.find('[data-test="info-sheet-view"]').exists()).toBe(false);
+
+    const contactsTab = wrapper.findAll('.q-item').find((node) => node.text() === 'Contacts');
+    expect(contactsTab).toBeDefined();
+
+    await contactsTab!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="address-cards"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="phone-numbers-view"]').exists()).toBe(true);
   });
 });

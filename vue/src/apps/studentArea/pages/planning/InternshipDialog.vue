@@ -40,6 +40,18 @@
           </q-item-section>
           <q-item-section>{{ $t('document', 9) }}</q-item-section>
         </q-item>
+        <q-item
+          v-if="placeForm && obj.Place"
+          clickable
+          @click="tab = 'infoSheet'"
+          :active="tab == 'infoSheet'"
+          active-class="bg-ugent text-white"
+        >
+          <q-item-section avatar>
+            <q-icon :name="iconInfoSheet" size="xs"></q-icon>
+          </q-item-section>
+          <q-item-section>{{ $t('place_info_sheet') }}</q-item-section>
+        </q-item>
         <q-item-label header>{{ $t('form.update') }}</q-item-label>
         <q-item
           clickable
@@ -100,11 +112,8 @@
             <div class="col-12 col-md-8">
               <div class="q-gutter-sm">
                 <h4 class="col-12 col-md-3 q-mt-sm q-mb-none">{{ $t('internship') }}</h4>
-                <readonly-field :label="$t('place')" :value="(obj.Place as Place).name" />
-                <readonly-field
-                  :label="$t('place_type')"
-                  :value="((obj.Place as Place).Type as PlaceType)?.name || '-'"
-                />
+                <readonly-field :label="$t('place')" :value="obj.Place?.name || '-'" />
+                <readonly-field :label="$t('place_type')" :value="obj.Place?.Type?.name || '-'" />
                 <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
                   <readonly-field :label="$t('period')" :value="obj.Period?.name || '-'" class="col-12 col-md" />
                   <readonly-field
@@ -191,6 +200,9 @@
             create-only
           />
         </q-tab-panel>
+        <q-tab-panel v-if="placeForm && obj.Place" name="infoSheet">
+          <info-sheet-view :data="obj.Place?.info_sheet ?? {}" :form="placeForm" subject="place" audience="student" />
+        </q-tab-panel>
         <q-tab-panel name="portfolio">
           <files-view
             :api-endpoint="obj.rel_files"
@@ -219,6 +231,7 @@ import { usePlaceFileTypes } from '@/composables/usePlaceFileTypes.ts';
 import FullDialog from '@/components/FullDialog.vue';
 import DateSelect from '@/components/forms/DateSelect.vue';
 import ReadonlyField from '@/components/forms/ReadonlyField.vue';
+import InfoSheetView from '@/components/rel/InfoSheetView.vue';
 import FilesView from '@/components/rel/FilesView.vue';
 import EvaluationsForm from '@/components/stages/EvaluationsForm.vue';
 import EvaluationsView from '@/components/stages/EvaluationsView.vue';
@@ -234,6 +247,7 @@ import {
   iconEvaluationAdd,
   iconEvaluations,
   iconFiles,
+  iconInfoSheet,
   iconInternship,
   iconPortfolio,
   iconTimesheet,
@@ -263,6 +277,8 @@ const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
 
   return timesheet?.form || null;
 });
+
+const placeForm = computed<CustomFormDefinition | null>(() => education.value?.configuration.places.form || null);
 
 const autoFiles = computed<AutoFile[]>(() => {
   return get_internship_auto_files(education.value as EducationTiny, obj.value, 'student');

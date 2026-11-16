@@ -8,7 +8,7 @@ import messages from '@/locales';
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages,
+  messages: { en: messages.en },
 });
 
 const CustomFormViewerStub = {
@@ -20,7 +20,12 @@ const NoResultsStub = { template: '<div data-test="no-results" />' };
 
 const form = { fieldsets: [] } as unknown as CustomFormDefinition;
 
-function mountView(props: { data: CustomFormData; form: CustomFormDefinition | null; subject?: 'place' | 'student' }) {
+function mountView(props: {
+  data: CustomFormData;
+  form: CustomFormDefinition | null;
+  subject?: 'place' | 'student';
+  audience?: 'office' | 'student';
+}) {
   return mount(InfoSheetView, {
     props,
     global: {
@@ -45,6 +50,12 @@ describe('InfoSheetView', () => {
     const wrapper = mountView({ data: {}, form, subject: 'student' });
 
     expect(wrapper.text()).toContain('filled in by the student themselves');
+  });
+
+  it('tells a student that the place fills in the place sheet', () => {
+    const wrapper = mountView({ data: {}, form, subject: 'place', audience: 'student' });
+
+    expect(wrapper.text()).toContain('filled in by your internship place');
   });
 
   it('shows that there is no sheet when the education defines no form', () => {

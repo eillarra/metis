@@ -8,11 +8,11 @@
 
 <script setup lang="ts">
 /**
- * Read-only view of an info sheet, for the education office.
+ * Read-only view of an info sheet.
  *
- * The office shows the sheet of a place or a student but does not store it: `info_sheet`
- * is read-only on the serializers, so an editable form here would silently drop every
- * change. Only the place-office page (place) and the student area (student) save it.
+ * `info_sheet` is read-only on the serializers, so an editable form here would silently
+ * drop every change. The sheet is saved elsewhere: the place office saves the place
+ * sheet, the student area saves the student sheet.
  */
 import { computed } from 'vue';
 
@@ -24,11 +24,16 @@ const props = withDefaults(
     data: CustomFormData;
     form: CustomFormDefinition | null;
     subject?: 'place' | 'student';
+    audience?: 'office' | 'student';
   }>(),
-  { subject: 'place' },
+  { subject: 'place', audience: 'office' },
 );
 
-const noteKey = computed<string>(() =>
-  props.subject === 'student' ? 'info_sheet_readonly_student' : 'info_sheet_readonly',
-);
+const noteKey = computed<string>(() => {
+  if (props.audience === 'student') {
+    return props.subject === 'place' ? 'info_sheet_readonly_place_for_student' : 'info_sheet_readonly_student';
+  }
+
+  return props.subject === 'student' ? 'info_sheet_readonly_student' : 'info_sheet_readonly';
+});
 </script>

@@ -6,7 +6,7 @@
  */
 
 type AnyField = InputField | ChoiceField | GridField | CompositeField;
-type FormValue = string | number | string[] | number[] | null | Record<string, unknown>;
+type FormValue = string | number | string[] | number[] | null | BaseCustomFormData;
 
 /**
  * Determines if a field is a basic input type (text, textarea, number, etc.).
@@ -40,6 +40,16 @@ export function getTextValue(translation: Translation, lang: string): string {
 }
 
 /**
+ * Determines if a value is empty, the same way the backend reads an empty rule value.
+ */
+function isEmptyValue(value: unknown): boolean {
+  if (!value) return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'object') return Object.keys(value).length === 0;
+  return false;
+}
+
+/**
  * Determines if a fieldset should be visible based on its rule.
  */
 export function fieldsetIsVisible(fieldset: Fieldset, formData: CustomFormData): boolean {
@@ -47,9 +57,10 @@ export function fieldsetIsVisible(fieldset: Fieldset, formData: CustomFormData):
   const value = formData[fieldset.rule.field];
   switch (fieldset.rule.type) {
     case 'equals':
-      return value === fieldset.rule.value;
+      // The backend reads a missing value and a null rule value as the same.
+      return (value ?? null) === (fieldset.rule.value ?? null);
     case 'not_equals':
-      return value !== fieldset.rule.value;
+      return (value ?? null) !== (fieldset.rule.value ?? null);
     case 'contains':
       return Array.isArray(value)
         ? (value as (string | number)[]).includes(fieldset.rule.value as string | number)
@@ -59,9 +70,9 @@ export function fieldsetIsVisible(fieldset: Fieldset, formData: CustomFormData):
         ? !(value as (string | number)[]).includes(fieldset.rule.value as string | number)
         : !(typeof value === 'string' && value.includes(String(fieldset.rule.value)));
     case 'is_empty':
-      return !value || (Array.isArray(value) && value.length === 0);
+      return isEmptyValue(value);
     case 'is_not_empty':
-      return Array.isArray(value) ? value.length > 0 : Boolean(value);
+      return !isEmptyValue(value);
     default:
       return true;
   }

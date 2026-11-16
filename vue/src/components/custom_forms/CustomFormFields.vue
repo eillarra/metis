@@ -13,7 +13,7 @@
         {{ getTextValue(fieldset.legend) }}
       </h5>
       <div class="q-gutter-y-sm">
-        <div v-for="field in fieldset.fields" :key="field.code || field.component" class="q-pb-md">
+        <div v-for="field in fieldset.fields" :key="field.code" class="q-pb-md">
           <p class="text-body1">
             <q-badge v-if="field.required" color="orange" class="q-mt-xs q-ml-sm float-right">
               {{ $t('form.required') }}
@@ -38,7 +38,7 @@
           <q-input
             v-else-if="isInputField(field)"
             v-model="mutable[field.code] as string"
-            :type="getInputType(field as InputField)"
+            :type="getInputType(field.type)"
             :mask="(field as InputField).mask || undefined"
             :dense="(field as InputField).type !== 'textarea'"
             :disable="disable"
@@ -91,13 +91,13 @@
           </div>
 
           <div v-else-if="field.type === 'option_grid'">
-            <div v-for="row in field.rows" :key="row.value" class="row text-body2 items-center">
-              <div class="col-12 col-sm-6">{{ row.label }}</div>
-              <div v-for="col in field.options" :key="col.value" class="col text-right">
+            <div v-for="row in field.rows" :key="String(row.value)" class="row text-body2 items-center">
+              <div class="col-12 col-sm-6">{{ optionLabel(row) }}</div>
+              <div v-for="col in field.options" :key="String(col.value)" class="col text-right">
                 <q-checkbox
                   v-if="field.multiple"
                   v-model="mutable[field.code]"
-                  :label="col.label"
+                  :label="optionLabel(col)"
                   :val="`${row.value}_${col.value}`"
                   :disable="disable"
                   dense
@@ -105,8 +105,8 @@
                 />
                 <q-radio
                   v-else
-                  v-model="(mutable[field.code] as any)[row.value]"
-                  :label="col.label"
+                  v-model="(mutable[field.code] as Record<string, string | number>)[String(row.value)]"
+                  :label="optionLabel(col)"
                   :val="col.value"
                   :disable="disable"
                   dense
@@ -143,8 +143,8 @@
                     borderless
                     dense
                     v-model="((mutable[field.code] as any) || [])[rowIdx][f.code]"
-                    :type="getInputType(f as InputField)"
-                    :mask="f.mask || undefined"
+                    :type="getInputType(f.type)"
+                    :mask="(f as InputField).mask || undefined"
                     :disable="disable"
                     input-class="q-pa-none ellipsis"
                   />
@@ -243,7 +243,10 @@ function getTextValue(translation: Translation): string {
 function getOtherOptionLabel(field: ChoiceField): string {
   if (field.other_label) return getTextValue(field.other_label);
   const option = field.options.find((o) => o.value === field.other_option);
-  if (!option) return '';
+  return option ? optionLabel(option) : '';
+}
+
+function optionLabel(option: FieldOption | TranslatedFieldOption): string {
   return typeof option.label === 'string' ? option.label : getTextValue(option.label);
 }
 
@@ -307,7 +310,7 @@ const translatedFormDefinition = computed<CustomFormDefinition>(() => {
 
   formDefinition.fieldsets.forEach((fieldset) => {
     fieldset.fields.forEach((field) => {
-      if (['select', 'option_group', 'option_grid'].includes(field.type) && field.options) {
+      if ((field.type === 'select' || field.type === 'option_group' || field.type === 'option_grid') && field.options) {
         field.options = (field.options as FieldOption[]).map((option) => ({
           ...option,
           label: displayLang.value === 'en' ? option.label.en : option.label.nl,
