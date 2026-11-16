@@ -6,6 +6,7 @@ interface Questioning extends ApiObject {
   end_at: string;
   is_active: boolean;
   period: number;
+  places_pdf: string;
   form_definition: CustomFormDefinition | TopsFormDefinition;
   email_subject: string;
   email_body: string;

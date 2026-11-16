@@ -35,7 +35,7 @@ vi.mock('@/notify', () => ({
 vi.mock('@/composables/questionings', () => ({
   useFormDefinition: () => ({
     formTitle: 'Test Form',
-    formDescription: 'Form description',
+    formDescription: { value: 'See [[PDF]({{ questioning.get_places_pdf }})]' },
   }),
 }));
 
@@ -53,7 +53,11 @@ const FormBtnStub = {
 
 describe('CustomForm.vue', () => {
   const definition = { fieldsets: [] };
-  const questioning = { id: 1, form_definition: definition };
+  const questioning = {
+    id: 1,
+    form_definition: definition,
+    places_pdf: '/nl/stages/audio/files/p/42/project_place_information.pdf',
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -84,6 +88,13 @@ describe('CustomForm.vue', () => {
     const wrapper = mountComponent([]);
     const btn = wrapper.findComponent(FormBtnStub);
     expect(btn.props('label')).toBe('Save');
+  });
+
+  it('resolves the places PDF token before passing the description to the fields', () => {
+    const wrapper = mountComponent([]);
+    const child = wrapper.findComponent(CustomFormFieldsStub);
+
+    expect(child.props('description')).toBe('See [[PDF](/nl/stages/audio/files/p/42/project_place_information.pdf)]');
   });
 
   it('renders update button for existing response', () => {

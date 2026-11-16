@@ -176,6 +176,12 @@
               autogrow
               class="col-12"
             />
+            <p
+              v-if="obj.type === 'student_tops' && obj.places_pdf"
+              class="text-caption text-grey-7 q-mt-sm q-mb-none col-12"
+            >
+              {{ $t('questionings.description_token_hint', { token: QUESTIONING_PLACES_PDF_TOKEN }) }}
+            </p>
           </div>
           <questioning-task-box
             :questionings="[obj]"
@@ -283,6 +289,7 @@ import QuestioningFormTester from '@/components/custom_forms/QuestioningFormTest
 import FormBtn from '@/components/buttons/FormBtn.vue';
 
 import { resolveQuestioningSchema } from './questioningContextSchemas';
+import { QUESTIONING_PLACES_PDF_TOKEN } from '@/utils/questionings';
 
 import {
   iconEmails,

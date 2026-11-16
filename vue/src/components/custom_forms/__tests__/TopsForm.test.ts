@@ -42,6 +42,11 @@ const QOptionGroup = {
   props: ['modelValue', 'options'],
 };
 
+const MarkedDivStub = {
+  template: '<div class="marked-div-stub">{{ text }}</div>',
+  props: ['text'],
+};
+
 // Mock the composable useFormDefinition
 // Ideally we mock the module, but since it's imported in script setup
 // we can also rely on passing props that satisfy the internal requirements
@@ -50,7 +55,7 @@ const QOptionGroup = {
 vi.mock('@/composables/questionings', () => ({
   useFormDefinition: (def: any) => ({
     formTitle: 'Test Form',
-    formDescription: 'Description',
+    formDescription: { value: 'See [[PDF]({{ questioning.get_places_pdf }})]' },
     triageQuestion: def.value.triage_question ? 'Triage?' : undefined,
   }),
   useTopsOptions: (_places: any, _tops: any) => ({
@@ -87,6 +92,7 @@ describe('TopsForm.vue', () => {
   const questioning = {
     id: 1,
     form_definition: definition,
+    places_pdf: '/nl/stages/audio/files/p/42/project_place_information.pdf',
   };
 
   const mountComponent = (modelValue: any[] = []) => {
@@ -94,7 +100,7 @@ describe('TopsForm.vue', () => {
       global: {
         plugins: [i18n],
         stubs: {
-          MarkedDiv: true,
+          MarkedDiv: MarkedDivStub,
           DialogForm: { template: '<div><slot name="page" /><slot name="footer" /></div>' },
           FormBtn: {
             template: '<button @click="$emit(\'click\')" :disabled="disable">Save</button>',
@@ -123,6 +129,14 @@ describe('TopsForm.vue', () => {
     const wrapper = mountComponent();
     expect(wrapper.text()).toContain('Triage?');
     expect(wrapper.find('.q-option-group-stub').exists()).toBe(true);
+  });
+
+  it('resolves the places PDF token before rendering the description', () => {
+    const wrapper = mountComponent();
+    const description = wrapper.find('.marked-div-stub');
+
+    expect(description.text()).toContain('/nl/stages/audio/files/p/42/project_place_information.pdf');
+    expect(description.text()).not.toContain('{{ questioning.get_places_pdf }}');
   });
 
   it('renders select boxes equal to num_tops when triage is false', async () => {

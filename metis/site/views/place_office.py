@@ -108,7 +108,9 @@ class PlaceOfficeView(PlaceOfficeFirewallMixin, InertiaView):
         if internships.exists():
             questioning_target_groups.append("project_places_with_internship")
 
-        questionings = project.questionings.filter(target_group__in=questioning_target_groups)
+        questionings = project.questionings.filter(target_group__in=questioning_target_groups).select_related(
+            "period", "project__education", "updated_by"
+        )
 
         return {
             "education": EducationTinySerializer(place.education).data,

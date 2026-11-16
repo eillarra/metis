@@ -17,10 +17,15 @@ class QuestioningTinySerializer(BaseModelSerializer):
     self = NestedHyperlinkField("v1:project-questioning-detail", nested_lookup=project_lookup_fields)
     rel_responses = NestedHyperlinkField("v1:project-questioning-responses", nested_lookup=project_lookup_fields)
     is_active = serializers.BooleanField(read_only=True)
+    places_pdf = serializers.SerializerMethodField()
 
     class Meta:  # noqa: D106
         model = Questioning
         exclude = ("email_subject", "email_body", "email_add_office_in_bcc", "created_at", "created_by")
+
+    def get_places_pdf(self, instance: Questioning) -> str:
+        """Return the URL of the project places PDF for this questioning."""
+        return instance.get_places_pdf()
 
 
 class QuestioningSerializer(QuestioningTinySerializer):

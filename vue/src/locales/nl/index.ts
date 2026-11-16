@@ -556,6 +556,7 @@ export default {
       student_information: 'Student infofiche',
       student_tops: 'Student tops',
     },
+    description_token_hint: 'Gebruik [[PDF]({token})] om naar de informatiefiches van deze periode te linken.',
     constraints: {
       tops_locations: 'Locatiebeperkingen',
       max_choices: 'max {count} keuzes',

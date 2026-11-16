@@ -108,13 +108,13 @@ class Questioning(RemarksMixin, BaseModel):
 
     def get_places_pdf(self) -> str:
         """Returns the URL for the project places PDF."""
-        if not self.period:
+        if not self.period_id:
             return ""
         return reverse(
             "student_area_report",
             kwargs={
                 "education_code": self.project.education.code,
-                "period_id": self.period.id,
+                "period_id": self.period_id,
                 "file_type": "pdf",
             },
         )

@@ -553,6 +553,7 @@ export default {
       student_information: 'Student information',
       student_tops: 'Student tops',
     },
+    description_token_hint: 'Use [[PDF]({token})] to link to the information sheets of this period.',
     constraints: {
       tops_locations: 'Location constraints',
       max_choices: 'max {count} choices',

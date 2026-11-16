@@ -5,7 +5,7 @@
         <custom-form-fields
           v-model="mutable"
           :definition="definition"
-          :description="formDescription"
+          :description="displayDescription"
           :lang="displayLang"
           @update:is-valid="formIsValid = $event"
           @update:pending-fields="pendingFields = $event"
@@ -44,6 +44,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/axios';
 import { notify } from '@/notify';
 import { useFormDefinition } from '@/composables/questionings';
+import { replaceQuestioningPlacesPdf } from '@/utils/questionings';
 
 import FullDialog from '../FullDialog.vue';
 import DialogFooter from '@/components/DialogFooter.vue';
@@ -80,6 +81,11 @@ const displayLang = computed(() => props.previewLang || locale.value);
 
 // Use composable for translated fields
 const { formTitle, formDescription } = useFormDefinition(definition, displayLang);
+
+// Resolve the places-PDF token before Markdown renders the link.
+const displayDescription = computed<string | null>(() =>
+  replaceQuestioningPlacesPdf(formDescription.value, props.questioning.places_pdf),
+);
 
 const existingResponse = computed<CustomFormResponse | undefined>(() => {
   return responses.value.find((response) => response.questioning === props.questioning.id);

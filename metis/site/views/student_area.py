@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from django.db.models.query import QuerySet
 
     from metis.models.stages.students import Student
+    from metis.models.users import User
 
 
 class StudentAreaFirewallMixin(View):
@@ -42,9 +43,7 @@ class StudentAreaFirewallMixin(View):
 
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):  # noqa: D102
-        student_set = self.get_student_set(request.user)
-
-        if not student_set.exists():  # type: ignore
+        if not self.has_access(request.user):
             messages.error(
                 request,
                 "You don't have the necessary permissions to access this page.",
@@ -53,13 +52,21 @@ class StudentAreaFirewallMixin(View):
 
         return super().dispatch(request, *args, **kwargs)
 
+    def has_access(self, user: User) -> bool:
+        """Return whether the user may access the student area of this education.
+
+        :param user: The user to check.
+        :returns: Whether the user is a student of the education.
+        """
+        return self.get_student_set(user).exists()
+
     def get_education(self) -> Education:
         """Get the education."""
         if not hasattr(self, "education"):
             self.education = get_object_or_404(Education, code=self.kwargs.get("education_code"))
         return self.education
 
-    def get_student_set(self, user) -> QuerySet[Student]:
+    def get_student_set(self, user: User) -> QuerySet[Student]:
         """Get the student set for the user."""
         if not hasattr(self, "student_set"):
             self.student_set = user.student_set.filter(project__education=self.get_education())
@@ -86,15 +93,13 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
 
     vue_entry_point = "apps/studentArea/main.ts"
 
-    @method_decorator(login_required)
-    def dispatch(self, request, *args, **kwargs):  # noqa: D102
-        if not self.get_student_set(request.user).filter(project_id=self.kwargs.get("project_id")).exists():
-            messages.error(
-                request,
-                "You don't have the necessary permissions to access this page.",
-            )
-            raise PermissionDenied
-        return super().dispatch(request, *args, **kwargs)
+    def has_access(self, user: User) -> bool:
+        """Return whether the user is a student of this project.
+
+        :param user: The user to check.
+        :returns: Whether the user is a student of the project.
+        """
+        return self.get_student_set(user).filter(project_id=self.kwargs.get("project_id")).exists()
 
     def get_props(self, request, *args, **kwargs):
         """Get the props for the Vue app."""
@@ -133,7 +138,7 @@ class StudentAreaView(StudentAreaFirewallMixin, InertiaView):
 
         questionings = project.questionings.filter(  # type: ignore
             target_group__in=questioning_target_groups, period__program_internship__block_id__in=user_blocks
-        )
+        ).select_related("period", "project__education", "updated_by")
 
         # props
 
@@ -245,16 +250,25 @@ class StudentAreaProjectPlacesPdfView(StudentAreaFirewallMixin, PdfView):
 
     template_name = "pdfs/questioning.html"
 
+    def has_access(self, user: User) -> bool:
+        """Return whether the user may open the places PDF.
+
+        Education office members may open it too, so they can preview what students see.
+
+        :param user: The user to check.
+        :returns: Whether the user is a student of the education or manages it.
+        """
+        return self.get_education().can_be_managed_by(user) or super().has_access(user)
+
     def get_object(self, queryset=None) -> Questioning:
         """Get the questioning object."""
         if not hasattr(self, "object"):
             self.object = get_object_or_404(
-                Questioning.objects.prefetch_related("responses__content_object__place", "responses__updated_by"),
+                Questioning.objects.prefetch_related("responses__content_object__place", "responses__created_by"),
                 period_id=self.kwargs.get("period_id"),
                 type="project_place_information",
+                project__education=self.get_education(),
             )
-            if self.object.project.education != self.get_education():
-                raise PermissionDenied
         return self.object
 
     def get_context_data(self, **kwargs) -> dict:

@@ -16,7 +16,7 @@
         <q-separator class="q-mt-lg" />
       </div>
       <div v-show="!mutableTriage" class="q-px-lg">
-        <marked-div v-if="formDescription" :text="formDescription" class="q-my-lg" />
+        <marked-div v-if="displayDescription" :text="displayDescription" class="q-my-lg" />
         <div class="q-my-lg q-gutter-y-md">
           <div v-for="num in choices" :key="num">
             <q-select
@@ -92,6 +92,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/axios';
 import { notify } from '@/notify';
 import { useFormDefinition, useTopsOptions } from '@/composables/questionings';
+import { replaceQuestioningPlacesPdf } from '@/utils/questionings';
 
 import MarkedDiv from '../MarkedDiv.vue';
 import DialogForm from '../forms/DialogForm.vue';
@@ -120,6 +121,11 @@ const displayLang = computed(() => props.previewLang || locale.value);
 
 // Use composables for translated fields and options
 const { formTitle, formDescription, triageQuestion } = useFormDefinition(definition, displayLang);
+
+// Resolve the places-PDF token before Markdown renders the link.
+const displayDescription = computed<string | null>(() =>
+  replaceQuestioningPlacesPdf(formDescription.value, props.questioning.places_pdf),
+);
 
 const projectPlacesRef = computed(() => props.projectPlaces);
 const skipPlaceIdsRef = computed(() => props.skipPlaceIds || []);
