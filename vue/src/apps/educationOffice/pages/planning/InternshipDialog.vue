@@ -99,7 +99,7 @@
               <div class="q-gutter-sm">
                 <readonly-field :label="$t('project')" :value="projectName" />
                 <readonly-field :label="$t('student')" :value="obj.Student?.User?.name || '-'" />
-                <readonly-field :label="$t('field.email')" :value="((obj.Student as Student).User as User).email" />
+                <readonly-field :label="$t('field.email')" :value="obj.Student?.User?.email || '-'" />
                 <div class="row q-col-gutter-lg q-pt-sm q-pl-sm">
                   <period-select
                     v-model="obj.period"
@@ -281,9 +281,14 @@ const tab = ref<string>('info');
 const saving = ref<boolean>(false);
 const deletingPlace = ref<boolean>(false);
 const projectName = computed<string>(() => (project.value ? project.value.name : ''));
-const internshipName = computed<string>(
-  () => `${obj.value.Student?.User?.name} - ${obj.value.Place?.name || ''} (${obj.value.Discipline?.name})`,
-);
+const internshipName = computed<string>(() => {
+  const student = obj.value.Student?.User?.name;
+  const place = obj.value.Place?.name;
+  const discipline = obj.value.Discipline?.name;
+
+  const name = [student, place].filter((part): part is string => Boolean(part)).join(' - ');
+  return `${name || '-'}${discipline ? ` (${discipline})` : ''}`;
+});
 const internshipTimesheetForm = computed<CustomFormDefinition | null>(() => {
   const timesheet =
     education.value?.configuration.timesheets.find((timesheet) => {
