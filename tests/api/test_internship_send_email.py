@@ -53,6 +53,102 @@ def definitive_template(t_education):
     )
 
 
+@pytest.fixture
+def introductory_interview_template(t_education):
+    """Create the ``internship.introductory_interview`` email template for the sample education."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.introductory_interview",
+        language="nl",
+        subject="Kennismakingsgesprek {{ internship.id }}",
+        body="Beste {{ user.first_name }}, plan een kennismakingsgesprek.",
+    )
+
+
+@pytest.fixture
+def approved_template(t_education):
+    """Create the ``internship.approved`` email template for the sample education."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.approved",
+        language="nl",
+        subject="Stage goedgekeurd {{ internship.id }}",
+        body="Beste {{ user.first_name }}, je stage is goedgekeurd.",
+    )
+
+
+@pytest.fixture
+def definitive_student_template(t_education):
+    """Create the ``internship.definitive.student`` email template for the sample education."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.definitive.student",
+        language="nl",
+        subject="Definitieve stage voor jou {{ internship.id }}",
+        body="Beste {{ user.first_name }}, je stage is definitief.",
+    )
+
+
+@pytest.fixture
+def en_approve_template(t_education):
+    """Create the English ``internship.approve`` email template for the sample education."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.approve",
+        language="en",
+        subject="Internship allocated {{ internship.id }}",
+        body="Dear {{ user.name }}, the internship has been allocated.",
+    )
+
+
+@pytest.fixture
+def en_introductory_interview_template(t_education):
+    """Create the English ``internship.introductory_interview`` email template."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.introductory_interview",
+        language="en",
+        subject="Introductory meeting {{ internship.id }}",
+        body="Dear {{ user.first_name }}, please schedule an introductory meeting.",
+    )
+
+
+@pytest.fixture
+def en_approved_template(t_education):
+    """Create the English ``internship.approved`` email template."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.approved",
+        language="en",
+        subject="Internship approved {{ internship.id }}",
+        body="Dear {{ user.first_name }}, your internship has been approved.",
+    )
+
+
+@pytest.fixture
+def en_definitive_student_template(t_education):
+    """Create the English ``internship.definitive.student`` email template."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.definitive.student",
+        language="en",
+        subject="Your internship is definitive {{ internship.id }}",
+        body="Dear {{ user.first_name }}, your internship has been confirmed.",
+    )
+
+
+@pytest.fixture
+def en_definitive_template(t_education):
+    """Create the English ``internship.definitive`` email template."""
+    return EmailTemplateFactory(
+        education=t_education,
+        code="internship.definitive",
+        language="en",
+        subject="Internship confirmed {{ internship.id }}",
+        body="Dear {{ user.name }}, the internship has been confirmed.",
+    )
+
+
 def _send_email_url(education_id, project_id, internship_id):
     return reverse("v1:project-internship-send-email", args=[education_id, project_id, internship_id])
 
@@ -79,7 +175,7 @@ def _get_email_log(project, type_tag: str) -> EmailLog | None:
     :param type_tag: ``_type:`` tag to look for.
     :returns: the matching EmailLog, or None when no match is found.
     """
-    for log in EmailLog.objects.filter(project=project).only("to", "cc", "tags"):
+    for log in EmailLog.objects.filter(project=project).only("to", "cc", "tags", "subject"):
         if type_tag in (log.tags or []):
             return log
     return None
@@ -283,3 +379,138 @@ class TestSendEmailWithAdmin:
         assert log is not None
         assert _has_recipient(log.to, "shared@example.com")
         assert not _has_recipient(log.cc, "shared@example.com")
+
+
+@pytest.mark.api
+class TestStudentEmailLanguage:
+    """Student emails use the Dutch template even when an English one exists.
+
+    Regression METIS-BACKEND-8X: the place's ``default_language`` decided the
+    language of student emails, so an English place demanded a non-existent
+    English student template.
+    """
+
+    def _set_english_place(self, internship):
+        """Flag the internship's place as English-speaking."""
+        internship.place.default_language = "en"
+        internship.place.save()
+
+    def test_approve_with_english_place_uses_dutch_student_template(
+        self,
+        api_client,
+        t_office_member,
+        t_education,
+        internship,
+        t_project,
+        en_approve_template,
+        introductory_interview_template,
+        en_introductory_interview_template,
+    ):
+        """The intro email to the student uses ``nl``; the place email still uses the place language."""
+        api_client.force_authenticate(user=t_office_member)
+        ContactFactory.create(place=internship.place, is_admin=True)
+        self._set_english_place(internship)
+
+        education = t_project.education
+        education.config = {**education.config, "require_introductory_interview": True}
+        education.save()
+
+        url = _send_email_url(t_education.id, internship.project_id, internship.id)
+
+        response = api_client.post(url, {"code": "internship.approve"})
+
+        assert response.status_code == status.NO_CONTENT
+        intro_log = _get_email_log(internship.project, "_type:internship.introductory_interview")
+        assert intro_log is not None
+        assert intro_log.subject == f"Kennismakingsgesprek {internship.id}"
+        approve_log = _get_email_log(internship.project, "_type:internship.approve")
+        assert approve_log is not None
+        assert approve_log.subject == f"Internship allocated {internship.id}"
+
+    def test_approved_with_english_place_uses_dutch_student_template(
+        self, api_client, t_office_member, t_education, internship, approved_template, en_approved_template
+    ):
+        """The ``internship.approved`` email to the student uses ``nl`` regardless of the place language."""
+        api_client.force_authenticate(user=t_office_member)
+        self._set_english_place(internship)
+
+        url = _send_email_url(t_education.id, internship.project_id, internship.id)
+
+        response = api_client.post(url, {"code": "internship.approved"})
+
+        assert response.status_code == status.NO_CONTENT
+        log = _get_email_log(internship.project, "_type:internship.approved")
+        assert log is not None
+        assert log.subject == f"Stage goedgekeurd {internship.id}"
+
+    def test_definitive_student_with_english_place_uses_dutch_student_template(
+        self,
+        api_client,
+        t_office_member,
+        t_education,
+        internship,
+        t_project,
+        definitive_student_template,
+        en_definitive_student_template,
+    ):
+        """The ``internship.definitive.student`` email uses ``nl`` regardless of the place language."""
+        api_client.force_authenticate(user=t_office_member)
+        self._set_english_place(internship)
+
+        education = t_project.education
+        education.config = {**education.config, "student_sees_non_approved_internships": True}
+        education.save()
+
+        url = _send_email_url(t_education.id, internship.project_id, internship.id)
+
+        response = api_client.post(url, {"code": "internship.definitive.student"})
+
+        assert response.status_code == status.NO_CONTENT
+        log = _get_email_log(internship.project, "_type:internship.definitive.student")
+        assert log is not None
+        assert log.subject == f"Definitieve stage voor jou {internship.id}"
+
+    def test_definitive_with_english_place_uses_english_place_template(
+        self,
+        api_client,
+        t_office_member,
+        t_education,
+        internship,
+        t_project,
+        definitive_template,
+        en_definitive_template,
+    ):
+        """Place-directed emails keep following the place language."""
+        api_client.force_authenticate(user=t_office_member)
+        ContactFactory.create(place=internship.place, is_admin=True)
+        self._set_english_place(internship)
+
+        education = t_project.education
+        education.config = {**education.config, "automatic_internship_approval": True}
+        education.save()
+
+        url = _send_email_url(t_education.id, internship.project_id, internship.id)
+
+        response = api_client.post(url, {"code": "internship.definitive"})
+
+        assert response.status_code == status.NO_CONTENT
+        log = _get_email_log(internship.project, "_type:internship.definitive")
+        assert log is not None
+        assert log.subject == f"Internship confirmed {internship.id}"
+
+    def test_approved_without_place_uses_dutch_student_template(
+        self, api_client, t_office_member, t_education, internship, approved_template
+    ):
+        """Without a place the student email still resolves the Dutch template."""
+        api_client.force_authenticate(user=t_office_member)
+        internship.project_place = None
+        internship.save()
+
+        url = _send_email_url(t_education.id, internship.project_id, internship.id)
+
+        response = api_client.post(url, {"code": "internship.approved"})
+
+        assert response.status_code == status.NO_CONTENT
+        log = _get_email_log(internship.project, "_type:internship.approved")
+        assert log is not None
+        assert log.subject == f"Stage goedgekeurd {internship.id}"

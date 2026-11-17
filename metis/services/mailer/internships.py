@@ -103,6 +103,28 @@ def _internship_context(internship: Internship, user) -> dict:
     }
 
 
+def _get_template_language(internship: Internship, to: str) -> str:
+    """Get the language for an internship email template.
+
+    Student-directed emails always use ``nl``: education offices maintain their
+    student templates in Dutch, so the place's default language must not decide
+    the language of an email sent to the student. Only place-directed emails
+    follow the place's default language.
+
+    :param internship: The internship to communicate about.
+    :param to: "student" or "place", the recipient of the email.
+    :returns: The language code for the template lookup.
+    :raises ValueError: If the recipient is invalid.
+    """
+    if to == "student":
+        return "nl"
+
+    if to == "place":
+        return internship.place.default_language if internship.place else "nl"
+
+    raise ValueError(f"Invalid target_group: {to}")
+
+
 def schedule_internship_introductory_interview_email(internship: Internship) -> None:
     """Schedule extra emails to students for an introductory interview.
 
@@ -110,9 +132,8 @@ def schedule_internship_introductory_interview_email(internship: Internship) -> 
     :raises ValueError: If the recipient is invalid.
     """
     education = internship.education
-    place_language = internship.place.default_language if internship.place else "nl"
     template_code = "internship.introductory_interview"
-    template = get_template(education, template_code, language=place_language)
+    template = get_template(education, template_code, language=_get_template_language(internship, "student"))
 
     user = _get_recipient(internship, "student")
     tags = _get_email_tags(template_code, internship.pk, user.pk)
@@ -134,15 +155,12 @@ def schedule_internship_approve_email(internship: Internship) -> None:
     This is sent when the education office marks an internship as definitive.
     By default the `internship.approve` email is sent to the place.
     If the EducationConfig includes the `require_introductory_interview` flag,
-    the `internship.introductory_interview` email is sent instead to both student and place.
+    the student also receives the `internship.introductory_interview` email.
 
     :param internship: The internship to communicate about.
     """
     education = internship.education
-    place_language = internship.place.default_language if internship.place else "nl"
-
-    if education.configuration["require_introductory_interview"]:
-        schedule_internship_introductory_interview_email(internship)
+    place_language = _get_template_language(internship, "place")
 
     template_code = "internship.approve"
     template = get_template(education, template_code, language=place_language)
@@ -150,6 +168,9 @@ def schedule_internship_approve_email(internship: Internship) -> None:
     users = _get_place_admin_users(internship)
     if not users:
         raise ValueError("No place admin contact found for this internship's place.")
+
+    if education.configuration["require_introductory_interview"]:
+        schedule_internship_introductory_interview_email(internship)
 
     admin_emails = {user.email for user in users}
     mentors = _get_internship_mentor_users_excluding(internship, exclude_emails=admin_emails)
@@ -184,9 +205,8 @@ def schedule_internship_definitive_email(internship: Internship) -> None:
     :param internship: The internship to communicate about.
     """
     education = internship.education
-    place_language = internship.place.default_language if internship.place else "nl"
     template_code = "internship.definitive"
-    template = get_template(education, template_code, language=place_language)
+    template = get_template(education, template_code, language=_get_template_language(internship, "place"))
 
     if not education.configuration["automatic_internship_approval"]:
         return
@@ -228,9 +248,8 @@ def schedule_internship_definitive_student_email(internship: Internship) -> None
     :param internship: The internship to communicate about.
     """
     education = internship.education
-    place_language = internship.place.default_language if internship.place else "nl"
     template_code = "internship.definitive.student"
-    template = get_template(education, template_code, language=place_language)
+    template = get_template(education, template_code, language=_get_template_language(internship, "student"))
 
     if not education.configuration.get("student_sees_non_approved_internships", False):
         return
@@ -262,9 +281,8 @@ def schedule_internship_approved_email(internship: Internship, to: str = "studen
         raise ValueError(f"Invalid recipient: {to}")
 
     education = internship.education
-    place_language = internship.place.default_language if internship.place else "nl"
     template_code = "internship.approved" if to == "student" else "internship.approved.to_place"
-    template = get_template(education, template_code, language=place_language)
+    template = get_template(education, template_code, language=_get_template_language(internship, to))
 
     user = _get_recipient(internship, to)
     tags = _get_email_tags(template_code, internship.pk, user.pk, internship.place if to == "place" else None)
