@@ -2,11 +2,11 @@ import logging
 
 from allauth.account.models import EmailAddress
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils.crypto import get_random_string
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
-from phonenumbers import PhoneNumberFormat, format_number, parse
 
 from metis.models import Internship, Student, User
 from metis.models.rel import Address, PhoneNumber
@@ -231,10 +231,9 @@ def sync_huisartsen_students_with_sparta() -> None:
                 student.updated_by = metis_bot  # type: ignore
                 student.save()
 
-                country_code = None
+                country_code = "NL" if sparta_student.address_country == "2" else "BE"
 
                 if sparta_student.address_street:
-                    country_code = "NL" if sparta_student.address_country == "2" else "BE"
                     Address.objects.get_or_create(
                         object_id=student.user.id,
                         content_type=user_type,
@@ -245,12 +244,16 @@ def sync_huisartsen_students_with_sparta() -> None:
                     )
 
                 if sparta_student.mobile:
-                    n = parse(sparta_student.mobile, country_code)
-                    number = format_number(n, PhoneNumberFormat.INTERNATIONAL)
-
-                    PhoneNumber.objects.get_or_create(
-                        object_id=student.user.id,
-                        content_type=user_type,
-                        type=PhoneNumber.MOBILE,
-                        number=number,
-                    )
+                    try:
+                        number = PhoneNumber.format_phone_number(sparta_student.mobile, country_code)
+                    except DjangoValidationError:
+                        logger.warning(
+                            "Skipping phone number of SPARTA student %s: %r", sparta_student.id, sparta_student.mobile
+                        )
+                    else:
+                        PhoneNumber.objects.get_or_create(
+                            object_id=student.user.id,
+                            content_type=user_type,
+                            type=PhoneNumber.MOBILE,
+                            number=number,
+                        )

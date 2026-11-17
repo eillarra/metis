@@ -11,7 +11,11 @@ from django.db import IntegrityError
 from metis.models import Project, Student, User
 from metis.models.stages.programs import ProgramBlock, Track
 from metis.services.sparta.models import SpartaStudent
-from metis.tasks.custom.geneeskunde import sync_huisartsen_internships_with_sparta, sync_students
+from metis.tasks.custom.geneeskunde import (
+    sync_huisartsen_internships_with_sparta,
+    sync_huisartsen_students_with_sparta,
+    sync_students,
+)
 from tests._factories import (
     AdminFactory,
     ProgramBlockFactory,
@@ -381,3 +385,39 @@ def test_sync_task_survives_a_student_that_cannot_be_synced(project, block, trac
     assert Student.objects.filter(project=project, user__email="john.smith@example.com").exists()
     assert not Student.objects.filter(user__email="jane.doe@example.com").exists()
     assert len(logs.records) == 2  # Jane, for 2025 and for 2026
+
+
+@pytest.mark.parametrize(
+    ("mobile", "address_country", "expected"),
+    [
+        ("not-a-phone-number", "", None),
+        ("0470 12 34 56", "", "+32 470 12 34 56"),
+        ("06 12345678", "2", "+31 6 12345678"),
+    ],
+)
+def test_sync_huisartsen_students_task_syncs_the_mobile_when_possible(
+    project, block, track, logs, mobile, address_country, expected
+):
+    """A mobile that cannot be parsed is skipped, and a national number is parsed with the student's country.
+
+    Regression test: parsing a national number with no country code raised and stopped the task.
+    """
+    student = StudentFactory(project=project, block=block, track=track, number="01234567")
+    sparta_projects = {year: (project.pk, block.pk, track.pk, 0) for year in ("2025", "2026")}
+    sparta = SpartaStudent(id=1, mobile=mobile, address_country=address_country, number="01234567")
+
+    with (
+        patch.dict("metis.tasks.custom.geneeskunde.SPARTA_PROJECTS", sparta_projects, clear=True),
+        patch("metis.tasks.custom.geneeskunde.Lacedeamon") as lacedeamon,
+    ):
+        lacedeamon.return_value.get_student_by_number.return_value = sparta
+        sync_huisartsen_students_with_sparta.call_local()
+
+    numbers = list(student.user.phone_numbers.values_list("number", flat=True))
+    assert numbers == ([expected] if expected else [])
+
+    if expected is None:
+        assert [report.levelno for report in logs.records] == [logging.WARNING, logging.WARNING]
+        assert "Skipping phone number of SPARTA student 1" in logs.records[0].getMessage()
+    else:
+        assert logs.records == []
