@@ -94,6 +94,8 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         :param name: The full name of the user.
         :param emails: List of email addresses for the user.
         :param register_at_ugent: Whether to register emails at UGent tenant (default True).
+        :raises ValueError: If no email address is given.
+        :raises InvalidEmailError: If an email address is invalid.
         """
         if not emails or not all(emails):
             raise ValueError("At least one email is required")
@@ -156,8 +158,9 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
         :param name: The full name of the person.
         :param email: Their email address.
         :returns: The user.
-        :raises ValueError: If the email address is invalid, if several users of the mailbox have the name, or if no
-            alias of the mailbox fits in the address field.
+        :raises InvalidEmailError: If the email address is invalid.
+        :raises ValueError: If several users of the mailbox have the name, or if no alias of the mailbox fits in the
+            address field.
         """
         email = validate_email_address(email)
         mailbox, domain = split_mailbox(email)

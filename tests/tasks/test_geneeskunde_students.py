@@ -23,6 +23,7 @@ from tests._factories import (
 
 
 EMAIL = "jane.doe@example.com"
+LOGGER_NAME = "metis.tasks.custom.geneeskunde"
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +55,7 @@ def logs(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogCaptureFixture]
     """Capture what the sync reports: the test settings switch logging off."""
     logging.disable(logging.NOTSET)
     try:
-        with caplog.at_level(logging.ERROR, logger="metis.tasks.custom.geneeskunde"):
+        with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
             yield caplog
     finally:
         logging.disable()
@@ -68,13 +69,16 @@ def sync(project: Project, block: ProgramBlock, track: Track, logs: pytest.LogCa
     """
 
     def run(*sparta_students: SpartaStudent, skipped: int = 0) -> dict:
-        reports_before = len(logs.records)
+        def reports() -> list[logging.LogRecord]:
+            return [record for record in logs.records if record.name == LOGGER_NAME]
+
+        reports_before = len(reports())
 
         with patch("metis.tasks.custom.geneeskunde.Lacedeamon") as lacedeamon:
             lacedeamon.return_value.get_students.return_value.filter.return_value = sparta_students
             student_map = sync_students("geneeskunde", 2026, {}, project.pk, block.pk, track.pk)
 
-        assert len(logs.records) - reports_before == skipped
+        assert len(reports()) - reports_before == skipped
         return student_map
 
     return run
@@ -158,12 +162,15 @@ def test_sync_students_keeps_the_user_it_synced_before(sync, project, block, tra
     assert Student.objects.filter(project=project).count() == 1
 
 
-def test_sync_students_skips_email_address_of_several_users(sync):
+def test_sync_students_skips_email_address_of_several_users(sync, logs):
     """Regression test for METIS-BACKEND-8R: with a choice between users that share the address, none is taken."""
     two_users_with_email(EMAIL, "j.doe", "jdoe")
 
     assert sync(sparta_student(1, EMAIL), skipped=1) == {}
     assert not Student.objects.filter(user__email=EMAIL).exists()
+    [report] = logs.records
+    assert report.levelno == logging.ERROR
+    assert report.getMessage() == "Failed to sync SPARTA student 1"
 
 
 def test_sync_students_skips_email_address_of_user_made_by_hand_and_other_user(sync):
@@ -259,6 +266,7 @@ def test_sync_students_username_taken_by_other_email(sync, logs, other_email):
     assert not User.objects.filter(email="jane.doe@example.com").exists()
     assert not Student.objects.filter(user=other).exists()
     [report] = logs.records
+    assert report.levelno == logging.ERROR
     assert report.getMessage() == "Failed to sync SPARTA student 1"
     assert "'jane.doe' belongs to a user with another email" in str(report.exc_info[1])
 
@@ -312,14 +320,19 @@ def test_sync_students_same_username_in_one_run(sync):
 
 @pytest.mark.parametrize("email", ["jane.doe@example.com>", "not-an-email", "", None])
 def test_sync_students_skips_invalid_email(sync, logs, email):
-    """A student with an invalid email address is reported and skipped, and does not stop the others."""
+    """A student with an invalid email address is skipped without an error: SPARTA has to fix the address.
+
+    The sync must not open a Sentry issue on every run for data it does not own, so it reports a warning.
+    """
     users = User.objects.count()
 
     student_map = sync(sparta_student(1, email), sparta_student(2, "john.smith@example.com"), skipped=1)
 
     assert list(student_map) == [2]
     assert User.objects.count() == users + 1
-    assert [report.getMessage() for report in logs.records] == ["Failed to sync SPARTA student 1"]
+    [report] = logs.records
+    assert report.levelno == logging.WARNING
+    assert report.getMessage() == f"Skipping SPARTA student 1: Invalid email address: {email or ''!r}"
 
 
 def test_sync_students_rolls_back_a_student_that_fails(sync):

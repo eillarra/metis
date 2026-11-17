@@ -8,6 +8,13 @@ from django.core.validators import validate_email
 MAX_EMAIL_LENGTH = 254
 
 
+class InvalidEmailError(ValueError):
+    """An email address that cannot be used: it is not a string, not valid, or too long.
+
+    Subclassing ``ValueError`` keeps the existing handlers and callers working.
+    """
+
+
 def validate_email_address(email: str) -> str:
     """Validate and normalize an email address.
 
@@ -16,19 +23,19 @@ def validate_email_address(email: str) -> str:
 
     :param email: The address to validate.
     :returns: The validated, lowercased address.
-    :raises ValueError: If the email is invalid.
+    :raises InvalidEmailError: If the email is invalid.
     """
     if not isinstance(email, str):
-        raise ValueError(f"Invalid email address: {email!r}")
+        raise InvalidEmailError(f"Invalid email address: {email!r}")
 
     email = email.strip().lower()
     try:
         validate_email(email)
     except DjangoValidationError as e:
-        raise ValueError(f"Invalid email address: {email!r}") from e
+        raise InvalidEmailError(f"Invalid email address: {email!r}") from e
 
     if len(email) > MAX_EMAIL_LENGTH:
-        raise ValueError(f"Invalid email address: longer than {MAX_EMAIL_LENGTH} characters: {email!r}")
+        raise InvalidEmailError(f"Invalid email address: longer than {MAX_EMAIL_LENGTH} characters: {email!r}")
 
     return email
 
@@ -41,12 +48,12 @@ def split_mailbox(email: str) -> tuple[str, str]:
 
     :param email: A validated email address.
     :returns: The lowercased local part of the mailbox, and the domain.
-    :raises ValueError: If the address has no local part before its `+`.
+    :raises InvalidEmailError: If the address has no local part before its `+`.
     """
     local, _, domain = email.lower().rpartition("@")
     mailbox = local.split("+", 1)[0]
 
     if not mailbox or not domain:
-        raise ValueError(f"Invalid email address: {email!r}")
+        raise InvalidEmailError(f"Invalid email address: {email!r}")
 
     return mailbox, domain

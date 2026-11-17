@@ -12,7 +12,7 @@ from metis.models import Internship, Student, User
 from metis.models.rel import Address, PhoneNumber
 from metis.services.sparta import Lacedeamon
 from metis.services.sparta.models import SpartaStudent
-from metis.utils.emails import validate_email_address
+from metis.utils.emails import InvalidEmailError, validate_email_address
 
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,8 @@ def sync_students(
 ) -> dict:
     """Sync seniorstage students with Sparta.
 
-    A student that cannot be synced is reported and skipped, so it does not stop the others.
+    A student that cannot be synced is reported and skipped, so it does not stop the others. An invalid address
+    is a warning: it comes from SPARTA, and the education office has to correct it there.
 
     :param education_code: The education code of the students to sync.
     :param year: The year of the students to sync.
@@ -48,6 +49,8 @@ def sync_students(
         try:
             with transaction.atomic():
                 student_map[student.id] = sync_sparta_student(student, project_id, block_id, track_id, metis_bot)
+        except InvalidEmailError as exc:
+            logger.warning("Skipping SPARTA student %s: %s", student.id, exc)
         except Exception:
             logger.exception("Failed to sync SPARTA student %s", student.id)
 
@@ -92,8 +95,9 @@ def sync_sparta_student(student: SpartaStudent, project_id: int, block_id: int, 
     :param track_id: The track of the student.
     :param metis_bot: The user to credit for a student that is created.
     :returns: The ID of the Metis student.
-    :raises ValueError: If the email address is invalid, if several users have it and none of them has the username,
-        or if the username of a new user belongs to a user with another email address.
+    :raises InvalidEmailError: If the email address is invalid.
+    :raises ValueError: If several users have it and none of them has the username, or if the username of a new
+        user belongs to a user with another email address.
     """
     email = validate_email_address(student.email or "")
     username = email.split("@")[0]
