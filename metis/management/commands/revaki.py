@@ -12,6 +12,7 @@ from metis.models import (
     Place,
     Project,
     ProjectPlace,
+    ProjectSupervisor,
     Student,
     Supervisor,
     User,
@@ -26,6 +27,7 @@ from metis.services.sparta.models import (
     SpartaPlace,
     SpartaStudent,
 )
+from metis.utils.emails import InvalidEmailError, validate_email_address
 
 
 class RevakiSyncLogger:
@@ -41,6 +43,18 @@ class RevakiSyncLogger:
         self.warnings = []
         self.info_messages = []
         self.current_year = None
+
+    @staticmethod
+    def _format_section(label: str, messages: list[str]) -> str:
+        """Format one labelled block of log lines.
+
+        :param label: The heading of the block.
+        :param messages: The messages to list.
+        :returns: The formatted block, or an empty string when there are no messages.
+        """
+        if not messages:
+            return ""
+        return f"{label}:\n" + "".join(f"  - {message}\n" for message in messages) + "\n"
 
     def set_year(self, year: int | None) -> None:
         """Set the current year being processed.
@@ -79,61 +93,33 @@ class RevakiSyncLogger:
             self.info("  ✓ No errors or warnings to save")
             return
 
-        # Read existing content if file exists
-        existing_content = ""
-        if self.log_file_path.exists():
-            existing_content = self.log_file_path.read_text()
+        existing_content = self.log_file_path.read_text() if self.log_file_path.exists() else ""
 
         # Prepare new content
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        new_content = f"\n\n{'=' * 80}\n"
-        new_content += f"Sync run: {timestamp}\n"
-        new_content += f"{'=' * 80}\n\n"
+        chunks = [f"\n\n{'=' * 80}\n", f"Sync run: {timestamp}\n", f"{'=' * 80}\n\n"]
 
         # Group errors and warnings by year
         all_entries = self.errors + self.warnings
-        years = sorted(set([year for year, _ in all_entries if year is not None]))
+        years = sorted({year for year, _ in all_entries if year is not None})
 
         # Add year-specific entries
         for year in years:
-            new_content += f"\n{year}\n{'=' * len(str(year))}\n\n"
-
-            year_errors = [msg for y, msg in self.errors if y == year]
-            year_warnings = [msg for y, msg in self.warnings if y == year]
-
-            if year_errors:
-                new_content += "Errors:\n"
-                for error in year_errors:
-                    new_content += f"  - {error}\n"
-                new_content += "\n"
-
-            if year_warnings:
-                new_content += "Warnings:\n"
-                for warning in year_warnings:
-                    new_content += f"  - {warning}\n"
-                new_content += "\n"
+            chunks.append(f"\n{year}\n{'=' * len(str(year))}\n\n")
+            chunks.append(self._format_section("Errors", [msg for y, msg in self.errors if y == year]))
+            chunks.append(self._format_section("Warnings", [msg for y, msg in self.warnings if y == year]))
 
         # Add entries not tied to a specific year
         general_errors = [msg for y, msg in self.errors if y is None]
         general_warnings = [msg for y, msg in self.warnings if y is None]
 
         if general_errors or general_warnings:
-            new_content += "\nGeneral\n=======\n\n"
-
-            if general_errors:
-                new_content += "Errors:\n"
-                for error in general_errors:
-                    new_content += f"  - {error}\n"
-                new_content += "\n"
-
-            if general_warnings:
-                new_content += "Warnings:\n"
-                for warning in general_warnings:
-                    new_content += f"  - {warning}\n"
-                new_content += "\n"
+            chunks.append("\nGeneral\n=======\n\n")
+            chunks.append(self._format_section("Errors", general_errors))
+            chunks.append(self._format_section("Warnings", general_warnings))
 
         # Write to file
-        self.log_file_path.write_text(existing_content + new_content)
+        self.log_file_path.write_text(existing_content + "".join(chunks))
 
         error_count = len(self.errors)
         warning_count = len(self.warnings)
@@ -235,64 +221,55 @@ class Command(BaseCommand):
             self.logger.error(f"Project not found for year {year}, skipping...")
             return
 
-        discipline_codes = set()
+        discipline_by_code: dict[str, Discipline] = {}
         discipline_map = {}
         period_names = set()
-        place_codes = set()
+        place_by_code: dict[str, ProjectPlace] = {}
         place_map = {}
         student_map = {}
-        student_emails = {}
+        student_by_email = {}
 
         self.logger.info("Syncing disciplines...")
         for sparta_discipline in sparta.get_disciplines().all():
             code = sparta_discipline.code.split("_")[0].lower()
-
-            if code in discipline_codes:
-                discipline_map[sparta_discipline.id] = Discipline.objects.get(
-                    education=self.metis_project.education, code=code
-                )
-                continue
-
-            discipline = self.create_metis_discipline(sparta_discipline)
-            discipline_map[sparta_discipline.id] = discipline
-            discipline_codes.add(code)
-        self.logger.info(f"  ✓ Synced {len(discipline_codes)} disciplines")
+            if code not in discipline_by_code:
+                discipline_by_code[code] = self.create_metis_discipline(sparta_discipline)
+            discipline_map[sparta_discipline.id] = discipline_by_code[code]
+        self.logger.info(f"  ✓ Synced {len(discipline_by_code)} disciplines")
 
         self.logger.info("Syncing places...")
         for sparta_place in sparta.get_places().all():
-            if sparta_place.code in place_codes:
-                place_map[sparta_place.id] = ProjectPlace.objects.get(
-                    project=self.metis_project, place__code=sparta_place.code
-                )
-                continue
-
-            project_place = self.create_metis_place(sparta_place)
-            place_map[sparta_place.id] = project_place
-            place_codes.add(sparta_place.code)
-        self.logger.info(f"  ✓ Synced {len(place_codes)} places")
+            if sparta_place.code not in place_by_code:
+                place_by_code[sparta_place.code] = self.create_metis_place(sparta_place)
+            place_map[sparta_place.id] = place_by_code[sparta_place.code]
+        self.logger.info(f"  ✓ Synced {len(place_by_code)} places")
 
         self.logger.info("Syncing students...")
         sparta_students_to_sync_supervisors = []
 
         for sparta_student in sparta.get_students().filter():
-            email = sparta_student.email.lower().strip()
+            email = (sparta_student.email or "").lower().strip()
 
-            if email in student_emails:
-                student_map[sparta_student.id] = student_emails[email]
+            if email in student_by_email:
+                student_map[sparta_student.id] = student_by_email[email]
                 # Store SPARTA student for later supervisor sync (after internships are created)
                 sparta_students_to_sync_supervisors.append(sparta_student)
                 continue
 
-            students = self.create_metis_students(sparta_student)
+            try:
+                students = self.create_metis_students(sparta_student)
+            except InvalidEmailError as exc:
+                self.logger.warning(f"sparta.id:{sparta_student.id} => Skipping student with invalid email: {exc}")
+                continue
 
             for student in students:
-                student_emails[email] = student
+                student_by_email[email] = student
                 student_map[sparta_student.id] = student
 
             # Store SPARTA student for supervisor sync after internships are created
             sparta_students_to_sync_supervisors.append(sparta_student)
 
-        self.logger.info(f"  ✓ Synced {len(student_emails)} students")
+        self.logger.info(f"  ✓ Synced {len(student_by_email)} students")
 
         self.logger.info("Syncing periods...")
         for period in sparta.get_periods().all():
@@ -343,7 +320,7 @@ class Command(BaseCommand):
         self.logger.info("Syncing student supervisors...")
         for sparta_student in sparta_students_to_sync_supervisors:
             # Fetch the Metis students fresh now that internships are created
-            email = sparta_student.email.lower().strip()
+            email = (sparta_student.email or "").lower().strip()
             metis_students = list(Student.objects.filter(user__email__iexact=email, project=self.metis_project))
             if metis_students:
                 self.sync_student_supervisors(sparta_student, metis_students)
@@ -354,7 +331,7 @@ class Command(BaseCommand):
             Internship.update_tags(internship)
         self.logger.info("  ✓ Updated tags for all internships")
 
-    def create_metis_discipline(self, sparta_discipline: SpartaDiscipline) -> Discipline | None:
+    def create_metis_discipline(self, sparta_discipline: SpartaDiscipline) -> Discipline:
         """Create a discipline in Metis based on a SPARTA discipline."""
         discipline, _ = Discipline.objects.get_or_create(
             education=self.metis_project.education,
@@ -369,7 +346,7 @@ class Command(BaseCommand):
 
         return discipline
 
-    def create_metis_place(self, sparta_place: SpartaPlace) -> ProjectPlace | None:
+    def create_metis_place(self, sparta_place: SpartaPlace) -> ProjectPlace:
         """Create a place in Metis based on a SPARTA place."""
         place, _ = Place.objects.get_or_create(
             name=sparta_place.code,
@@ -455,8 +432,11 @@ class Command(BaseCommand):
             return None
 
     def create_metis_students(self, sparta_student: SpartaStudent) -> list[Student]:
-        """Create a student in Metis based on a SPARTA student."""
-        email = sparta_student.email.lower().strip()
+        """Create a student in Metis based on a SPARTA student.
+
+        :raises InvalidEmailError: If the student has no usable email address.
+        """
+        email = validate_email_address(sparta_student.email or "")
 
         # Use find_user_by_email to check for existing user (via EmailAddress records)
         user = find_user_by_email(email)
@@ -467,18 +447,14 @@ class Command(BaseCommand):
             user = User.create_from_name_emails(full_name, [email], register_at_ugent=False)
 
         blocks = []
-        found = False
+        group_name = sparta_student.group.name.lower()
 
-        for block in ["Ba3", "Ma1", "Ma2"]:
-            if block.lower() in sparta_student.group.name.lower():
-                blocks = [self.metis_block_ids[block]]
-                found = True
-                break
-
-        if not found and "afwijkend" in sparta_student.group.name.lower():
+        matched_block = next((block for block in ("Ba3", "Ma1", "Ma2") if block.lower() in group_name), None)
+        if matched_block is not None:
+            blocks = [self.metis_block_ids[matched_block]]
+        elif "afwijkend" in group_name:
             blocks = [self.metis_block_ids["Ba3"]]
-
-        elif not found and "mss" in sparta_student.group.name.lower():
+        elif "mss" in group_name:
             blocks = [self.metis_block_ids["Ma1"], self.metis_block_ids["Ma2"]]
 
         if not blocks:
@@ -527,10 +503,6 @@ class Command(BaseCommand):
             form_definition=sparta_form.get_metis_config(),
             created_by=self.metis_bot,
             updated_by=self.metis_bot,
-            defaults={
-                "created_by": self.metis_bot,
-                "updated_by": self.metis_bot,
-            },
         )
 
         return form
@@ -582,10 +554,12 @@ class Command(BaseCommand):
         :param sparta_monitor: The SPARTA monitor to create a user for.
         :returns: The User object, or None if creation fails.
         """
-        email = sparta_monitor.email.lower().strip()
-
-        if not email:
-            self.logger.warning(f"SPARTA monitor {sparta_monitor.id} ({sparta_monitor.name}) has no email, skipping")
+        try:
+            email = validate_email_address(sparta_monitor.email or "")
+        except InvalidEmailError:
+            self.logger.warning(
+                f"SPARTA monitor {sparta_monitor.id} ({sparta_monitor.name}) has no usable email, skipping"
+            )
             return None
 
         # Try to find existing user by email
@@ -642,8 +616,6 @@ class Command(BaseCommand):
             user = self.get_or_create_supervisor_user(monitor)
             if user:
                 # Ensure the user is a ProjectSupervisor for this project
-                from metis.models import ProjectSupervisor
-
                 ProjectSupervisor.objects.get_or_create(
                     project=self.metis_project,
                     user=user,
