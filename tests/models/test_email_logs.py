@@ -4,7 +4,37 @@ import pytest
 from django.utils import timezone
 
 from metis.models import EmailLog
-from tests._factories import EmailLogFactory
+from tests._factories import EmailLogFactory, InternshipFactory
+
+
+@pytest.mark.django_db
+class TestEmailLogInternship:
+    """Tests for the internship linked through an `internship.id:` tag."""
+
+    def test_internship_returns_the_tagged_internship(self, t_project):
+        """The internship.id tag resolves to the internship of the project."""
+        internship = InternshipFactory(project=t_project)
+        email = EmailLogFactory(project=t_project, tags=[f"internship.id:{internship.id}"])
+
+        assert email.internship == internship
+
+    def test_internship_is_none_without_a_tag(self, t_project):
+        """An email without an internship.id tag has no internship."""
+        email = EmailLogFactory(project=t_project, tags=["_type:certificate"])
+
+        assert email.internship is None
+
+    def test_internship_is_none_for_an_unknown_id(self, t_project):
+        """A tag pointing to a missing internship yields None."""
+        email = EmailLogFactory(project=t_project, tags=["internship.id:999999"])
+
+        assert email.internship is None
+
+    def test_internship_is_none_without_a_project(self):
+        """An email without a project has no internship."""
+        email = EmailLogFactory(project=None, tags=["internship.id:1"])
+
+        assert email.internship is None
 
 
 @pytest.mark.django_db

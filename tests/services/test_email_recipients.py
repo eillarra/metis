@@ -1,5 +1,7 @@
 """Tests for EmailRecipientService."""
 
+from datetime import date
+
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -124,6 +126,57 @@ class TestEmailRecipientService:
         filters = EmailPlanFilters(target_type="students_with_internship", period_ids=[other_period.id])
         recipients = EmailRecipientService.get_recipients(project, filters)
         assert len(recipients) == 0
+
+    def test_get_recipients_students_with_internship_context_query_count(self, project, block, internship_period):
+        """Regression test: the internship context is not looked up student by student."""
+        filters = EmailPlanFilters(target_type="students_with_internship", period_ids=[internship_period.id])
+
+        def add_students(count: int) -> None:
+            for _ in range(count):
+                student = StudentFactory(project=project, block=block)
+                InternshipFactory(
+                    student=student, project=project, period=internship_period, status=Internship.DEFINITIVE
+                )
+
+        def count_queries() -> int:
+            with CaptureQueriesContext(connection) as queries:
+                EmailRecipientService.get_recipients_with_context(project, filters)
+            return len(queries)
+
+        add_students(2)
+        queries_for_few = count_queries()
+        add_students(3)
+        queries_for_many = count_queries()
+
+        assert queries_for_few > 0
+        assert queries_for_many == queries_for_few
+
+    def test_get_recipients_students_with_internship_context_uses_most_recent_internship(
+        self, project, block, internship_period
+    ):
+        """Test the context carries the most recent internship of the student."""
+        student = StudentFactory(project=project, block=block)
+        InternshipFactory(
+            student=student,
+            project=project,
+            period=internship_period,
+            status=Internship.DEFINITIVE,
+            start_date=date(2025, 1, 1),
+            end_date=date(2025, 2, 1),
+        )
+        recent = InternshipFactory(
+            student=student,
+            project=project,
+            period=internship_period,
+            status=Internship.DEFINITIVE,
+            start_date=date(2025, 3, 1),
+            end_date=date(2025, 4, 1),
+        )
+
+        filters = EmailPlanFilters(target_type="students_with_internship", period_ids=[internship_period.id])
+        contexts = EmailRecipientService.get_recipients_with_context(project, filters)
+
+        assert [(ctx.user, ctx.internship) for ctx in contexts] == [(student.user, recent)]
 
     def test_get_recipients_students_with_internship_missing_self_evaluation_false_does_not_filter(
         self, project, student_in_block, student_with_approved_self_evaluation, internship_period
@@ -451,6 +504,16 @@ class TestEmailRecipientService:
 
         assert queries_for_many == queries_for_few
         assert set(EmailRecipientService.get_recipients(project, filters)) == set(admins)
+
+    def test_get_recipients_contacts_defaults_to_mentors_and_admins(self, project):
+        """Test a plan without contact types reaches both mentors and admins."""
+        mentor = ContactFactory(place=ProjectPlaceFactory(project=project).place, is_mentor=True, is_admin=False)
+        admin = ContactFactory(place=ProjectPlaceFactory(project=project).place, is_mentor=False, is_admin=True)
+
+        filters = EmailPlanFilters(target_type="contacts")
+        recipients = EmailRecipientService.get_recipients(project, filters)
+
+        assert set(recipients) == {mentor.user, admin.user}
 
     def test_get_recipients_contacts_cross_project_admin_role(self, project):
         """Test that a contact role only counts for a contact at a place in the project."""

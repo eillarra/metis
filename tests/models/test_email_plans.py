@@ -45,6 +45,37 @@ class TestEmailPlanFilters:
         assert filters.target_type == "contacts"
         assert filters.contact_types == ["mentor"]
 
+    @pytest.mark.parametrize(
+        ("target_type", "empty_filter"),
+        [
+            ("students", {"block_ids": []}),
+            ("students_with_internship", {"period_ids": []}),
+            ("contacts_with_availability", {"period_ids": []}),
+            ("contacts_with_internship", {"period_ids": []}),
+        ],
+    )
+    def test_has_valid_filters_rejects_an_explicitly_empty_selection(self, target_type, empty_filter):
+        """An explicitly empty block or period selection is rejected."""
+        filters = EmailPlanFilters(target_type=target_type, **empty_filter)
+
+        with pytest.raises(ValueError, match="At least one"):
+            _ = filters.has_valid_filters
+
+    @pytest.mark.parametrize(
+        "target_type",
+        [
+            "students",
+            "students_with_internship",
+            "contacts",
+            "contacts_with_availability",
+            "contacts_with_internship",
+            "supervisors",
+        ],
+    )
+    def test_has_valid_filters_accepts_a_missing_selection(self, target_type):
+        """A missing selection (None) is not an empty selection."""
+        assert EmailPlanFilters(target_type=target_type).has_valid_filters is True
+
 
 @pytest.mark.django_db
 class TestEmailPlanModel:

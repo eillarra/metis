@@ -1,14 +1,18 @@
 import pytest
 from django.contrib.sites.models import Site
 
-from metis.services.templating import get_preview_context, render_context
+from metis.services.templating import get_preview_context, is_preview_context_in_scope, render_context
 from tests._factories import (
+    EducationFactory,
+    EvaluationFactory,
+    EvaluationFormFactory,
     InternshipFactory,
     PeriodFactory,
     ProjectFactory,
     StudentFactory,
     UserFactory,
 )
+from tests._fixtures.forms.evaluations import get_audio_internship_evaluation_form_klinisch
 
 
 @pytest.mark.django_db
@@ -42,6 +46,73 @@ def test_render_context_base_url_override():
     context = {"base_url": "http://localhost:8000"}
     result = render_context(body, context)
     assert result == "Go to http://localhost:8000"
+
+
+@pytest.mark.django_db
+def test_preview_context_in_scope_rejects_another_project():
+    """A context about another project is out of scope."""
+    project = ProjectFactory()
+    other_project = ProjectFactory()
+
+    assert not is_preview_context_in_scope({"project": other_project}, project=project)
+    assert is_preview_context_in_scope({"project": project}, project=project)
+
+
+@pytest.mark.django_db
+def test_preview_context_in_scope_rejects_another_education():
+    """A context about a project of another education is out of scope."""
+    project = ProjectFactory()
+
+    assert not is_preview_context_in_scope({"project": project}, education=EducationFactory())
+    assert is_preview_context_in_scope({"project": project}, education=project.education)
+
+
+@pytest.mark.django_db
+def test_preview_context_in_scope_rejects_objects_of_another_project():
+    """A student or internship of another project is out of scope."""
+    project = ProjectFactory()
+    other_project = ProjectFactory()
+    student = StudentFactory(project=other_project)
+    internship = InternshipFactory(student=student, project=other_project)
+
+    assert not is_preview_context_in_scope({"project": project, "student": student}, project=project)
+    assert not is_preview_context_in_scope({"project": project, "internship": internship}, project=project)
+
+
+@pytest.mark.django_db
+def test_preview_context_in_scope_requires_an_evaluation_of_the_internship():
+    """An evaluation only belongs in the context of its own internship."""
+    project = ProjectFactory()
+    internship = InternshipFactory(project=project)
+    form = EvaluationFormFactory(project=project, form_definition=get_audio_internship_evaluation_form_klinisch())
+    evaluation = EvaluationFactory(internship=InternshipFactory(project=project), form=form)
+
+    assert not is_preview_context_in_scope(
+        {"project": project, "internship": internship, "evaluation": evaluation}, project=project
+    )
+    assert not is_preview_context_in_scope({"project": project, "evaluation": evaluation}, project=project)
+
+
+@pytest.mark.django_db
+def test_preview_context_in_scope_limits_a_student_to_their_own_data():
+    """A student-facing preview may only expose the student's own student and place."""
+    project = ProjectFactory()
+    student = StudentFactory(project=project)
+    internship = InternshipFactory(student=student, project=project)
+
+    assert not is_preview_context_in_scope(
+        {"project": project, "student": student}, project=project, student_user=UserFactory()
+    )
+    assert not is_preview_context_in_scope(
+        {"project": project, "student": student, "project_place": internship.project_place},
+        project=project,
+        student_user=student.user,
+    )
+    assert is_preview_context_in_scope(
+        {"project": project, "student": student, "internship": internship, "project_place": internship.project_place},
+        project=project,
+        student_user=student.user,
+    )
 
 
 @pytest.mark.django_db

@@ -42,10 +42,9 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
     @cached_property
     def ugent_id(self) -> str | None:
         """UGent ID of the user."""
-        try:
-            return self.socialaccount_set.all()[0].uid  # type: ignore
-        except IndexError:
-            return None
+        # Truthiness (not `.first()`) keeps a prefetched socialaccount_set on its cache.
+        accounts = self.socialaccount_set.all()  # type: ignore
+        return accounts[0].uid if accounts else None
 
     @property
     def photo_url(self) -> str | None:
@@ -131,11 +130,8 @@ class User(AddressesMixin, PhoneNumbersMixin, LinksMixin, AbstractUser):
 
             if register_at_ugent:
                 # After commit: a rolled-back request must not leave addresses registered at UGent.
-                def register() -> None:
-                    register_emails_at_ugent(emails)
-
                 # Robust: a failing registration is logged and must not fail a request that is already committed.
-                transaction.on_commit(register, robust=True)
+                transaction.on_commit(lambda: register_emails_at_ugent(emails), robust=True)
 
             return user
         except IntegrityError:

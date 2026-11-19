@@ -6,7 +6,7 @@ from unittest import mock
 import responses
 from django.utils import timezone
 
-from metis.services.graph import GraphAPI, reregister_inactive_users
+from metis.services.graph import GraphAPI, register_emails_at_ugent, reregister_inactive_users
 from tests._factories import UserFactory
 
 
@@ -281,6 +281,14 @@ def test_reregister_inactive_users_skips_invalid_email(db):
 
     assert len([c for c in responses.calls if "/users" in c.request.url]) == 0
     assert len([c for c in responses.calls if "/invitations" in c.request.url]) == 0
+
+
+@mock.patch("metis.services.graph.settings.ENV", "development")
+def test_register_emails_at_ugent_non_production_makes_no_api_calls(capsys):
+    """Outside production the addresses are only printed, without touching the Graph API."""
+    register_emails_at_ugent(["valid@example.com"])
+
+    assert "valid@example.com" in capsys.readouterr().out
 
 
 @mock.patch.dict(os.environ, {"UGENT_TENANT_ID": "tenant_id"})

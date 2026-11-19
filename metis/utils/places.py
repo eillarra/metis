@@ -13,9 +13,6 @@ if TYPE_CHECKING:
 else:
     from metis.models import Contact, Place
 
-if TYPE_CHECKING:
-    from metis.models.educations import Education
-
 
 def normalize_place_name(name: str) -> str:
     """Normalize a place name for comparison.
@@ -183,10 +180,7 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
     ]
 
     # Remove duplicates while preserving order
-    unique_terms = []
-    for term in search_terms:
-        if term and term not in unique_terms:
-            unique_terms.append(term)
+    unique_terms = list(dict.fromkeys(term for term in search_terms if term))
 
     # Build comprehensive search conditions for all variations
     all_conditions = Q()
@@ -252,7 +246,7 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
     place_ids.update(basic_places)
 
     # Search by full name variations if we have multiple terms
-    if len(unique_terms) > 0 and any(" " in term for term in unique_terms):
+    if unique_terms and any(" " in term for term in unique_terms):
         name_places = (
             Place.objects.filter(education=education)
             .filter(full_name_conditions)
@@ -270,16 +264,14 @@ def search_places_for_student(query: str, education: Education, limit: int = 10)
     for place in final_places:
         addresses = list(place.addresses.all())  # This uses prefetched data
 
-        all_contacts = place.contacts.all()  # type: ignore[attr-defined]
-        mentors = []
-
-        for contact in all_contacts:
-            mentor_info = {
+        mentors = [
+            {
                 "id": contact.id,  # type: ignore[attr-defined]
                 "name": contact.user.name,
                 "email": contact.user.email,
             }
-            mentors.append(mentor_info)
+            for contact in place.contacts.all()  # type: ignore[attr-defined]
+        ]
 
         all_addresses = [address.full_address for address in addresses]
 

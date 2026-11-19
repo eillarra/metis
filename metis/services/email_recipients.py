@@ -15,6 +15,15 @@ if TYPE_CHECKING:
     from ..models.stages.projects import Project
 
 
+def _contact_types(filters: EmailPlanFilters) -> list[str]:
+    """Get the contact types a plan targets.
+
+    :param filters: The validated EmailPlanFilters instance.
+    :returns: The selected contact types, or mentors and admins when none were chosen.
+    """
+    return filters.contact_types or ["mentor", "admin"]
+
+
 class RecipientContext(dict):
     """Context for a recipient."""
 
@@ -48,15 +57,15 @@ class EmailRecipientService:
 
         if filters.target_type == "students":
             return EmailRecipientService._get_students_context(project, filters)
-        elif filters.target_type == "students_with_internship":
+        if filters.target_type == "students_with_internship":
             return EmailRecipientService._get_students_with_internship_context(project, filters)
-        elif filters.target_type == "contacts":
+        if filters.target_type == "contacts":
             return EmailRecipientService._get_contacts_context(project, filters)
-        elif filters.target_type == "contacts_with_availability":
+        if filters.target_type == "contacts_with_availability":
             return EmailRecipientService._get_contacts_with_availability_context(project, filters)
-        elif filters.target_type == "contacts_with_internship":
+        if filters.target_type == "contacts_with_internship":
             return EmailRecipientService._get_contacts_with_internship_context(project, filters)
-        elif filters.target_type == "supervisors":
+        if filters.target_type == "supervisors":
             return EmailRecipientService._get_supervisors_context(project, filters)
 
         return []
@@ -84,9 +93,7 @@ class EmailRecipientService:
             return User.objects.filter(student_set__project=project).distinct()
 
         if target_type in ("contacts", "contacts_with_availability", "contacts_with_internship"):
-            types = filters.contact_types or ["mentor", "admin"]
-            if not types:
-                return None
+            types = _contact_types(filters)
 
             query = models.Q()
             if "admin" in types:
@@ -202,7 +209,7 @@ class EmailRecipientService:
         :param users: The named recipients.
         :returns: One RecipientContext per named contact.
         """
-        types = filters.contact_types or ["mentor", "admin"]
+        types = _contact_types(filters)
 
         role = models.Q()
         if "admin" in types:
@@ -300,7 +307,7 @@ class EmailRecipientService:
         :returns: One RecipientContext per named contact with an internship.
         """
         user_ids = [user.id for user in users]
-        types = filters.contact_types or ["mentor", "admin"]
+        types = _contact_types(filters)
 
         mentors: dict[int, Internship] = {}
         if "mentor" in types:
@@ -377,24 +384,24 @@ class EmailRecipientService:
     @staticmethod
     def _get_students_with_internship_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get context for students with internship."""
-        # This is strictly one-to-one usually, but if multiple internships exist, we might want multiple emails?
-        # Usually a student has one active internship per period.
-        # Logic: Get unique students, then find their best matching internship.
-
+        # Usually a student has one active internship per period; use the most recent one.
         users = EmailRecipientService._get_students_with_internship(project, filters)
-        contexts = []
-        for user in users:
-            # Re-fetch the internship for context
-            qs = Internship.objects.filter(student__user=user, project=project, status=Internship.DEFINITIVE)
-            if filters.period_ids:
-                qs = qs.filter(period_id__in=filters.period_ids)
-            if filters.discipline_ids:
-                qs = qs.filter(discipline_id__in=filters.discipline_ids)
 
-            internship = qs.order_by("-start_date").first()
-            contexts.append(RecipientContext(user=user, student=user, internship=internship))
+        queryset = Internship.objects.filter(
+            student__user_id__in=[user.id for user in users],
+            project=project,
+            status=Internship.DEFINITIVE,
+        ).select_related("student")
+        if filters.period_ids:
+            queryset = queryset.filter(period_id__in=filters.period_ids)
+        if filters.discipline_ids:
+            queryset = queryset.filter(discipline_id__in=filters.discipline_ids)
 
-        return contexts
+        internship_per_user = EmailRecipientService._get_internship_per_user(queryset)
+
+        return [
+            RecipientContext(user=user, student=user, internship=internship_per_user.get(user.id)) for user in users
+        ]
 
     @staticmethod
     def _get_contacts_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
@@ -421,14 +428,10 @@ class EmailRecipientService:
     def _get_contacts_with_internship_context(project: Project, filters: EmailPlanFilters) -> list[RecipientContext]:
         """Get contacts linked to specific internships with context."""
         contexts = []
-        types = filters.contact_types or []
-        if not types:
-            types = ["mentor", "admin"]
+        types = _contact_types(filters)
 
         if "mentor" in types:
             # Mentors linked to internships
-            from metis.models.stages.internships import Internship, Mentor
-
             qs_mentorships = Mentor.objects.filter(
                 internship__project=project,
                 internship__student__is_active=True,
@@ -444,8 +447,6 @@ class EmailRecipientService:
         if "admin" in types:
             # Admins of places where there is an internship
             # We need: Internships -> ProjectPlace -> Place -> Contacts(Admin)
-            from metis.models.stages.internships import Internship
-
             qs_internships = (
                 Internship.objects.filter(
                     project=project,
@@ -551,9 +552,7 @@ class EmailRecipientService:
         # Use simple single-query construction if possible, or distinct correctly.
         # We start from User, join to Contact -> Place -> ProjectPlace -> Availability
 
-        types = filters.contact_types or []
-        if not types:
-            types = ["mentor", "admin"]
+        types = _contact_types(filters)
 
         qs_filters = {
             "contact_set__place__project_place_set__project": project,
@@ -587,10 +586,7 @@ class EmailRecipientService:
         # It should NOT be limited to only those with active internships (Mentors via Mentorship).
         # We should use the same logic as _get_contacts_with_availability but without availability constraints.
 
-        types = filters.contact_types or []
-
-        if not types:
-            types = ["mentor", "admin"]
+        types = _contact_types(filters)
 
         qs_filters = {
             "contact_set__place__project_place_set__project": project,
@@ -619,9 +615,7 @@ class EmailRecipientService:
         # "contacts_connected_to_internship" usually means Mentors.
         # But maybe Admins of places where an internship is happening?
         recipients = set()
-        types = filters.contact_types or []
-        if not types:
-            types = ["mentor", "admin"]
+        types = _contact_types(filters)
 
         if "mentor" in types:
             # Mentors linked to internships in the filtered periods

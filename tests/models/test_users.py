@@ -4,7 +4,9 @@ from unittest.mock import patch
 
 import pytest
 from allauth.account.models import EmailAddress
-from django.db import transaction
+from allauth.socialaccount.models import SocialAccount
+from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 
 from metis.models import User
 from metis.models.users import find_mailbox_users, find_user_by_email
@@ -136,6 +138,38 @@ def test_create_from_name_emails_race_keeps_transaction_usable():
         user = User.create_from_name_emails("Race Condition", ["race@example.com"], register_at_ugent=False)
         assert user == winner
         assert User.objects.filter(pk=winner.pk).exists()  # the transaction still accepts queries
+
+
+@pytest.mark.django_db
+def test_ugent_id_returns_the_social_account_uid():
+    """The UGent id comes from the user's social account."""
+    user = UserFactory()
+    SocialAccount.objects.create(user=user, provider="ugent", uid="ugent-123", extra_data={})
+
+    assert user.ugent_id == "ugent-123"
+
+
+@pytest.mark.django_db
+def test_ugent_id_is_none_without_a_social_account():
+    """A user without an UGent account has no UGent id."""
+    assert UserFactory().ugent_id is None
+
+
+@pytest.mark.django_db
+def test_ugent_id_uses_the_prefetched_accounts():
+    """Regression test: reading ugent_id must not query per user when accounts are prefetched."""
+    users = []
+    for _ in range(3):
+        user = UserFactory()
+        SocialAccount.objects.create(user=user, provider="ugent", uid=f"ugent-{user.pk}", extra_data={})
+        users.append(user)
+
+    prefetched = list(User.objects.filter(pk__in=[user.pk for user in users]).prefetch_related("socialaccount_set"))
+
+    with CaptureQueriesContext(connection) as queries:
+        assert [user.ugent_id for user in prefetched] == [f"ugent-{user.pk}" for user in users]
+
+    assert len(queries) == 0
 
 
 @pytest.mark.django_db

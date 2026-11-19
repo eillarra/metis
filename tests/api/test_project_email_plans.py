@@ -380,6 +380,18 @@ class TestForOfficeMember(TestForAuthenticated):
         assert response.status_code == status.OK
         assert "Hello Ford" in response.data["rendered_body"]
 
+    def test_render_preview_of_a_broken_template_returns_the_error_text(self, api_client, named_student_plan):
+        """A template that cannot be parsed renders readable error text instead of a 500."""
+        response = api_client.post(
+            _plan_url("render-preview", named_student_plan),
+            data={"subject": "{{", "content": "{% if %}"},
+            format="json",
+        )
+
+        assert response.status_code == status.OK
+        assert response.data["rendered_subject"].startswith("Error rendering subject:")
+        assert response.data["rendered_body"].startswith("Error rendering body:")
+
     @pytest.mark.parametrize(
         "body",
         [{}, {"recipient_filters": {}}],

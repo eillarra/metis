@@ -7,7 +7,7 @@ from metis.services.email_context import EmailContextSchema, assert_required_key
 
 
 if TYPE_CHECKING:
-    from metis.models import Education, Project, Questioning
+    from metis.models import Education, Internship, Project, Questioning, Student
 
 
 def render_context(body: str, context: dict, schema: EmailContextSchema | None = None) -> str:
@@ -65,7 +65,7 @@ def get_preview_context(
     from metis.models.stages.project_places import ProjectPlace
     from metis.models.stages.students import Student
 
-    context = {}
+    context: dict[str, Any] = {}
 
     # 1. Determine overrides
     student = None
@@ -135,10 +135,10 @@ def get_preview_context(
     # 3. Determine Internship / Student / Place based on questioning target group or general fallback
 
     # Helper to find internship
-    def find_internship(proj, stu=None):
-        qs = Internship.objects.filter(period__project=proj)
-        if stu:
-            qs = qs.filter(student=stu)
+    def find_internship(project: Project, student: Student | None = None) -> Internship | None:
+        qs = Internship.objects.filter(period__project=project)
+        if student:
+            qs = qs.filter(student=student)
         return qs.select_related("student", "project_place", "period").order_by("-id").first()
 
     # 3a. Try to find student/internship from user (if provided)
@@ -162,7 +162,7 @@ def get_preview_context(
 
     # 3b. If we have a student but no internship, try to find one for them
     if student and not internship:
-        internship = find_internship(project, stu=student)
+        internship = find_internship(project, student=student)
 
     if questioning and not (student or project_place or internship):
         if questioning.target_group == "students":
@@ -250,11 +250,10 @@ def is_preview_context_in_scope(
     project_place = context.get("project_place")
     evaluation = context.get("evaluation")
 
-    if ctx_project is not None:
-        if project is not None and ctx_project.pk != project.pk:
-            return False
-        if education is not None and ctx_project.education_id != education.pk:
-            return False
+    if ctx_project is not None and project is not None and ctx_project.pk != project.pk:
+        return False
+    if ctx_project is not None and education is not None and ctx_project.education_id != education.pk:
+        return False
 
     # With an internship, student and project place are always taken from it.
     ctx_project_id = ctx_project.pk if ctx_project is not None else None

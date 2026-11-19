@@ -1,6 +1,7 @@
 import json
 import random
 from http import HTTPStatus as status
+from types import SimpleNamespace
 
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -10,8 +11,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
-from metis.models import EmailLog, EmailPlan, EmailTemplate
+from metis.models import EmailLog, EmailPlan, EmailPlanFilters, EmailTemplate, Project
 from metis.services.email_context import resolve_template_schema, validate_template
+from metis.services.email_recipients import EmailRecipientService, RecipientContext
+from metis.services.mailer import schedule_email
 from metis.services.templating import get_preview_context, is_preview_context_in_scope, render_context
 
 from ..permissions import IsEducationOfficeMember
@@ -25,24 +28,25 @@ from ..serializers.emails import (
     EmailTemplateTinySerializer,
     EmailTinySerializer,
 )
+from ..serializers.users import UserLastLoginSerializer
 from .educations import EducationNestedModelViewSet
 from .stages.projects import ProjectNestedModelViewSet
 
 
-def _project_file_type_codes(project) -> list[str] | None:
+def _project_file_type_codes(project: Project) -> list[str]:
     """Extract project-level file type codes from a project's configuration."""
     config = getattr(project, "configuration", None) or {}
     return [ft.get("code") for ft in (config.get("file_types") or []) if ft.get("code")]
 
 
-def _places_file_type_codes(project) -> list[str] | None:
+def _places_file_type_codes(project: Project) -> list[str]:
     """Extract place-level file type codes from a project's configuration."""
     config = getattr(project, "configuration", None) or {}
     places = config.get("places") or {}
     return [ft.get("code") for ft in (places.get("file_types") or []) if ft.get("code")]
 
 
-def _document_type_codes(project) -> list[str] | None:
+def _document_type_codes(project: Project) -> list[str]:
     """Extract document type codes attached to a project.
 
     Merges codes from two sources:
@@ -59,6 +63,72 @@ def _document_type_codes(project) -> list[str] | None:
     codes.extend(gdt["code"] for gdt in generated_types if gdt.get("code"))
 
     return codes
+
+
+def _select_context(contexts: list[RecipientContext], recipient_id: str | int | None) -> RecipientContext | None:
+    """Pick the chosen recipient context, or a random one when no recipient is given.
+
+    :param contexts: The recipient contexts of the plan's filters.
+    :param recipient_id: The id of the explicitly chosen recipient, if any.
+    :returns: The selected context, or None when there is no recipient.
+    """
+    if recipient_id:
+        return next((c for c in contexts if c["user"].id == int(recipient_id)), None)
+    return random.choice(contexts) if contexts else None
+
+
+def _preview_base_context(
+    project: Project, filters_data: dict, recipient_id: str | int | None = None
+) -> RecipientContext | None:
+    """Resolve a recipient context from a filter set, for a preview.
+
+    :param project: The project of the email plan.
+    :param filters_data: The raw recipient filters from the request.
+    :param recipient_id: The id of the explicitly chosen recipient, if any.
+    :returns: The selected context, or None when the filters yield no recipient.
+    """
+    filters = EmailPlanFilters(**filters_data)
+    return _select_context(EmailRecipientService.get_recipients_with_context(project, filters), recipient_id)
+
+
+def _preview_context(project: Project, base_context: RecipientContext | None) -> dict:
+    """Build the render context for a preview, with dummy data when there is no recipient.
+
+    :param project: The project of the email plan.
+    :param base_context: The selected recipient context, or None.
+    :returns: The context to render the preview with.
+    """
+    context = {
+        "site_url": "https://metis.ugent.be",
+        "project": project,
+        "student": None,
+        "user": None,
+        "internship": None,
+        "place": None,
+    }
+
+    if base_context:
+        context.update(base_context)
+    else:
+        dummy = SimpleNamespace(first_name="Test", last_name="User", email="test@example.com")
+        context["user"] = dummy
+        context["student"] = dummy
+
+    return context
+
+
+def _render_or_error(subject: str, content: str, context: dict) -> tuple[str, str]:
+    """Render a subject and body, turning a template error into readable text.
+
+    :param subject: The subject template.
+    :param content: The body template.
+    :param context: The context to render with.
+    :returns: The rendered subject and body.
+    """
+    try:
+        return render_context(subject, context), render_context(content, context)
+    except Exception as e:
+        return f"Error rendering subject: {e}", f"Error rendering body: {e}"
 
 
 class EmailTemplateViewSet(ListModelMixin, RetrieveModelMixin, GenericViewSet):
@@ -110,15 +180,9 @@ class EducationEmailTemplateViewSet(EducationNestedModelViewSet):
         subject_content = request.data.get("subject", template.subject)
         body_content = request.data.get("body", template.body)
 
-        try:
-            rendered_subject = render_context(subject_content, context)
-            rendered_body = render_context(body_content, context)
-        except Exception as e:
-            rendered_subject = f"Error rendering subject: {e}"
-            rendered_body = f"Error rendering body: {e}"
+        rendered_subject, rendered_body = _render_or_error(subject_content, body_content, context)
 
         # Warn-only validation against the resolved context schema + project file types.
-        warnings = []
         try:
             project = context.get("project")
             project_file_type_codes = _project_file_type_codes(project) if project else None
@@ -198,9 +262,6 @@ def _prefill_recipient_counts(plans: list[EmailPlan]) -> None:
 
     :param plans: The email plans to annotate.
     """
-    from metis.models.emails import EmailPlanFilters
-    from metis.services.email_recipients import EmailRecipientService
-
     counts: dict[tuple[int, str], int] = {}
     for plan in plans:
         key = (plan.project_id, json.dumps(plan.recipient_filters, sort_keys=True))
@@ -252,18 +313,13 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
 
         filters_data = request.data.get("recipient_filters")
         if filters_data:
-            from metis.models.emails import EmailPlanFilters
-            from metis.services.email_recipients import EmailRecipientService
-
             try:
                 filters = EmailPlanFilters(**filters_data)
                 recipients = EmailRecipientService.get_recipients(email_plan.project, filters)
             except Exception as e:
-                return Response({"error": f"Invalid recipient filters: {e}"}, status=400)
+                return Response({"error": f"Invalid recipient filters: {e}"}, status=status.BAD_REQUEST)
         else:
             recipients = email_plan.get_recipients()
-
-        from ..serializers.users import UserLastLoginSerializer
 
         serializer = UserLastLoginSerializer(recipients, many=True)
 
@@ -280,19 +336,12 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
         project = self.get_project()
 
         # Validate filters using the same logic as EmailPlan
-        from metis.models.emails import EmailPlanFilters
-
         try:
             filters = EmailPlanFilters(**request.data.get("recipient_filters", {}))
         except Exception as e:
-            return Response({"error": f"Invalid recipient filters: {e}"}, status=400)
-
-        # Get recipients using the service
-        from metis.services.email_recipients import EmailRecipientService
+            return Response({"error": f"Invalid recipient filters: {e}"}, status=status.BAD_REQUEST)
 
         recipients = EmailRecipientService.get_recipients(project, filters)
-
-        from ..serializers.users import UserLastLoginSerializer
 
         serializer = UserLastLoginSerializer(recipients, many=True)
 
@@ -304,8 +353,7 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
         )
 
     def _send_test_email(self, request, project, subject, content, context):
-        from metis.services.mailer import render_context, schedule_email
-
+        """Send a test email to the current user."""
         try:
             rendered_subject = render_context(subject, context)
             rendered_body = render_context(content, context)
@@ -326,58 +374,27 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
             )
 
         except Exception as e:
-            return Response({"error": f"Error sending test email: {e}"}, status=400)
+            return Response({"error": f"Error sending test email: {e}"}, status=status.BAD_REQUEST)
 
         return Response({"status": "sent", "to": request.user.email})
 
     @action(detail=False, methods=["post"], url_path="render_preview")
     def render_preview_draft(self, request, *args, **kwargs):
-        """Render the email plan with context."""
+        """Render an unsaved email plan with context."""
         project = self.get_project()
 
-        subject = request.data.get("subject", "")
-        content = request.data.get("content", "")
-
         # Try to find a recipient for context
-        from metis.models.emails import EmailPlanFilters
-        from metis.services.email_recipients import EmailRecipientService
-
-        filters_data = request.data.get("recipient_filters", {})
-        recipient_id = request.data.get("recipient_id")
-
         try:
-            filters = EmailPlanFilters(**filters_data)
-            contexts = EmailRecipientService.get_recipients_with_context(project, filters)
-
-            if recipient_id:
-                base_context = next((c for c in contexts if c["user"].id == int(recipient_id)), None)
-            else:
-                base_context = random.choice(contexts) if contexts else None
+            base_context = _preview_base_context(
+                project, request.data.get("recipient_filters", {}), request.data.get("recipient_id")
+            )
         except Exception:
             base_context = None
 
-        context = {
-            "site_url": "https://metis.ugent.be",
-            "project": project,
-            "student": None,
-            "user": None,
-            "internship": None,
-            "place": None,
-        }
-
-        if base_context:
-            context.update(base_context)
-        else:
-            dummy = type("User", (), {"first_name": "Test", "last_name": "User", "email": "test@example.com"})()
-            context["user"] = dummy
-            context["student"] = dummy
-
-        try:
-            rendered_subject = render_context(subject, context)
-            rendered_body = render_context(content, context)
-        except Exception as e:
-            rendered_subject = f"Error rendering subject: {e}"
-            rendered_body = f"Error rendering body: {e}"
+        context = _preview_context(project, base_context)
+        rendered_subject, rendered_body = _render_or_error(
+            request.data.get("subject", ""), request.data.get("content", ""), context
+        )
 
         return Response({"rendered_subject": rendered_subject, "rendered_body": rendered_body})
 
@@ -392,51 +409,16 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
         content = request.data.get("content", plan.content)
 
         # Merge filters: start with plan filters, update with request filters
-        from metis.models.emails import EmailPlanFilters
-
         filters_data = request.data.get("recipient_filters", {})
-
-        if filters_data:
-            try:
-                filters = EmailPlanFilters(**filters_data)
-            except Exception:
-                filters = plan.get_recipient_filters()
-        else:
+        try:
+            filters = EmailPlanFilters(**filters_data) if filters_data else plan.get_recipient_filters()
+        except Exception:
             filters = plan.get_recipient_filters()
 
-        # Determine recipient
-        from metis.services.email_recipients import EmailRecipientService
-
-        recipient_id = request.data.get("recipient_id")
         contexts = EmailRecipientService.get_recipients_with_context(project, filters)
+        context = _preview_context(project, _select_context(contexts, request.data.get("recipient_id")))
 
-        if recipient_id:
-            base_context = next((c for c in contexts if c["user"].id == int(recipient_id)), None)
-        else:
-            base_context = random.choice(contexts) if contexts else None
-
-        context = {
-            "site_url": "https://metis.ugent.be",
-            "project": project,
-            "student": None,
-            "user": None,
-            "internship": None,
-            "place": None,
-        }
-
-        if base_context:
-            context.update(base_context)
-        else:
-            dummy = type("User", (), {"first_name": "Test", "last_name": "User", "email": "test@example.com"})()
-            context["user"] = dummy
-            context["student"] = dummy
-
-        try:
-            rendered_subject = render_context(subject, context)
-            rendered_body = render_context(content, context)
-        except Exception as e:
-            rendered_subject = f"Error rendering subject: {e}"
-            rendered_body = f"Error rendering body: {e}"
+        rendered_subject, rendered_body = _render_or_error(subject, content, context)
 
         return Response({"rendered_subject": rendered_subject, "rendered_body": rendered_body})
 
@@ -444,38 +426,22 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
     def send_test_draft(self, request, *args, **kwargs):
         """Send a test email to the current user."""
         project = self.get_project()
-        subject = request.data.get("subject", "")
-        content = request.data.get("content", "")
 
         # Try to find a recipient for context
-        from metis.models.emails import EmailPlanFilters
-        from metis.services.email_recipients import EmailRecipientService
-
-        filters_data = request.data.get("recipient_filters", {})
         try:
-            filters = EmailPlanFilters(**filters_data)
-            contexts = EmailRecipientService.get_recipients_with_context(project, filters)
-            base_context = random.choice(contexts) if contexts else None
+            base_context = _preview_base_context(project, request.data.get("recipient_filters", {}))
         except Exception:
             base_context = None
 
-        context = {
-            "site_url": "https://metis.ugent.be",
-            "project": project,
-            "student": None,
-            "user": None,
-            "internship": None,
-            "place": None,
-        }
+        context = _preview_context(project, base_context)
 
-        if base_context:
-            context.update(base_context)
-        else:
-            dummy = type("User", (), {"first_name": "Test", "last_name": "User", "email": "test@example.com"})()
-            context["user"] = dummy
-            context["student"] = dummy
-
-        return self._send_test_email(request, project, subject, content, context)
+        return self._send_test_email(
+            request,
+            project,
+            request.data.get("subject", ""),
+            request.data.get("content", ""),
+            context,
+        )
 
     @action(detail=True, methods=["post"], url_path="send_test")
     def send_test(self, request, *args, **kwargs):
@@ -488,37 +454,13 @@ class ProjectEmailPlanViewSet(ProjectNestedModelViewSet):
         content = request.data.get("content", plan.content)
 
         # Merge filters: start with plan filters, update with request filters
-        from metis.models.emails import EmailPlanFilters
-
         filters_data = request.data.get("recipient_filters", {})
-
-        if filters_data:
-            try:
-                filters = EmailPlanFilters(**filters_data)
-            except Exception:
-                filters = plan.get_recipient_filters()
-        else:
+        try:
+            filters = EmailPlanFilters(**filters_data) if filters_data else plan.get_recipient_filters()
+        except Exception:
             filters = plan.get_recipient_filters()
 
-        from metis.services.email_recipients import EmailRecipientService
-
         contexts = EmailRecipientService.get_recipients_with_context(project, filters)
-        base_context = random.choice(contexts) if contexts else None
-
-        context = {
-            "site_url": "https://metis.ugent.be",
-            "project": project,
-            "student": None,
-            "user": None,
-            "internship": None,
-            "place": None,
-        }
-
-        if base_context:
-            context.update(base_context)
-        else:
-            dummy = type("User", (), {"first_name": "Test", "last_name": "User", "email": "test@example.com"})()
-            context["user"] = dummy
-            context["student"] = dummy
+        context = _preview_context(project, _select_context(contexts, None))
 
         return self._send_test_email(request, project, subject, content, context)

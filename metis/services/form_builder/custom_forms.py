@@ -362,9 +362,8 @@ def _validate_field(field: FormField, data: dict) -> None:
                 if not value or value not in options:
                     raise ValueError(f"Invalid value `{value}` for field `{field.code}` > `{row.value}`")
 
-    elif field.code in data:
-        if not isinstance(data[field.code], str):
-            raise ValueError(f"Field `{field.code}` should be a string")
+    elif field.code in data and not isinstance(data[field.code], str):
+        raise ValueError(f"Field `{field.code}` should be a string")
 
 
 def _validate_options(available_options: set[str], data: dict, field_code: str) -> None:

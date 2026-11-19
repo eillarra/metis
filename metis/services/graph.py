@@ -1,7 +1,8 @@
 import datetime
 import logging
 import os
-from typing import TYPE_CHECKING, NamedTuple
+from types import TracebackType
+from typing import TYPE_CHECKING, NamedTuple, Self
 
 import requests
 from allauth.socialaccount.models import SocialApp
@@ -61,11 +62,16 @@ class GraphAPI:
         self.client_secret: str = secret
         self._token: GraphToken | None = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self.session = requests.Session()
         return self
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.session.close()
 
     def _get_token(self) -> GraphToken:
@@ -96,9 +102,6 @@ class GraphAPI:
         )
 
         return self._token
-
-    def _get_delegated_token(self):
-        raise NotImplementedError
 
     def find_user_by_email(self, email: str) -> tuple[str | None, bool]:
         """Find a user in Azure AD by their email address.
@@ -197,15 +200,15 @@ def register_emails_at_ugent(emails: list[str]) -> None:
     """
     emails = sanitize_addresses(emails)
 
-    if settings.ENV == "production":
-        with GraphAPI() as graph:
-            for email in emails:
-                _, _, enabled = graph.register_email(email)
-                if not enabled:
-                    logger.warning(f"Email disabled at UGent: {email}", extra={"email": email})
-
-    else:
+    if settings.ENV != "production":
         print("Emails registered only on production:", emails)
+        return
+
+    with GraphAPI() as graph:
+        for email in emails:
+            _, _, enabled = graph.register_email(email)
+            if not enabled:
+                logger.warning(f"Email disabled at UGent: {email}", extra={"email": email})
 
 
 def reregister_inactive_users(user_ids: list[int]) -> None:

@@ -117,23 +117,20 @@ class EmailPlanFilters(PydanticBaseModel):
         """Check if at least one filter is applied correctly based on type."""
         # Students: Must have Block selection
         if self.target_type == "students":
-            if self.block_ids is not None and len(self.block_ids) == 0:
+            if self.block_ids is not None and not self.block_ids:
                 raise ValueError("At least one block must be selected.")
 
         # Students with Internship: Must have Internship Period selection
         elif self.target_type == "students_with_internship":
-            if self.period_ids is not None and len(self.period_ids) == 0:
+            if self.period_ids is not None and not self.period_ids:
                 raise ValueError("At least one period must be selected.")
 
-        # Contacts: General selection, no mandatory sub-filters
-        elif self.target_type == "contacts":
-            pass
-
         # Contacts with Availability OR Contacts with Internship: Must have Period selection
+        # (plain Contacts have no mandatory sub-filters)
         elif (
             self.target_type in ("contacts_with_availability", "contacts_with_internship")
             and self.period_ids is not None
-            and len(self.period_ids) == 0
+            and not self.period_ids
         ):
             raise ValueError("At least one period must be selected.")
 
@@ -241,14 +238,17 @@ class EmailLog(TagsMixin, models.Model):
     @property
     def internship(self) -> Internship | None:
         """Get internship related to the email. Only if tags contain 'internship.id:{id}'."""
-        if self.project and any(tag.startswith("internship.id:") for tag in self.tags):
-            internship_id = next((tag.split(":")[1] for tag in self.tags if tag.startswith("internship.id:")), None)
-            if internship_id:
-                try:
-                    return self.project.internships.get(id=internship_id)
-                except self.project.internships.model.DoesNotExist:
-                    return None
-        return None
+        if not self.project:
+            return None
+
+        internship_id = next((tag.split(":")[1] for tag in self.tags if tag.startswith("internship.id:")), None)
+        if not internship_id:
+            return None
+
+        try:
+            return self.project.internships.get(id=internship_id)
+        except self.project.internships.model.DoesNotExist:
+            return None
 
     @property
     def is_resent(self) -> bool:
