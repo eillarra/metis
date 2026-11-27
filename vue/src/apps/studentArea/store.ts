@@ -1,8 +1,11 @@
-import { computed, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { cloneDeep } from 'lodash-es';
 
 import { api } from '@/axios.ts';
+
+// The bootstrap requests must fail (not hang) so the page can offer a retry.
+const REQUEST_TIMEOUT = 15000;
 
 export const useStore = defineStore('studentArea', () => {
   const education = shallowRef<EducationTiny | undefined>(undefined);
@@ -15,6 +18,10 @@ export const useStore = defineStore('studentArea', () => {
   const projectTexts = shallowRef<TextEntry[]>([]);
   const questionings = shallowRef<Questioning[]>([]);
   const formResponses = shallowRef<CustomFormResponse[]>([]);
+  const initializing = ref<boolean>(false);
+  const responsesFailed = ref<boolean>(false);
+  const signaturesFailed = ref<boolean>(false);
+  const initFailed = computed<boolean>(() => responsesFailed.value || signaturesFailed.value);
 
   const activeQuestionings = computed<Questioning[]>(() => {
     const validTypes: string[] = ['custom_form', 'student_information', 'student_tops'];
@@ -43,26 +50,44 @@ export const useStore = defineStore('studentArea', () => {
   });
 
   async function init() {
-    await fetchFormResponses();
-    await fetchSignatures();
+    if (initializing.value) return;
+
+    initializing.value = true;
+
+    // Both calls handle their own errors, so one failing source cannot keep
+    // the other, and with it the tasks page, from loading.
+    try {
+      await Promise.all([fetchFormResponses(), fetchSignatures()]);
+    } finally {
+      initializing.value = false;
+    }
   }
 
   async function fetchFormResponses() {
-    if (!student.value) return;
+    if (!student.value) {
+      responsesFailed.value = true;
+      return;
+    }
 
-    formResponses.value = [];
-
-    await api.get(student.value?.rel_form_responses).then((res) => {
+    try {
+      const res = await api.get(student.value.rel_form_responses, { timeout: REQUEST_TIMEOUT });
       formResponses.value = res.data;
-    });
+      responsesFailed.value = false;
+    } catch (error) {
+      responsesFailed.value = true;
+      console.error('Failed to load the form responses', error);
+    }
   }
 
   async function fetchSignatures() {
-    signatures.value = undefined;
-
-    await api.get('/user/student/signatures/').then((res) => {
+    try {
+      const res = await api.get('/user/student/signatures/', { timeout: REQUEST_TIMEOUT });
       signatures.value = res.data;
-    });
+      signaturesFailed.value = false;
+    } catch (error) {
+      signaturesFailed.value = true;
+      console.error('Failed to load the signatures', error);
+    }
   }
 
   function setData(
@@ -130,5 +155,8 @@ export const useStore = defineStore('studentArea', () => {
     activeQuestionings,
     allSigned,
     formResponses,
+    initializing,
+    initFailed,
+    responsesFailed,
   };
 });

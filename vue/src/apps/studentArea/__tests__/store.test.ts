@@ -1,7 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 
+import { api } from '@/axios.ts';
+
 import { useStore } from '../store';
+
+vi.mock('@/axios.ts', () => ({
+  api: { get: vi.fn() },
+}));
 
 function makeEducation(projectTextTypes: ProjectTextEntryType[]): EducationTiny {
   return {
@@ -82,5 +88,157 @@ describe('studentArea store - textsToSign', () => {
     );
 
     expect(store.textsToSign).toEqual([]);
+  });
+});
+
+function seedForInit(store: ReturnType<typeof useStore>): void {
+  const project = { id: 7, name: 'Project', full_name: 'Education / Project' } as Project;
+  const student = {
+    id: 42,
+    Project: project,
+    rel_form_responses: '/api/v1/rel/35/42/form-responses/',
+  } as unknown as Student;
+
+  store.setData(makeEducation([]), [project], [student], project, [], [], [], []);
+}
+
+describe('studentArea store - init', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('still fetches signatures when the form responses request fails', async () => {
+    (api.get as Mock).mockImplementation((url: string) => {
+      if (url.includes('form-responses')) {
+        return Promise.reject(new Error('forbidden'));
+      }
+      return Promise.resolve({ data: [{ id: 1, object_id: 10 }] });
+    });
+
+    const store = useStore();
+    seedForInit(store);
+
+    await store.init();
+
+    expect(api.get).toHaveBeenCalledWith('/user/student/signatures/', { timeout: 15000 });
+    expect(store.signatures).toEqual([{ id: 1, object_id: 10 }]);
+    expect(store.initFailed).toBe(true);
+    expect(store.initializing).toBe(false);
+  });
+
+  it('resolves when both requests fail', async () => {
+    (api.get as Mock).mockRejectedValue(new Error('offline'));
+
+    const store = useStore();
+    seedForInit(store);
+
+    await expect(store.init()).resolves.toBeUndefined();
+
+    expect(store.formResponses).toEqual([]);
+    expect(store.signatures).toBeUndefined();
+    expect(store.initFailed).toBe(true);
+    expect(store.initializing).toBe(false);
+  });
+
+  it('marks the initialisation as ready when both requests succeed', async () => {
+    (api.get as Mock).mockImplementation((url: string) => {
+      if (url.includes('form-responses')) {
+        return Promise.resolve({ data: [{ id: 3 }] });
+      }
+      return Promise.resolve({ data: [{ id: 1 }] });
+    });
+
+    const store = useStore();
+    seedForInit(store);
+
+    await store.init();
+
+    expect(store.formResponses).toEqual([{ id: 3 }]);
+    expect(store.signatures).toEqual([{ id: 1 }]);
+    expect(store.initFailed).toBe(false);
+    expect(store.initializing).toBe(false);
+    expect(api.get).toHaveBeenCalledWith('/api/v1/rel/35/42/form-responses/', { timeout: 15000 });
+  });
+
+  it('keeps the last signatures when a refetch fails', async () => {
+    const store = useStore();
+    seedForInit(store);
+
+    (api.get as Mock).mockResolvedValueOnce({ data: [{ id: 1, object_id: 10 }] });
+    await store.fetchSignatures();
+    expect(store.signatures).toEqual([{ id: 1, object_id: 10 }]);
+
+    (api.get as Mock).mockRejectedValueOnce(new Error('offline'));
+    await store.fetchSignatures();
+
+    expect(store.signatures).toEqual([{ id: 1, object_id: 10 }]);
+    expect(store.initFailed).toBe(true);
+  });
+
+  it('clears the failure when a later fetch succeeds', async () => {
+    const store = useStore();
+    seedForInit(store);
+
+    (api.get as Mock).mockRejectedValueOnce(new Error('offline'));
+    await store.fetchSignatures();
+    expect(store.initFailed).toBe(true);
+
+    (api.get as Mock).mockResolvedValueOnce({ data: [] });
+    await store.fetchSignatures();
+    expect(store.initFailed).toBe(false);
+  });
+
+  it('recovers after a retry when both requests succeed', async () => {
+    (api.get as Mock).mockRejectedValue(new Error('offline'));
+
+    const store = useStore();
+    seedForInit(store);
+
+    await store.init();
+    expect(store.initFailed).toBe(true);
+
+    (api.get as Mock).mockImplementation((url: string) =>
+      Promise.resolve({ data: url.includes('form-responses') ? [{ id: 3 }] : [{ id: 1 }] }),
+    );
+
+    await store.init();
+
+    expect(store.formResponses).toEqual([{ id: 3 }]);
+    expect(store.signatures).toEqual([{ id: 1 }]);
+    expect(store.initFailed).toBe(false);
+    expect(store.initializing).toBe(false);
+  });
+
+  it('marks the init as failed when there is no student', async () => {
+    (api.get as Mock).mockResolvedValue({ data: [] });
+
+    const store = useStore();
+    store.setData(makeEducation([]), [], [], {} as Project, [], [], [], []);
+
+    await store.init();
+
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledWith('/user/student/signatures/', { timeout: 15000 });
+    expect(store.initFailed).toBe(true);
+    expect(store.initializing).toBe(false);
+  });
+
+  it('ignores a second init while the first is running', async () => {
+    (api.get as Mock).mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ data: [] }), 0)));
+
+    const store = useStore();
+    seedForInit(store);
+
+    const first = store.init();
+    const second = store.init();
+    await Promise.all([first, second]);
+
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 });

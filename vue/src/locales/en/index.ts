@@ -564,6 +564,8 @@ export default {
   },
   tasks: {
     no_tasks: 'You have no tasks at the moment.',
+    load_failed: 'The data could not be loaded.',
+    retry: 'Try again',
     intro: 'Please complete the following tasks in a timely manner. I you have any questions, you can contact {email}.',
     place: {
       internships_not_approved: {

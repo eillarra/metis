@@ -567,6 +567,8 @@ export default {
   },
   tasks: {
     no_tasks: 'Je hebt momenteel geen taken.',
+    load_failed: 'De gegevens konden niet geladen worden.',
+    retry: 'Opnieuw proberen',
     intro:
       'Vriendelijk verzoek om onderstaande taken tijdig uit te voeren. Bij vragen kan u contact opnemen met {email}.',
     place: {

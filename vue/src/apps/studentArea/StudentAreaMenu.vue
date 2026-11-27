@@ -9,13 +9,25 @@
           </q-item-section>
           <q-item-section>{{ $t('my_tasks') }}</q-item-section>
         </q-item>
-        <q-item :disable="!allSigned" clickable :to="{ name: 'planning' }" active-class="bg-ugent text-white">
+        <!-- Disabled while the signature state loads and while texts are unsigned;
+             open again after a failed request so an API hiccup cannot lock students out. -->
+        <q-item
+          :disable="initializing || allSigned === false"
+          clickable
+          :to="{ name: 'planning' }"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
             <q-icon :name="iconCalendar" size="xs"></q-icon>
           </q-item-section>
           <q-item-section>{{ $t('planning') }}</q-item-section>
         </q-item>
-        <q-item :disable="!allSigned" clickable :to="{ name: 'documents' }" active-class="bg-ugent text-white">
+        <q-item
+          :disable="initializing || allSigned === false"
+          clickable
+          :to="{ name: 'documents' }"
+          active-class="bg-ugent text-white"
+        >
           <q-item-section avatar>
             <q-icon :name="iconFiles" size="xs"></q-icon>
           </q-item-section>
@@ -57,7 +69,7 @@ import { useStore } from './store';
 
 import { iconAccount, iconCalendar, iconCertificate, iconFiles, iconInfoSheet, iconTasks } from '@/icons';
 
-const { education, allSigned } = storeToRefs(useStore());
+const { education, allSigned, initializing } = storeToRefs(useStore());
 
 const showInfoSheet = computed<boolean>(() => Boolean(education.value?.configuration.students.form));
 const showCertificate = computed<boolean>(() => Boolean(education.value?.configuration.has_certificate));
