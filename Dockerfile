@@ -30,6 +30,10 @@ RUN yarn build
 # Stage 3: Production image
 FROM python:3.14-slim AS production
 
+# Release identifier for Sentry and the UI; Nomad has no access to the app commit.
+ARG GIT_REV=""
+ENV GIT_REV=${GIT_REV}
+
 # System dependencies for MySQL and WeasyPrint
 RUN apt-get update && \
   apt-get install -y --no-install-recommends default-libmysqlclient-dev weasyprint && \
