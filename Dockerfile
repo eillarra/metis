@@ -10,7 +10,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /app
 COPY uv.lock pyproject.toml ./
 # Using uv to install directly to system as you had it
-RUN uv export --no-dev --no-emit-project > requirements.txt && \
+RUN uv export --frozen --no-dev --no-emit-project > requirements.txt && \
     uv pip install --system --no-cache -r requirements.txt
 
 # Stage 2: Node builder (Switching to slim to match Python base)
@@ -47,4 +47,16 @@ COPY . /app
 # 3. Copy the built frontend assets LAST (This prevents them from being overwritten)
 COPY --from=node-builder /app/vue/dist /app/vue/dist
 
-# No CMD needed; Dokku uses your Procfile
+# Static files belong to the image; Dokku ran the same sequence in predeploy.sh.
+# The settings module parses the database URLs at import time, so the build needs
+# syntactically valid placeholders -- nothing connects.
+RUN DJANGO_ENV=production \
+    DJANGO_SECRET_KEY=build \
+    DJANGO_ENCRYPTION_KEY=build \
+    DATABASE_URL=mysql://build@localhost/build \
+    SPARTA_DATABASE_URL=mysql://build@localhost/build \
+    sh -c 'python manage.py collectstatic --noinput -v 0 && \
+           python manage.py compress -v 0 && \
+           python manage.py collectstatic --noinput -v 0'
+
+# No CMD: the Nomad job sets gunicorn (web) and run_huey (worker) explicitly.

@@ -1,11 +1,10 @@
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.template.backends.django import Template as BackendTemplate
 from django.template.loader import get_template
 from django.views import View
 from weasyprint import CSS, HTML
 from weasyprint.text.fonts import FontConfiguration
-
-from metis.settings import SITE_ROOT
 
 
 class PdfResponse(HttpResponse):
@@ -34,7 +33,7 @@ class PdfDocument:
     def load_default_styles(self) -> None:
         """Load default CSS styles for the PDF document."""
         self.stylesheets = [
-            CSS(filename=SITE_ROOT / "static" / "css" / "pdf.css", font_config=self.font_config),
+            CSS(filename=settings.SITE_ROOT / "static" / "css" / "pdf.css", font_config=self.font_config),
         ]
 
     def set_extra_styles(self, extra_stylesheets: list[CSS]) -> None:

@@ -2,9 +2,9 @@ name: tests-py
 
 on:
   push:
-    branches: [main]
+    branches: [main, tst, prd]
   pull_request:
-    branches: [main]
+    branches: [main, tst, prd]
 
 jobs:
   build:
@@ -29,8 +29,6 @@ jobs:
           uv sync --frozen --group dev
 
       - name: Test with pytest
-        env:
-          DJANGO_ENV: test
         run: |
           uv run pytest --cov=metis --cov-report=xml
 

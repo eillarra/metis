@@ -10,7 +10,7 @@
         </q-toolbar>
         <q-toolbar
           class="col-9 col-md-10 text-white q-pl-md q-pb-sm bg-ugent"
-          :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'staging' }"
+          :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'tst' }"
           style="align-items: flex-end"
         >
           <h2 class="text-uppercase q-ma-none">Metis</h2>
@@ -55,7 +55,7 @@
 
       <q-footer
         class="ugent__footer bg-ugent text-white q-py-lg q-mt-xl full-width q-px-md"
-        :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'staging' }"
+        :class="{ 'q-pl-lg': $q.screen.gt.sm, 'bg-ge': django_env == 'tst' }"
       >
         <div class="row justify-between text-body2">
           <div class="col-12 col-md">

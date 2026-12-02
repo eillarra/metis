@@ -1,9 +1,10 @@
 import logging
 import os
 import re
+from urllib.parse import urlsplit, urlunsplit
 
 import sentry_sdk
-from django.core.exceptions import DisallowedHost
+from django.core.exceptions import DisallowedHost, ImproperlyConfigured
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
@@ -13,9 +14,25 @@ from metis.services.s3 import S3_CLIENT_CONFIG
 from .base import *  # noqa
 
 
+_secret_key = os.environ.get("DJANGO_SECRET_KEY")
+if not _secret_key or _secret_key == "DJANGO_SECRET_KEY":
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
+SECRET_KEY = _secret_key
+
+_encryption_key = os.environ.get("DJANGO_ENCRYPTION_KEY")
+if not _encryption_key or _encryption_key == "DJANGO_ENCRYPTION_KEY":
+    raise ImproperlyConfigured("DJANGO_ENCRYPTION_KEY must be set in production.")
+ENCRYPTION_KEY = _encryption_key
+
 DEBUG = False
 
-ALLOWED_HOSTS = (os.environ.get("DJANGO_ALLOWED_HOST", "metis.ugent.be"),)
+_site_host = (os.environ.get("DJANGO_ALLOWED_HOST") or "").strip() or "metis.ugent.be"
+if "://" in _site_host or "/" in _site_host:
+    raise ImproperlyConfigured(f"DJANGO_ALLOWED_HOST must be a bare hostname (got {_site_host!r}).")
+_allowed_hosts = [_site_host]
+if nomad_ip := os.environ.get("NOMAD_IP_http"):  # noqa: SIM112 -- Nomad names it after the port label.
+    _allowed_hosts.append(nomad_ip)
+ALLOWED_HOSTS = tuple(_allowed_hosts)
 MEDIA_ROOT = "/storage/media/"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -83,18 +100,51 @@ sentry_sdk.init(
 )
 
 
-# https://docs.djangoproject.com/en/dev/topics/cache/
+# ``REDIS_URL`` is database-less; each consumer selects its own logical DB,
+# so one shared Valkey instance can host several apps. The defaults are the
+# DB pair allocated to metis in the shared instance.
+_REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
+_REDIS_PARTS = urlsplit(_REDIS_URL)
+if _REDIS_PARTS.scheme not in {"redis", "rediss"} or not _REDIS_PARTS.netloc:
+    raise ImproperlyConfigured("REDIS_URL must be a redis:// or rediss:// URL.")
+if _REDIS_PARTS.path not in ("", "/"):
+    raise ImproperlyConfigured("REDIS_URL must not include a database path.")
+
+
+def _redis_db(env_var: str, default: str) -> int:
+    """Returns the non-negative logical DB number from ``env_var``."""
+    value = os.environ.get(env_var, default)
+    if not value.isascii() or not value.isdigit():
+        raise ImproperlyConfigured(f"{env_var} must be a non-negative integer (got {value!r}).")
+    return int(value)
+
+
+_REDIS_CACHE_DB = _redis_db("REDIS_CACHE_DB", "0")
+_REDIS_HUEY_DB = _redis_db("REDIS_HUEY_DB", "10")
+if _REDIS_CACHE_DB == _REDIS_HUEY_DB:
+    raise ImproperlyConfigured("REDIS_CACHE_DB and REDIS_HUEY_DB must differ.")
+
+
+def _redis_url(db: int) -> str:
+    """Returns the Redis URL pointing at the given logical DB."""
+    return urlunsplit(_REDIS_PARTS._replace(path=f"/{db}"))
+
 
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": os.environ.get("REDIS_URL"),
+        "LOCATION": _redis_url(_REDIS_CACHE_DB),
+        "KEY_PREFIX": "metis",
     },
     "staticfiles": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "django-staticfiles",
     },
 }
+
+# `compress` caches file mtimes; the in-process alias keeps image builds free of
+# a Redis dependency.
+COMPRESS_CACHE_BACKEND = "staticfiles"
 
 CACHE_MIDDLEWARE_SECONDS = 30
 USE_ETAGS = True
@@ -165,14 +215,14 @@ HUEY = {
     "immediate": False,
     "name": "metis",
     "connection": {
-        "url": f"{os.environ.get('REDIS_URL', 'redis://localhost:6379')}/10",
+        "url": _redis_url(_REDIS_HUEY_DB),
     },
 }
 
 
 # https://github.com/MrBin99/django-vite
 
-DJANGO_VITE["default"]["dev_mode"] = False  # noqa
+DJANGO_VITE = {**DJANGO_VITE, "default": {**DJANGO_VITE["default"], "dev_mode": False}}  # noqa: F405
 
 
 def immutable_file_test(path, url):

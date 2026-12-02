@@ -3,7 +3,7 @@ import os
 
 bind = ":5000"
 preload_app = True
-workers = int(os.environ.get("GUNICORN_WORKERS", 2)) if os.environ.get("DJANGO_ENV") == "production" else 1
+workers = int(os.environ.get("GUNICORN_WORKERS", 2)) if os.environ.get("DJANGO_ENV") in {"production", "tst"} else 1
 worker_class = "gthread"
 threads = int(os.environ.get("GUNICORN_THREADS", 8))
 timeout = int(os.environ.get("GUNICORN_TIMEOUT", 30))
