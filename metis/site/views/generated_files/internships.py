@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.redirects.models import Redirect
@@ -11,13 +13,25 @@ from metis.services.custom_context_processor.law import get_stageoverzicht_conte
 from metis.services.file_generator.pdf import PdfView
 
 
-def process_extra_context(internship: Internship, config: dict) -> dict:
-    """Process extra context for the PDF."""
+logger = logging.getLogger(__name__)
+
+STAGEOVERZICHT_TEMPLATE = "pdfs/_custom/law/internship_stageoverzicht.html"
+
+
+def process_extra_context(internship: Internship, config: dict, template: str) -> dict:
+    """Process extra context for the PDF.
+
+    :param internship: The internship to get the extra context for.
+    :param config: The timesheets configuration for the internship.
+    :param template: The resolved template name for the PDF.
+    :returns: The extra context for the template, or an empty dict.
+    """
+    if template != STAGEOVERZICHT_TEMPLATE:
+        return {}
     try:
-        return {
-            "pdfs/_custom/law/internship_stageoverzicht.html": get_stageoverzicht_context(internship, config),
-        }[config["template"]]
-    except KeyError:
+        return get_stageoverzicht_context(internship, config)
+    except KeyError, IndexError, TypeError:
+        logger.exception("Invalid stageoverzicht timesheets config for internship %s", internship.uuid)
         return {}
 
 
@@ -31,23 +45,41 @@ class InternshipPdfBaseView(PdfView):
         return self.object
 
     def get_custom_timesheets_config(self) -> dict:
-        """Get the custom timesheets template code and full name."""
+        """Get the custom timesheets config for the current template code."""
         if not hasattr(self, "custom_timesheets_config"):
             try:
+                code = self.kwargs.get("template_code")
                 discipline_id = self.get_object().discipline_id
                 timesheets = self.get_object().education.configuration["timesheets"]
-                self.custom_timesheets_config = next(
-                    (
-                        c
-                        for c in timesheets
-                        if c.get("discipline_id") == discipline_id or c.get("discipline_id") is None
-                    ),
-                    {},  # noqa: E501
-                )
+                matches = [
+                    config
+                    for config in timesheets
+                    if config.get("code") == code
+                    and (config.get("discipline_id") == discipline_id or config.get("discipline_id") is None)
+                ]
+                self.custom_timesheets_config = matches[0] if matches else {}
             except AttributeError:
                 self.custom_timesheets_config = {}
 
         return self.custom_timesheets_config
+
+    def get_timesheets_config_for_template(self, template_name: str) -> dict:
+        """Get the timesheets config that renders the given template.
+
+        :param template_name: The resolved template name.
+        :returns: The matching timesheets config, or an empty dict.
+        """
+        timesheets = self.get_object().education.configuration["timesheets"]
+        discipline_id = self.get_object().discipline_id
+        return next(
+            (
+                config
+                for config in timesheets
+                if config.get("template") == template_name
+                and (config.get("discipline_id") == discipline_id or config.get("discipline_id") is None)
+            ),
+            {},
+        )
 
     def get_generated_document_config(self) -> dict:
         """Get the generated document type config for the current template code.
@@ -81,11 +113,7 @@ class InternshipPdfBaseView(PdfView):
             return generated_config["template"]
 
         timesheets_config = self.get_custom_timesheets_config()
-        if (
-            timesheets_config
-            and timesheets_config["template"]
-            and timesheets_config["code"] == self.kwargs.get("template_code")
-        ):
+        if timesheets_config and timesheets_config.get("template"):
             return timesheets_config["template"]
 
         code = self.kwargs.get("template_code")
@@ -93,30 +121,40 @@ class InternshipPdfBaseView(PdfView):
 
     def get_context_data(self, **kwargs) -> dict:
         """Get a response with an PDF file for the internship."""
+        internship = self.get_object()
         generated_config = self.get_generated_document_config()
-        if generated_config:
-            return {
-                "file_title": generated_config["title"].get(self.request.LANGUAGE_CODE, generated_config["code"]),
-                "internship": self.get_object(),
-            }
-
         timesheets_config = self.get_custom_timesheets_config()
 
-        if (
-            timesheets_config
-            and timesheets_config["template"]
-            and timesheets_config["code"] == self.kwargs.get("template_code")
-        ):
-            # TODO: use timesheets_config.get("visible", [])) to check access more granularly
-            return {
-                **process_extra_context(self.get_object(), timesheets_config),
-                **{
-                    "file_title": timesheets_config["title"].get(self.request.LANGUAGE_CODE, timesheets_config["code"]),
-                    "internship": self.get_object(),
-                },
+        if generated_config:
+            context = {
+                "file_title": generated_config["title"].get(self.request.LANGUAGE_CODE, generated_config["code"]),
+                "internship": internship,
             }
+        elif timesheets_config and timesheets_config.get("template"):
+            # TODO: use timesheets_config.get("visible", [])) to check access more granularly
+            context = {
+                "file_title": timesheets_config["title"].get(self.request.LANGUAGE_CODE, timesheets_config["code"]),
+                "internship": internship,
+            }
+        else:
+            context = {"internship": internship}
 
-        return {"internship": self.get_object()}
+        template_name = self.get_template_name()
+        if template_name == STAGEOVERZICHT_TEMPLATE:
+            stageoverzicht_config = (
+                timesheets_config
+                if timesheets_config.get("form")
+                else self.get_timesheets_config_for_template(template_name)
+            )
+            if stageoverzicht_config and stageoverzicht_config.get("form"):
+                context.update(process_extra_context(internship, stageoverzicht_config, template_name))
+            else:
+                logger.warning(
+                    "Stageoverzicht PDF requested for internship %s without a usable timesheets config",
+                    internship.uuid,
+                )
+
+        return context
 
 
 class InternshipPdfView(InternshipPdfBaseView):
