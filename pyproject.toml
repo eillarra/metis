@@ -33,7 +33,7 @@ dependencies = [
   "redis[hiredis]",
   "requests",
   "scipy",
-  "sentry-sdk[django]",
+  "sentry-sdk",
   "uritemplate",
   "weasyprint",
   "whitenoise",
